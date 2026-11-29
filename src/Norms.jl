@@ -1,3 +1,11 @@
+"""
+    NormKind
+
+Abstract supertype of the types that name a norm, such as [`L1`](@ref), [`L2`](@ref),
+[`Linf`](@ref), [`Lipschitz`](@ref) and [`W`](@ref). A basis declares its weak, strong and
+auxiliary norms as subtypes of `NormKind`, and [`opnormbound`](@ref), `normbound` and
+[`dfly`](@ref) dispatch on them.
+"""
 abstract type NormKind end
 
 @doc raw"""
@@ -17,7 +25,20 @@ induced ``\ell^2`` operator norm on matrices. See [`L2μ`](@ref) for the
 counterpart against the arcsine measure.
 """
 struct L2 <: NormKind end
+@doc raw"""
+    Linf <: NormKind
+
+The ``L^\infty`` norm on the domain; the default weak norm of the [`Hat`](@ref) and
+[`HatNP`](@ref) bases.
+"""
 struct Linf <: NormKind end
+
+"""
+    Lipschitz <: NormKind
+
+The Lipschitz seminorm; the default strong norm of the [`Hat`](@ref) and [`HatNP`](@ref)
+bases.
+"""
 struct Lipschitz <: NormKind end
 @doc raw"""
     VarInterval <: NormKind
@@ -119,6 +140,13 @@ struct ℓinf <: NormKind end
 
 # Sobolev W^{k,l} norm
 struct C1 <: NormKind end
+@doc raw"""
+    W{k,l} <: NormKind
+
+The norm of the Sobolev space ``W^{k,l}``, `k` derivatives in ``L^l``. With
+``k \ge 2`` it can be chosen as the strong norm of the [`Fourier`](@ref) bases, and
+`W{k,1}` is the strong norm of `dfly(W{k,1}, L1, D)`.
+"""
 struct W{k,l} <: NormKind end
 order(::Type{W{k,l}}) where {k,l} = k
 regularity(::Type{W{k,l}}) where {k,l} = l

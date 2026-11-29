@@ -1,6 +1,7 @@
 % Bibliography of the documentation, read by DocumenterCitations (docs/make.jl).
 % Entries are copied from Isaia's library (~/Library/Reviewed/general.bib and the summaries
-% ~/Library/Reviewed/<Key>.md), keys unchanged; the local `file` fields are dropped.
+% ~/Library/Reviewed/<Key>.md), keys unchanged; the local `file` fields, and the issn, abstract,
+% keywords, language and zbmath fields, are dropped.
 % Cite in a docstring or a page as [Key] followed by (at-cite), see docs/make.jl.
 
 @Article{LasotaYorke1973,
@@ -77,4 +78,16 @@
   year      = {2003},
   pages     = {185--237},
   url       = {http://www.mat.uniroma2.it/~liverani/Lavori/live0203.pdf},
+}
+
+@Article{GalatoloEtAl2020,
+  author    = {Galatolo, Stefano and Monge, Maurizio and Nisoli, Isaia},
+  journal   = {Nonlinearity},
+  title     = {Existence of noise induced order, a computer aided proof},
+  year      = {2020},
+  number    = {9},
+  pages     = {4237},
+  volume    = {33},
+  doi       = {10.1088/1361-6544/ab86cd},
+  publisher = {IOP Publishing},
 }

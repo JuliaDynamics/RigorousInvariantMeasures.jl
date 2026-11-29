@@ -125,6 +125,16 @@ is_integral_preserving(Q::NonIntegralPreservingDiscretizedOperator) = false
 is_integral_preserving(Q::IntegralPreservingDiscretizedOperator) = true
 
 # Variants of assemble and DiscretizedOperator; the code is repeated here for easier comparison with the older algorithm
+"""
+    assemble(B, D; ϵ, max_iter, T)
+
+The matrix of the discretized operator of the dynamic `D` on the basis `B`, as a sparse
+matrix of `Interval{T}`: row `i` holds the projection on `B` of the `i`-th element of
+`Dual(B, D; ϵ, max_iter)`, with column indices taken modulo `length(B)`. `ϵ` and
+`max_iter` are the stopping criteria of the Newton method that computes the preimages.
+This is the method used by [`DiscretizedOperator`](@ref) unless the basis has its own,
+as the Fourier and Chebyshev bases do (with `using FFTW`).
+"""
 function assemble(B, D; ϵ, max_iter, T)
     @debug "Assembling the matrix"
     I = Int64[]
