@@ -36,6 +36,7 @@ makedocs(;
             "Observables" => "Observables.md",
             "Analytic geometry and the Legendre basis" => "Analytic.md",
             "The transfer operator at a point" => "TransferJets.md",
+            "Matrix-free transfer and Koopman operators" => "MatrixFree.md",
             "Accessories" => "api.md",
         ],
         "Examples" => "examples.md",
