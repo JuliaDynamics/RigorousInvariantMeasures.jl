@@ -24,9 +24,13 @@ FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
 LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
 Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
-Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
+Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
+
+[sources]
+BallArithmetic = {rev = "1d63b7c98b0335f2c92fb4f6625bd82b6cf9306f", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl"}
+RigorousPseudospectra = {rev = "72babb97134051f04ab328317365785b14c36bd0", url = "https://github.com/JuliaBallArithmetic/RigorousPseudospectra.jl.git"}
 
 [extensions]
 ArbNumericsExt = "ArbNumerics"
