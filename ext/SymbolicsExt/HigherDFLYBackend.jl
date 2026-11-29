@@ -442,7 +442,7 @@ below 1.
 
 The expansion of ``(Lf)^{(j)}`` that gives ``c_{j,i}`` is [ButterleyEtAl2021; (3.2)](@cite) iterated
 ([`dfly_monomials`](@ref)); the weights and the constants are proved above.  An inequality of this
-kind, for ``C^n`` expanding maps of the circle and with ``B`` not made explicit, is
+kind, for ``C^{n+1}`` expanding maps of the circle and with ``B`` not made explicit, is
 [Liverani2003; (1.5)](@cite).
 """
 function dfly(
