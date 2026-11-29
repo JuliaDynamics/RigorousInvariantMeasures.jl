@@ -2,7 +2,7 @@
 # Bernstein-ellipse geometry of the analytic bases, and its certification for a map.
 #
 # The geometry is the triple 1 < r < ρ < R of Assumption ass:analytic of the Diffusion
-# paper's single-space appendix (appendix-single-space.tex), chosen by the user: a basis
+# paper's Legendre appendix (app:legendre), chosen by the user: a basis
 # built on it carries it and nothing about a dynamic.  `certify_compatibility(G, D)`
 # then proves, for one map or for a family given by interval parameters, that every
 # inverse branch τ_j extends analytically to E_R with τ_j(E_R) ⊂ E_r, and returns a

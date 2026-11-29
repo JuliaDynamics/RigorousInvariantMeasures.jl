@@ -182,8 +182,8 @@ end
 ###############################################################################
 # The Lasota–Yorke inequality with the L¹ norm in the second term, and the direct
 # Galerkin defect, for the weighted ℓ¹ norm of the strip S_ρ of a certified geometry.
-# Statements: cor:strip-LY-L1 and lem:strip-deltaN of the Diffusion paper
-# (sections/appendix-strip.tex, draft); the coefficient bound is the one in the proof
+# Statements: cor:strip-LY-L1 of the Diffusion paper (app:schemes, the Fourier case of its
+# prop:analytic), which carries both bounds; the coefficient bound is the one in the proof
 # of Blumenthal–Nisoli–Taylor-Crush 2025, Lemma 3.7.
 ###############################################################################
 
