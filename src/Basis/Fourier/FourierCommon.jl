@@ -8,6 +8,12 @@ export Fourier, evalFourier, FourierPoints, assemble_common, eval_on_dual, dual_
 
 using IntervalArithmetic
 
+"""
+    Fourier <: Basis
+
+Abstract supertype of the Fourier bases on the circle, [`FourierAdjoint`](@ref) and
+[`FourierAnalytic`](@ref). Assembling their operators needs `using FFTW`.
+"""
 abstract type Fourier <: Basis end
 
 

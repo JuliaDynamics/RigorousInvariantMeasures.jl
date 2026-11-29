@@ -1,4 +1,4 @@
-# Userguide
+# User guide
 
 The main objects involved in the approximation are the following:
 1. A dynamic object
@@ -66,9 +66,9 @@ weak norm of the basis.
 ```jldoctest userguide
 julia> w = invariant_vector(B, Q);
 
-julia> error = distance_from_invariant(B, D, Q, w, norms);
+julia> err = distance_from_invariant(B, D, Q, w, norms);
 
-julia> error <= 0.0006
+julia> err <= 0.0006
 true
 
 julia> weak_norm(B)
@@ -101,9 +101,9 @@ julia> norms_fine = finepowernormbounds(B, B_fine, D, norms; normQ_fine=normQ_fi
 
 julia> w_fine = invariant_vector(B_fine, Q_fine);
      
-julia> error_fine = distance_from_invariant(B_fine, D, Q_fine, w_fine, norms_fine);
+julia> err_fine = distance_from_invariant(B_fine, D, Q_fine, w_fine, norms_fine);
 
-julia> error_fine <= 8e-5
+julia> err_fine <= 8e-5
 true
 ```
 

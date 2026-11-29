@@ -12,12 +12,36 @@ export Dynamic,
     max_inverse_derivative,
     is_increasing
 
+"""
+    Dynamic
+
+Abstract supertype of the dynamics, maps given branch by branch on an interval; concrete
+subtypes include [`PwMap`](@ref) (returned, for instance, by [`mod1_dynamic`](@ref)),
+`ComposedDynamic` (returned by `∘`) and [`ApproxInducedLSV`](@ref).
+"""
 abstract type Dynamic end
 abstract type MarkovDynamic <: Dynamic end
 
+"""
+    domain(D::Dynamic)
+
+The endpoints `(a, b)` of the domain of `D`.
+"""
 function domain end
+
+"""
+    nbranches(D::Dynamic)
+
+The number of monotone branches of `D`.
+"""
 function nbranches end
 function branch end
+
+"""
+    branches(D::Dynamic)
+
+The vector of the monotone branches of `D`; for a [`PwMap`](@ref), its `MonotonicBranch`es.
+"""
 function branches end
 function is_increasing end
 

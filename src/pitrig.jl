@@ -1,10 +1,3 @@
-"""
-Modifies the implementation of sinpi() and cospi() from IntervalArithmetic
-to improve it so that sinpi(1) == 0
-"""
-
-
-
 using IntervalArithmetic: @round
 using StaticArrays: SVector
 
@@ -14,6 +7,16 @@ function find_quadrantspi(x::T) where {T}
     return SVector(floor(inf(temp)), floor(sup(temp)))
 end
 
+"""
+    sinpi(x)
+
+``\\sin(\\pi x)``. On an `Interval` the result is the hull of the values at the endpoints,
+evaluated with `IntervalArithmetic.@round`, and of the extrema ``\\pm 1`` that the interval
+crosses; on a `Taylor1` it is `sin(x * π)`; any other argument goes to `Base.Math.sinpi`.
+At an integer, given as a float or as a thin interval, the value is exactly ``0``, so that
+a map such as `x -> 4x + 0.01RigorousInvariantMeasures.sinpi(8x)` sends ``1`` to ``4``
+exactly. The name must be qualified, since `Base` also exports `sinpi`.
+"""
 sinpi(a...) = Base.Math.sinpi(a...)
 
 function sinpi(a::Interval{T}) where {T}
@@ -23,7 +26,7 @@ function sinpi(a::Interval{T}) where {T}
 
     diam(a) > 2 && return whole_range
 
-    # The following is equiavlent to doing temp = a / half_pi  and
+    # The following is equivalent to doing temp = a / half_pi  and
     # taking floor(inf(a)), floor(sup(a))
     lo_quadrant = minimum(find_quadrantspi(inf(a)))
     hi_quadrant = maximum(find_quadrantspi(sup(a)))
@@ -61,6 +64,13 @@ function sinpi(a::Interval{T}) where {T}
     end
 end
 
+"""
+    cospi(x)
+
+``\\cos(\\pi x)``, with the same methods as [`sinpi`](@ref): on an `Interval` the hull of the
+endpoint values, evaluated with `IntervalArithmetic.@round`, and of the extrema ``\\pm 1``
+that the interval crosses; on a `Taylor1`, `cos(x * π)`; otherwise `Base.Math.cospi`.
+"""
 cospi(a...) = Base.Math.cospi(a...)
 
 function cospi(a::Interval{T}) where {T}
