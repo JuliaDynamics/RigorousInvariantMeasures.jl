@@ -78,6 +78,7 @@ export distance_from_invariant_residual
 include("PwDynamic.jl")
 export PwMap, mod1_dynamic
 include("DFLY.jl")
+include("WeightedOperators.jl")
 
 include("Basis/UlamBasis.jl")
 export Ulam
