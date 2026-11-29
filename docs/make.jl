@@ -37,6 +37,7 @@ makedocs(;
             "Analytic geometry and the Legendre basis" => "Analytic.md",
             "The transfer operator at a point" => "TransferJets.md",
             "Matrix-free transfer and Koopman operators" => "MatrixFree.md",
+            "The Fourier scheme in W^{k,1}" => "SobolevFourier.md",
             "Accessories" => "api.md",
         ],
         "Examples" => "examples.md",
