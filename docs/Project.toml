@@ -3,9 +3,12 @@ Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 DocumenterCitations = "daee34ce-89f3-4625-b898-19384cb65244"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
 RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
+CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 
 [sources]
 RigorousInvariantMeasures = {path = ".."}
+# CertifiedPseudospectra is not registered yet; remove once it is
+CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git", rev = "c7233e88108c882609346c88821fe90808636b17"}
 
 [compat]
 Documenter = "1"

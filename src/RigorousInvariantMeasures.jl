@@ -20,7 +20,7 @@ end
 using BallArithmetic: BallMatrix, BallVector, upper_bound_L2_opnorm, upper_bound_norm,
     compute_spectral_projector_schur, SchurSpectralProjectorResult,
     krawczyk_linear_system, svd_bound_L2_opnorm_inverse
-using BallArithmetic.CertifScripts: CertifScripts
+using CertifiedPseudospectra.CertifScripts: CertifScripts
 import BallArithmetic
 
 @doc raw"""

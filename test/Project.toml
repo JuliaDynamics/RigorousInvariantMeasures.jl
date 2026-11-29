@@ -7,6 +7,7 @@ IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
+CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
@@ -21,17 +22,13 @@ IntervalArithmetic = "1"
 SymbolicUtils = "3"
 Symbolics = "6"
 TaylorModels = "0.10"
-julia = "1.11"
+julia = "1.12"
 
 [sources]
-# The suite calls the `verified_cholesky(Float64, A; precision_bits)` of BallArithmetic 0.4, which
-# is not registered: the registry stops at 0.3.0, whose `verified_cholesky` takes no leading
-# arithmetic argument, so a resolver left to the registry picks a version the Chebyshev basis
-# cannot call.  `[sources]` is read from the project that is active, and for `Pkg.test` that is
-# this one, so the entry belongs here and not in the top-level project, which must stay free of
-# it to remain registrable.  Remove it once 0.4 is in the General registry and the compat bound
-# in the top-level project can be narrowed to "0.4".  The entry names a commit, not a branch, so
-# that two runs of the same commit of this package test against the same BallArithmetic.
-# cb441e9 (BallArithmetic main, after PRs #74 and #75) carries `interval(::Ball)` for complex
-# balls, which `interval_fft` calls.
-BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "cb441e9c9c4c79694464044fea61c8b2099b4594"}
+# CertifiedPseudospectra 0.1, which now holds `CertifScripts`, is not registered yet. `[sources]` is
+# read from the project that is active, and for `Pkg.test` that is this one, so the entry belongs
+# here and not in the top-level project, which must stay free of it to remain registrable. Remove it
+# once CertifiedPseudospectra is in the General registry. The entry names a commit, not a branch, so
+# that two runs of the same commit of this package test against the same CertifiedPseudospectra:
+# c7233e8 is CertifiedPseudospectra main, the merge of its rename (PR #5).
+CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git", rev = "c7233e88108c882609346c88821fe90808636b17"}
