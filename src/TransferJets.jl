@@ -70,13 +70,14 @@ function _inverse_branch_jet(br::MonotonicBranch, X::Interval, k::Integer)
 end
 
 @doc raw"""
-    transfer_jet(D::PwMap, f, Y, k; ϵ = 0.0, max_iter = 100) -> Taylor1
+    transfer_jet(D::PwMap, f, Y, k; power = 1, ϵ = 0.0, max_iter = 100) -> Taylor1
 
-Certified Taylor jet of order `k` of ``Lf`` on the point or interval `Y`: for every
-``y \in Y`` and ``m = 0, \dots, k`` the coefficient of ``t^m`` contains
-``(Lf)^{(m)}(y)/m!``, where ``(Lf)(y) = \sum_j f(τ_j(y))\,|τ_j'(y)|``, the sum over the
+Certified Taylor jet of order `k` of ``L_pf`` on the point or interval `Y`, ``p`` = `power`:
+for every ``y \in Y`` and ``m = 0, \dots, k`` the coefficient of ``t^m`` contains
+``(L_pf)^{(m)}(y)/m!``, where ``(L_pf)(y) = \sum_j f(τ_j(y))\,|τ_j'(y)|^p``, the sum over the
 branches ``j`` of `D` whose image contains ``y``.  So `factorial(m) * J[m]` encloses the
-`m`-th derivative of ``Lf`` at ``y``.
+`m`-th derivative of ``L_pf`` at ``y``.  The default `power = 1` is the transfer operator
+``L = L_1``; `power` must be an integer ``\ge 0``.
 
 For a circle map (`PwMap{OnCircle}`, see [`CircleMap`](@ref)) `Y` is read modulo 1, and an
 interval that crosses ``0 \sim 1`` is split there, the jets of the pieces joined by hull.
@@ -95,14 +96,16 @@ the coefficients of ``S(s) = T(x_0 + s) - T(x_0)``.  Its series inverse
 ``σ_m = [s^{m-1}](s/S)^m / m``: ring operations, a division by ``S'(0) = T'(x_0) \ne 0`` and
 divisions by integers, so each coefficient of ``σ`` encloses the true one.  The jet of ``f``
 on `Taylor1([X, 1], k)` encloses ``f^{(m)}(x_0)/m!``; composing it with ``σ`` truncated at
-order ``k`` and multiplying by ``\pm σ'`` (the sign of the branch) gives the jet of
-``f(τ(y+t))\,|τ'(y+t)|`` to order ``k``, using ``f`` to order ``k`` and ``T`` to order
+order ``k`` and multiplying by ``(\pm σ')^p`` (the sign of the branch) gives the jet of
+``f(τ(y+t))\,|τ'(y+t)|^p`` to order ``k``, using ``f`` to order ``k`` and ``T`` to order
 ``k + 1``.  These are polynomial operations on enclosures of quantities that, for each
 ``y``, are the true ones at ``x_0 = τ(y)``, so the result encloses the true coefficients for
 every ``y \in Y``.
 """
-function transfer_jet(D::PwMap, f, Y, k::Integer; ϵ = 0.0, max_iter = 100)
+function transfer_jet(D::PwMap, f, Y, k::Integer; power::Integer = 1, ϵ = 0.0,
+                      max_iter = 100)
     k >= 0 || throw(ArgumentError("need k ≥ 0, got $k"))
+    power >= 0 || throw(ArgumentError("need power ≥ 0, got $power"))
     J = nothing
     for Yp in _transfer_pieces(D, Y)
         Jp = Taylor1(fill(_c(Yp, 0), k + 1), k)
@@ -110,7 +113,7 @@ function transfer_jet(D::PwMap, f, Y, k::Integer; ϵ = 0.0, max_iter = 100)
             _branch_covers(br, Yp) || continue
             X = preimage(Yp, br; ϵ, max_iter)
             σ, dσ = _inverse_branch_jet(br, X, k)
-            Jp += TaylorSeries.evaluate(f(Taylor1([X, _c(X, 1)], k)), σ) * dσ
+            Jp += TaylorSeries.evaluate(f(Taylor1([X, _c(X, 1)], k)), σ) * dσ^power
         end
         J = J === nothing ? Jp.coeffs : hull.(J, Jp.coeffs)
     end
