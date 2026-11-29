@@ -73,6 +73,34 @@ const IAH = IntervalArithmetic
                     @test_throws ArgumentError hermite_jet(s, 0.25, 3)
                 end
 
+                @testset "project = :mid" begin
+                    n, m = 16, 3
+                    s = HermiteSpline(nodal_jets(trig, n, m))
+                    for (Ji, (Sm, rad)) in ((transfer_spline(Dp, s; power = 2),
+                                             transfer_spline(Dp, s; power = 2, project = :mid)),
+                                            (koopman_spline(Dp, s),
+                                             koopman_spline(Dp, s; project = :mid)))
+                        Jv = Ji.J
+                        @test all(IAH.isthin, Sm.J)
+                        @test all(issubset_interval(Sm.J[i], Jv[i]) for i in eachindex(Jv))
+                        @test all(r -> r >= 0, rad)
+                        @test all(rad[i] >= IAH.radius(Jv[i]) for i in eachindex(Jv))
+                        @test all(issubset_interval(Jv[i], Sm.J[i] + interval(FT, -rad[i], rad[i]))
+                                  for i in eachindex(Jv))
+                    end
+                    @test_throws ArgumentError transfer_spline(Dp, s; project = :other)
+
+                    # ten midpoint iterations of L: the largest radius at each step
+                    r = Float64[]
+                    t = s
+                    for _ = 1:10
+                        t, rad = transfer_spline(Dp, t; project = :mid)
+                        push!(r, Float64(maximum(rad)))
+                    end
+                    @info "$FT: largest jet radius at each of 10 midpoint steps of L" r
+                    @test maximum(r) <= 10 * r[1]
+                end
+
                 @testset "koopman_spline against the chain rule" begin
                     n, m = 16, 2
                     s = HermiteSpline(nodal_jets(trig, n, m))

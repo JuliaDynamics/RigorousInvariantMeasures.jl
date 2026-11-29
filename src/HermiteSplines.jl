@@ -153,16 +153,22 @@ be a full-branch circle map.  Each row is [`transfer_jet`](@ref) of order ``m`` 
 with `s` evaluated on `Taylor1` arguments through [`hermite_jet`](@ref); its hypotheses are
 those of `transfer_jet`, with `s` of class ``C^m`` and each branch of class ``C^{m+1}``.  The
 result is the Hermite interpolant of ``L_ps`` at the nodes, not ``L_ps`` itself.
+
+With `project = :mid` the result is `(spline, radii)`: the spline whose nodal jets are the
+midpoints of those enclosures, thin intervals, and the ``n \times (m + 1)`` matrix `radii`
+with `radii[i, j+1]` an upper bound on the distance from that midpoint to the true Taylor
+coefficient of ``L_ps`` at the node, `sup(abs(J - mid J))` in interval arithmetic.  The midpoint spline is a
+function in its own right, the Hermite interpolant of the midpoints.
 """
 function transfer_spline(D::PwMap, s::HermiteSpline{T}; power::Integer = 1, ϵ = 0.0,
-                         max_iter = 100) where {T}
+                         max_iter = 100, project::Symbol = :interval) where {T}
     _require_full_branch_circle_map(D)
     n, m = _ncells(s), s.m
     J = Matrix{Interval{T}}(undef, n, m + 1)
     for i = 1:n
         J[i, :] .= transfer_jet(D, s, s.nodes[i], m; power, ϵ, max_iter).coeffs
     end
-    return HermiteSpline(s.nodes, J)
+    return _project_jets(s.nodes, J, project)
 end
 
 @doc raw"""
@@ -175,9 +181,10 @@ for each branch whose closed domain meets the enclosure of ``x``, the branch is 
 `Taylor1([x, 1], m)`, which encloses the jet of ``T`` at ``x``, and composed with ``s`` read
 modulo 1 (`s(::Taylor1)`); the jets from the branches are joined by hull.  At a breakpoint
 both branches give the jet of the circle map ``T``, by the ``C^m`` hypothesis.  The result
-is the Hermite interpolant of ``s\circ T`` at the nodes.
+is the Hermite interpolant of ``s\circ T`` at the nodes.  `project = :mid` returns
+`(spline, radii)` as for [`transfer_spline`](@ref).
 """
-function koopman_spline(D::PwMap, s::HermiteSpline{T}) where {T}
+function koopman_spline(D::PwMap, s::HermiteSpline{T}; project::Symbol = :interval) where {T}
     _require_full_branch_circle_map(D)
     n, m = _ncells(s), s.m
     circle_smooth_of_order(D, m) || throw(ArgumentError(
@@ -195,5 +202,16 @@ function koopman_spline(D::PwMap, s::HermiteSpline{T}) where {T}
         Ji === nothing && throw(ArgumentError("no branch of D contains the node $x"))
         J[i, :] .= Ji
     end
-    return HermiteSpline(s.nodes, J)
+    return _project_jets(s.nodes, J, project)
+end
+
+# `:interval`: the spline of the enclosures J.  `:mid`: the spline of their midpoints, as
+# thin intervals, and the radii, each sup |J - mid J| in interval arithmetic, an upper bound
+# on the distance from the midpoint to every point of the enclosure.
+function _project_jets(nodes, J::AbstractMatrix{Interval{T}}, project::Symbol) where {T}
+    project === :interval && return HermiteSpline(nodes, J)
+    project === :mid || throw(ArgumentError("project must be :interval or :mid, got :$project"))
+    Jm = [interval(T, mid(x)) for x in J]
+    radii = [sup(abs(x - xm)) for (x, xm) in zip(J, Jm)]
+    return HermiteSpline(nodes, Jm), radii
 end
