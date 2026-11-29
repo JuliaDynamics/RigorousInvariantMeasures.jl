@@ -3,7 +3,7 @@
 #
 # Weak space L²([0,1], dx).  The map x ↦ t = 2x - 1 is a unitary equivalence with
 # L²([-1,1], dx/2), the space of the Diffusion paper's Legendre appendix
-# (appendix-legendre.tex), so every matrix and constant below is the same in either
+# (app:legendre), so every matrix and constant below is the same in either
 # convention: the basis element e_k(x) = (2k+1)^{1/2} P_k(2x-1) on [0,1] is the paper's
 # P̃_k(t) = (2k+1)^{1/2} P_k(t) on [-1,1], and ℓ(f) = ½∫_{-1}^1 f dt = ∫_0^1 f dx.
 ###############################################################################
@@ -292,7 +292,7 @@ grows fastest off the real line.  On a subinterval with centre ``c`` and half-le
    ([`bernstein_parameter`](@ref)), evaluated on a box containing the disc and on the
    image of that box under ``2T_b - 1``.  The bound ``|P_n| \le ρ^n`` on ``E_ρ``: the
    Chebyshev coefficients of ``P_n`` are nonnegative and sum to ``P_n(1) = 1``
-   (Lemma lem:legendre-cheb of appendix-legendre.tex), and
+   (lem:legendre-cheb of the Diffusion paper), and
    ``|T_m| \le (ρ^m + ρ^{-m})/2 \le ρ^m`` on ``E_ρ``;
 3. ``|\int(PQ - pq)| \le |I|\,(R_k\sup|Q_j| + \sup|p_k|\,S_j)``, with ``R_k``, ``S_j``
    the two remainder bounds and ``|I|`` the length of the subinterval.
@@ -561,7 +561,7 @@ function l2_transfer_norm_bound(D::PwMap; tol = 1e-3)
 end
 
 ###############################################################################
-# Constants of the Legendre appendix (appendix-legendre.tex), certified
+# Constants of the Legendre appendix of the Diffusion paper (app:legendre), certified
 ###############################################################################
 
 
@@ -671,30 +671,31 @@ end
 @doc raw"""
     legendre_dfly_l1(B::Legendre, C::EllipseCompatibility, M; T = Float64) -> NamedTuple
 
-Constants of a Lasota–Yorke inequality for ``\|\cdot\|_ρ`` with the ``L^1`` norm in the
-second term,
-``\|Lf\|_ρ \le A_M\|f\|_ρ + B'_M\|f\|_{L^1}``, ``A_M = τ_MC_2``,
-``B'_M = \sum_{j\le M}(2j+1)ρ^j``, as intervals, for the geometry of `B` and the `W` of
-`C` (checked as in [`legendre_dfly`](@ref)).
+Constants of the Lasota–Yorke inequality for the seminorm ``V(f) = \|f - \ell(f)\one\|_ρ`` with the
+``L^1`` norm in the second term,
+```math
+V(Lf) \le A_MV(f) + (A_M + B'_M)\|f\|_{L^1},\qquad A_M = τ_MC_2,\quad B'_M = \sum_{j=1}^M(2j+1)ρ^j,
+```
+as intervals, for the geometry of `B` and the `W` of `C` (checked as in [`legendre_dfly`](@ref)).
 
-!!! note "The paper's statement"
-    This is the first inequality of cor:legendre-LY-L1 in the Diffusion paper's Legendre
-    appendix (`sections/appendix-legendre.tex`, a draft not yet in the paper), whose second
-    inequality is the one for the seminorm ``V(f) = \|f - \ell(f)\|_ρ``,
-    ``V(Lf) \le A_MV(f) + (A_M + B'_M + 1)\|f\|_{L^1}``.  Split
-    ``Lf = (I - \Pi^{\mathrm L}_M)Lf + \Pi^{\mathrm L}_MLf``.  The first term is bounded by
-    lem:legendre-tail and ``\|Lf\|_R \le C_2\|f\|_ρ``.  For the second, the orthonormal
-    Legendre coefficients are ``b_j = \langle Lf, \tilde P_j\rangle = \langle f, \tilde P_j\circ T\rangle``,
-    so ``|b_j| \le (2j+1)^{1/2}\|f\|_{L^1}`` since ``|P_j| \le 1`` on ``[-1,1]``, and
-    ``\|\Pi^{\mathrm L}_MLf\|_ρ \le \sum_{j\le M}|b_j|(2j+1)^{1/2}ρ^j`` as in the proof of
-    lem:legendre-cheb.
+This is cor:legendre-LY-L1 of the Diffusion paper (Lírio, Nisoli, Galatolo), the Legendre case of its
+prop:analytic.  Write ``Lf - \ell(f)\one = (I - \Pi^{\mathrm L}_M)Lf + \sum_{1\le j\le M}b_j\tilde P_j``, with
+``b_j = \langle Lf, \tilde P_j\rangle = \ell(f\cdot\tilde P_j\circ T)``; the ``j = 0`` coefficient is
+``\ell(Lf) = \ell(f)`` and cancels.  The first term is at most ``τ_M\|Lf\|_R \le τ_MC_2\|f\|_ρ`` by
+lem:legendre-tail and lem:domain-gain; in the second, ``|b_j| \le (2j+1)^{1/2}\|f\|_{L^1}`` since
+``|P_j| \le 1`` on ``[-1,1]``, and ``\|\tilde P_j\|_ρ \le (2j+1)^{1/2}ρ^j`` by lem:legendre-cheb.  Finally
+``\|f\|_ρ \le V(f) + \|f\|_{L^1}`` (lem:legendre-two-norms).
+
+Until 2026-11-30 this returned ``\sum_{j=0}^M(2j+1)ρ^j``, the constant of
+``\|Lf\|_ρ \le A_M\|f\|_ρ + B'_M\|f\|_{L^1}``, for which the seminorm inequality has
+``A_M + B'_M + 1``; that is ``2`` more than the constant above.
 """
 function legendre_dfly_l1(B::Legendre, C::EllipseCompatibility, M::Integer; T = Float64)
     _check_certificate(B, C)
     G = B.geometry
     ρi = as_interval(T, G.ρ)
     c = _legendre_dfly(G.ρ, G.R, G.r, C.W, M; T)
-    Bp = sum(interval(T, 2j + 1) * ρi^j for j = 0:M)
+    Bp = sum((interval(T, 2j + 1) * ρi^j for j = 1:M); init = interval(T, 0))
     return (; A_M = c.A_M, Bp_M = Bp, τ_M = c.τ_M, C₂ = c.C₂, M_w = c.M_w)
 end
 

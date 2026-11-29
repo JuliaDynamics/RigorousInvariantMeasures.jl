@@ -183,7 +183,9 @@ using FFTW  # assemble(::Chebyshev, …) in Float64 and BigFloat, for route 2
         @test_throws ArgumentError legendre_dfly(Legendre(N, G2), Cert, 10)
         Ml, cl = legendre_dfly_l1_smallest_M(B, Cert)
         @test Ml == M && IA.sup(cl.A_M) == IA.sup(cM.A_M)
-        @test IA.mid(cl.Bp_M) ≈ sum((2j + 1) * 3.75^j for j = 0:M) rtol = 1e-12
+        # the seminorm form of cor:legendre-LY-L1: the j = 0 term cancels
+        @test IA.mid(cl.Bp_M) ≈ sum((2j + 1) * 3.75^j for j = 1:M) rtol = 1e-12
+        @test iszero(legendre_dfly_l1(B, Cert, 0).Bp_M)
         @test_throws ArgumentError legendre_dfly_l1(Legendre(N, G2), Cert, 10)
         @test_throws ArgumentError legendre_dfly_smallest_M(Legendre(N), Cert)
 
