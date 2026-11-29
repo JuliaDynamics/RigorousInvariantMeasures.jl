@@ -20,7 +20,8 @@ values, ``λ(|f(a^+)| + |f(b^-)|)`` for ``I_i = (a, b)``; with ``c`` a point whe
 ``|f(a^+)| + |f(b^-)| \le 2\inf_{I_i}|f| + V_i \le 2\|f\|_{L^1(I_i)}/h_i + V_i``. Summing over ``i``,
 with ``\sum_iV_i \le \mathrm{Var}(f)``, gives the pair.
 
-This is the inequality of Lasota and Yorke [LasotaYorke1973](@cite).  With the constants ``2/\inf|T'|`` and
+This is the inequality of Lasota and Yorke [LasotaYorke1973](@cite); a proof in the norm of
+measures is in [Liverani2003; Lemma 1.2 for full branches and Section 1.6 for piecewise maps](@cite).  With the constants ``2/\inf|T'|`` and
 ``\max_k2/|P_k| + \mathrm{dist}`` it is [GalatoloEtAl2023; Lemma 5.1, (23)](@cite), and ``(λ, \mathrm{dist})`` for full
 branches is [GalatoloEtAl2023; (24)](@cite); [GalatoloNisoli2014; Theorem 5.2](@cite) proves it for the norm of measures.  For non-full
 branches the ``B`` above is smaller than that of [GalatoloEtAl2023; (23)](@cite): the term ``2/\min_ih_i`` carries the

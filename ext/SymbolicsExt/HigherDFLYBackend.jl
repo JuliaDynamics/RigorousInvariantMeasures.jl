@@ -441,7 +441,9 @@ Throws for ``l \ne 1``, unless the branches are full (see
 below 1.
 
 The expansion of ``(Lf)^{(j)}`` that gives ``c_{j,i}`` is [ButterleyEtAl2021; (3.2)](@cite) iterated
-([`dfly_monomials`](@ref)); the weights and the constants are proved above.
+([`dfly_monomials`](@ref)); the weights and the constants are proved above.  An inequality of this
+kind, for ``C^n`` expanding maps of the circle and with ``B`` not made explicit, is
+[Liverani2003; (1.5)](@cite).
 """
 function dfly(
     ::Type{W{k,l}},
