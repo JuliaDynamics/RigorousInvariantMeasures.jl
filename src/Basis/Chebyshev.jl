@@ -624,7 +624,7 @@ end
 
 Run the full spectral gap certification pipeline for a Chebyshev discretized operator.
 
-Uses BallArithmetic's CertifScripts to:
+Uses `CertifScripts` of RigorousPseudospectra.jl to:
 1. Compute Schur decomposition with rigorous error bounds
 2. Find the spectral gap (distance from eigenvalue 1 to next largest eigenvalue)
 3. Certify the resolvent on a circle separating eigenvalue 1 from the rest
