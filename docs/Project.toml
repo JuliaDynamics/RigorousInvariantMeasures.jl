@@ -8,7 +8,7 @@ CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 [sources]
 RigorousInvariantMeasures = {path = ".."}
 # CertifiedPseudospectra is not registered yet; remove once it is
-CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git", rev = "44e9f974d3e6305eae5f2b784d220c3cf02984bb"}
+CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git", rev = "c7233e88108c882609346c88821fe90808636b17"}
 
 [compat]
 Documenter = "1"

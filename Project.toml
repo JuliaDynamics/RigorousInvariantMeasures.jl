@@ -30,7 +30,7 @@ TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
 
 [sources]
 BallArithmetic = {rev = "1d63b7c98b0335f2c92fb4f6625bd82b6cf9306f", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl"}
-CertifiedPseudospectra = {rev = "44e9f974d3e6305eae5f2b784d220c3cf02984bb", url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git"}
+CertifiedPseudospectra = {rev = "c7233e88108c882609346c88821fe90808636b17", url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git"}
 
 [extensions]
 ArbNumericsExt = "ArbNumerics"
