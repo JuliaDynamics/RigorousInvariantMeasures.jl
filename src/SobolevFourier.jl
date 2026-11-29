@@ -3,7 +3,7 @@
 # projection bound, the resolvent of the Galerkin matrix on the mean-zero modes, and R_s by
 # two_norm_resolvent_lift (prop:bridge of the Diffusion paper). Moved from DiffusionExperiments,
 # branch wk1-hk-trial, 29d6b1a (src/SobolevHk.jl, src/FourierTheorem.jl), to the signature of
-# wk1_hk_constants in WeightedOperators.jl.
+# wk1_hk_constants in DFLY/Sobolev.jl.
 
 export hk_conjugate, hk_projection_bound, wk1_hk_resolvent
 

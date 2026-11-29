@@ -4,13 +4,11 @@
 using LinearAlgebra
 
 abstract type NoiseKernel end
-function Base.:*(M::NoiseKernel, v)
-    @error "Not implemented"
-end
-
-opnormbound(N::NormKind, M::NoiseKernel) = @error "Not Implemented"
-opradius(N::NormKind, M::NoiseKernel) = @error "Not Implemented"
-nonzero_per_row(M::NoiseKernel) = @error "Not Implemented"
+# `*`, `opnormbound`, `opradius` and `nonzero_per_row` are left to the concrete kernels: a
+# kernel that lacks one is a `MethodError` (these used to be `@error "Not Implemented"` stubs
+# that returned `nothing`).
+function opradius end
+function nonzero_per_row end
 
 # DiscretizedNoiseKernelFFT, UniformNoiseFFT and Mfft are defined in the
 # FFTWExt extension (loaded via `using FFTW`). They were never wired into

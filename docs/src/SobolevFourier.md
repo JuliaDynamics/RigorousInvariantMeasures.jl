@@ -12,7 +12,7 @@ Strong space ``W^{k,1}`` with the seminorm ``V(f) = \|f^{(k)}\|_{L^1}``, weak sp
 
 ```@autodocs
 Modules = [RigorousInvariantMeasures]
-Pages = ["WeightedOperators.jl"]
+Pages = ["DFLY/Sobolev.jl"]
 ```
 
 ## The Fourier scheme

@@ -452,7 +452,7 @@ function dfly(
 ) where {k,l}
     l == 1 || throw(ArgumentError("dfly(W{k,l}, L1, D) is implemented only for l = 1"))
     k >= 2 || throw(
-        ArgumentError("dfly(W{$k,1}, L1, D) is not handled here; W{1,1} is in DFLY.jl"),
+        ArgumentError("dfly(W{$k,1}, L1, D) is not handled here; W{1,1} is in DFLY/BV.jl"),
     )
     (weights === nothing || A_target === nothing) ||
         throw(ArgumentError("give either A_target or weights, not both"))

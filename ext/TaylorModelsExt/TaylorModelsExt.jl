@@ -115,12 +115,6 @@ function discretizationlogder(B::Ulam, D::PwMap; degree = 7)
     return ProjectedFunction(B, v, infbound, nothing)
 end
 
-function discretizationlogder_fast(B, D::PwMap)
-    v = zeros(Interval{Float64}, length(B))
-
-    @error "Not implemented yet!"
-end
-
 """
     VariationBound(f; steps = 1024)
 

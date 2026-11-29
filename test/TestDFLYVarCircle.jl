@@ -21,10 +21,10 @@ using Random
         @test c.B >= 2 / β
         @test c.B / (1 - c.A) ≈ 2 / (β - 2)
 
-        # the interval pair for the same map pays 2/min|I_i| for a point value
+        # the interval pair for the same map pays 2λ/min|I_i| for the two end values
         ci = dfly(VarInterval, L1, D)
-        @test ci.B ≈ 2 / (1 - 2 / β)
-        @test c.B < ci.B / 9
+        @test ci.B ≈ 2 / (β - 2)
+        @test c.B < ci.B / 3
         # and doubling the interval pair, which is the one conversion that needs no
         # hypothesis, loses A < 1
         @test 2 * ci.A > 1
@@ -70,11 +70,11 @@ using Random
         @test ct.B == 0.0
 
         # the beta shift read through the statement that assumes nothing: its partial
-        # branch costs 3λ, which is what keeps this pair off this map
+        # branch costs 2λ, and the pair has the larger B/(1 - A), so the lift's is returned
         cb = RIM._dfly_circle_branchwise(D)
-        @test cb.A ≈ 3 / β
+        @test cb.A ≈ 2 / β
         @test cb.B ≈ 2 / (β - 2)
-        @test cb.A > 1
+        @test cb.B / (1 - cb.A) > dfly(VarCircle, L1, D).B / (1 - dfly(VarCircle, L1, D).A)
 
         # 4.5x mod 1 has a partial branch of length 1 - 4/4.5 and λ = 1/4.5 < 1/3, so both
         # statements are available there and the lift one is sharper
@@ -82,7 +82,7 @@ using Random
         c45, cb45 = dfly(VarCircle, L1, D45), RIM._dfly_circle_branchwise(D45)
         @test c45.A ≈ 2 / 4.5
         @test c45.B ≈ 2 / 4.5
-        @test cb45.A ≈ 3 / 4.5
+        @test cb45.A ≈ 2 / 4.5
         @test cb45.B ≈ 2 * (1 / 4.5) / (1 - 4 / 4.5)
         @test c45.B / (1 - c45.A) < cb45.B / (1 - cb45.A)
 

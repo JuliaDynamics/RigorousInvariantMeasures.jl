@@ -127,7 +127,7 @@ function UniformNoiseUlam2(B::Ulam, k; boundary_condition = :periodic)
         BC! = ReflectingBoundaryCondition2!
         BC = ReflectingBoundaryConditionOperator(n, l)
     else
-        @error "Not implemented"
+        throw(ArgumentError("boundary_condition must be :periodic or :reflecting, got $boundary_condition"))
     end
     Ext = ExtensionOperator(n, l)
 
@@ -239,7 +239,7 @@ if has_cuda() && has_cuda_gpu()
             BC! = ReflectingBoundaryCondition2!
             BC = ReflectingBoundaryConditionOperator(n, l)
         else
-            @error "Not implemented"
+            throw(ArgumentError("boundary_condition must be :periodic or :reflecting, got $boundary_condition"))
         end
         Ext = ExtensionOperator(n, l)
 
