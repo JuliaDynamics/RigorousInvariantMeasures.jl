@@ -2,7 +2,6 @@
 BallArithmetic = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
-GenericFFT = "a8297547-1b15-4a5a-a998-a2ac5f1cef28"
 IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
@@ -32,4 +31,6 @@ julia = "1.11"
 # it to remain registrable.  Remove it once 0.4 is in the General registry and the compat bound
 # in the top-level project can be narrowed to "0.4".  The entry names a commit, not a branch, so
 # that two runs of the same commit of this package test against the same BallArithmetic.
-BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "19c6924b3c5e0894029f075203fa27e7bc989310"}
+# cb441e9 (BallArithmetic main, after PRs #74 and #75) carries `interval(::Ball)` for complex
+# balls, which `interval_fft` calls.
+BallArithmetic = {url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git", rev = "cb441e9c9c4c79694464044fea61c8b2099b4594"}
