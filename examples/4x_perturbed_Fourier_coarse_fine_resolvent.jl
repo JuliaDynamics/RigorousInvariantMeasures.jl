@@ -12,7 +12,7 @@
 #    the Gauss map"]):
 #      a. Certify the L²-resolvent of the coarse discretization on a circle
 #         centered at 0 that numerically separates the eigenvalue 1 from
-#         the rest of the spectrum, using `RigorousPseudospectra.CertifScripts`.
+#         the rest of the spectrum, using `CertifiedPseudospectra.CertifScripts`.
 #      b. Lift to a strong-resolvent bound K(z) for the infinite-dimensional
 #         L via `strong_resolvent_lift` (Proposition A.7).
 #      c. Bound the L²-operator-norm of the *fine* discretization with
@@ -31,11 +31,11 @@ using RigorousInvariantMeasures
 using FFTW                         # triggers FFTWExt for Fourier assembly
 using Symbolics                    # triggers SymbolicsExt: higher-order DFLY, weighted norm
 using BallArithmetic
-using RigorousPseudospectra
+using CertifiedPseudospectra
 using IntervalArithmetic
 using LinearAlgebra: eigvals
 
-const CS = RigorousPseudospectra.CertifScripts
+const CS = CertifiedPseudospectra.CertifScripts
 
 function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
                         samples = 256,

@@ -26,7 +26,7 @@ jobs:
       matrix:
         version:
           # Julia 1.12 is the floor of BallArithmetic 0.4, and so of this package. Until
-          # RigorousPseudospectra 0.1 is registered, `test/Project.toml` takes it from its
+          # CertifiedPseudospectra 0.1 is registered, `test/Project.toml` takes it from its
           # repository through `[sources]`.
           - '1.12'   # the declared [compat] floor, so it is actually tested
           - '1'      # current stable

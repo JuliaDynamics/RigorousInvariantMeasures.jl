@@ -7,7 +7,7 @@ IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
-RigorousPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
+CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
@@ -25,10 +25,10 @@ TaylorModels = "0.10"
 julia = "1.12"
 
 [sources]
-# RigorousPseudospectra 0.1, which now holds `CertifScripts`, is not registered yet. `[sources]` is
+# CertifiedPseudospectra 0.1, which now holds `CertifScripts`, is not registered yet. `[sources]` is
 # read from the project that is active, and for `Pkg.test` that is this one, so the entry belongs
 # here and not in the top-level project, which must stay free of it to remain registrable. Remove it
-# once RigorousPseudospectra is in the General registry. The entry names a commit, not a branch, so
-# that two runs of the same commit of this package test against the same RigorousPseudospectra:
-# 72babb9 is RigorousPseudospectra main.
-RigorousPseudospectra = {url = "https://github.com/JuliaBallArithmetic/RigorousPseudospectra.jl.git", rev = "72babb97134051f04ab328317365785b14c36bd0"}
+# once CertifiedPseudospectra is in the General registry. The entry names a commit, not a branch, so
+# that two runs of the same commit of this package test against the same CertifiedPseudospectra:
+# 44e9f97 is CertifiedPseudospectra after its rename (PR #5).
+CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git", rev = "44e9f974d3e6305eae5f2b784d220c3cf02984bb"}
