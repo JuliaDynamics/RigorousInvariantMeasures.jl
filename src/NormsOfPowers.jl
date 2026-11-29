@@ -173,7 +173,9 @@ end
 Restrict a matrix to the average-zero subspace.
 Default implementation: requires specialization per basis type.
 """
-restrict_to_average_zero(B::Basis, BM, f) = @error "restrict_to_average_zero not implemented for $(typeof(B))"
+# restrict_to_average_zero(B, BM, f) is defined by each basis that supports it; a basis that
+# does not is a MethodError (this used to be an @error stub returning nothing).
+function restrict_to_average_zero end
 
 """
 Estimates ||Q||, ||Q^2||, ... ||Q^m|| on U^0 using L2 norm via BallArithmetic.

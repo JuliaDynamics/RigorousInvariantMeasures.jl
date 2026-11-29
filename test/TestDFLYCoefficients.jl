@@ -7,9 +7,9 @@
     D = mod1_dynamic(x -> β * x; full_branch = false)
     c = dfly(VarInterval, L1, D)
 
-    # the non-full-branch constants: A = 2/β and B = 2/min|I_i|, the shortest branch
+    # the non-full-branch constants: A = 2/β and B = 2λ/min|I_i|, the shortest branch
     @test c.A ≈ 2 / β
-    @test c.B ≈ 2 / (1 - 2 / β)
+    @test c.B ≈ 2 / (β - 2)   # dist + 2λ/min h, λ = 1/β, min h = 1 - 2/β
     @test strong_kind(c) === VarInterval
     @test aux_kind(c) === L1
 
@@ -40,6 +40,16 @@
 
     # the other dfly methods report their own norms
     @test strong_kind(dfly(Lipschitz, L1, mod1_dynamic(x -> 2 * x))) === Lipschitz
+    # dfly_inf_der (GMNP Lemma 9.1) on the third iterate of the Lorenz map, as in GMNP
+    # Section 9.4: A ≈ 0.922; B contains l = sup |T''/T'^2| off the cut neighbourhoods,
+    # which on this map is attained at the cut points (about 29.6) plus 2/min|P_k|
+    L3 = (Lorenz() ∘ Lorenz() ∘ Lorenz()).E
+    ci = dfly(VarInterval, L1, L3)
+    @test 0.92 < ci.A < 0.923
+    @test 48.43 < ci.B < 48.44
+    # GMNP Theorem 7.2: A = λ(2D + 1), B = D(D + 1); for 2x, λ = 1/2 and D = 0
+    lip = dfly(Lipschitz, L1, mod1_dynamic(x -> 2 * x))
+    @test lip.A == 0.5 && lip.B == 0.0
     @test strong_kind(dfly(W{1,1}, L1, mod1_dynamic(x -> 2 * x))) === W{1,1}
     @test strong_kind(dfly(VarInterval, L1, RIM.UniformKernelUlamPeriodic(Ulam(64), 3))) ===
           VarInterval

@@ -1,34 +1,34 @@
+@doc raw"""
+    dfly(VarInterval, L1, D::PwMap) -> DFLYCoefficients
 
+Constants ``(A, B)`` with ``\mathrm{Var}(Lf) \le A\,\mathrm{Var}(f) + B\,\|f\|_{L^1}`` on ``[0, 1]``,
+for ``D`` with ``C^2`` branches ``T_i`` on ``I_i``, ``h_i = |I_i|``,
+``λ = \max_i\sup|1/T_i'|`` (`max_inverse_derivative`) and
+``\mathrm{dist} = \max_i\sup|T_i''/(T_i')^2|`` (`max_distortion`):
+```math
+(A, B) = (λ, \mathrm{dist})\ \text{for full branches},\qquad
+(A, B) = \Bigl(2λ,\ \mathrm{dist} + \frac{2λ}{\min_ih_i}\Bigr)\ \text{otherwise}.
+```
+
+Proof. ``Lf = \sum_i\psi_i``, ``\psi_i = (f\circ g_i)|g_i'|`` on ``J_i = T(I_i)``, extended by 0, and
+``V_i = \mathrm{Var}_{I_i}(f)``. The product inequality and the change of variables ``y = T(x)``
+give ``\mathrm{Var}_{J_i}(\psi_i) \le λV_i + \mathrm{dist}\,\|f\|_{L^1(I_i)}``. For full branches that
+is the whole of ``\mathrm{Var}_{(0,1)}(\psi_i)``. Otherwise the extension by 0 adds at most the two end
+values, ``λ(|f(a^+)| + |f(b^-)|)`` for ``I_i = (a, b)``; with ``c`` a point where ``|f|`` is close to
+``\inf_{I_i}|f|``, ``|f(a^+)| \le \inf|f| + \mathrm{Var}_{(a,c)}f`` and
+``|f(b^-)| \le \inf|f| + \mathrm{Var}_{(c,b)}f``, so
+``|f(a^+)| + |f(b^-)| \le 2\inf_{I_i}|f| + V_i \le 2\|f\|_{L^1(I_i)}/h_i + V_i``. Summing over ``i``,
+with ``\sum_iV_i \le \mathrm{Var}(f)``, gives the pair.
+
+This is the inequality of Lasota and Yorke [LasotaYorke1973](@cite); a proof in the norm of
+measures is in [Liverani2003; Lemma 1.2 for full branches and Section 1.6 for piecewise maps](@cite).  With the constants ``2/\inf|T'|`` and
+``\max_k2/|P_k| + \mathrm{dist}`` it is [GalatoloEtAl2023; Lemma 5.1, (23)](@cite), and ``(λ, \mathrm{dist})`` for full
+branches is [GalatoloEtAl2023; (24)](@cite); [GalatoloNisoli2014; Theorem 5.2](@cite) proves it for the norm of measures.  For non-full
+branches the ``B`` above is smaller than that of [GalatoloEtAl2023; (23)](@cite): the term ``2/\min_ih_i`` carries the
+factor ``λ``, by the bound on the two end values in the proof.
+
+A map with an infinite derivative at a branch endpoint goes to [`dfly_inf_der`](@ref).
 """
-(A, B) = dfly(strongnorm, auxnorm, dynamic)
-
-Constants (A, B) such that ||Lf||_s ≦ A||f||_s + B||f||_aux
-"""
-dfly(::Type{<:NormKind}, ::Type{<:NormKind}, ::Dynamic) = @error "Not implemented"
-# Instance dispatch fallback: forward to type dispatch for simple norms
-dfly(n1::NormKind, n2::Type{<:NormKind}, D::Dynamic) = dfly(typeof(n1), n2, D)
-
-# I don't think this is used in production anymore
-# function dfly(N1::Type{VarInterval}, N2::Type{L1}, D::Dynamic)
-#     dist = max_distortion(D)
-#     lam = max_inverse_derivative(D)
-
-#     if !(abs(lam) < 1) # these are intervals, so this is *not* equal to abs(lam) >= 1.
-#         @error "The function is not expanding"
-#     end
-
-#     if is_full_branch(D)
-#         return sup(lam), sup(dist)
-#     else
-#         if !(abs(lam) < 0.5)
-#             @error "Expansivity is insufficient to prove a DFLY. Try with an iterate."
-#         end
-#         endpts = endpoints(D)
-#         min_width = minimum([endpts[i+1] - endpts[i] for i = 1:length(endpts)-1])
-#         return sup(lam), sup(dist) ⊕₊ sup(2 / min_width)
-#     end
-# end
-
 function dfly(N1::Type{VarInterval}, N2::Type{L1}, D::PwMap)
     if has_infinite_derivative_at_endpoints(D)
         return dfly_inf_der(N1, N2, D, 10^-3)
@@ -48,7 +48,7 @@ function dfly(N1::Type{VarInterval}, N2::Type{L1}, D::PwMap)
         if !(abs(2 * lam) < 1)
             @error "Expansivity is insufficient to prove a DFLY. Try with an iterate."
         end
-        return DFLYCoefficients(VarInterval, L1, sup(2 * lam), sup(dist + disc))
+        return DFLYCoefficients(VarInterval, L1, sup(2 * lam), sup(dist + lam * disc))
     end
 end
 
@@ -110,7 +110,7 @@ Two terms separate these from `dfly(VarInterval, L1, D)`, which is derived from 
 ingredients -- the minimum of ``|T'|``, the branch lengths and a bound on ``T''/(T')^2``.
 The interval statement bounds a point value of ``f`` on the ``i``-th branch by
 ``\inf_{I_i}|f| + \mathrm{Var}_{I_i}(f)`` and so pays ``\|f\|_{L^1(I_i)}/|I_i|``, which is
-where its ``B`` picks up the ``2/\min_i|I_i|`` of the non-full-branch case; on the circle
+where its ``B`` picks up the ``2λ/\min_i|I_i|`` of the non-full-branch case; on the circle
 the two arcs joining two points carry between them the whole variation, so a point value
 costs ``\|f\|_{L^1} + \frac12\mathrm{Var}_{S^1}(f)`` instead and the branch length leaves
 ``B`` altogether.  What appears in its place is the variation ``Lf`` acquires across ``0``,
@@ -120,9 +120,9 @@ circle statement's ``B`` comes from those two ends.
 
 On the beta shift ``T_0(x) = \beta x \bmod 1`` with ``\beta = (1+\sqrt{23})/2`` the pair is
 ``A = B = 2/\beta = 0.690151\ldots``, against ``A = 0.690151\ldots``,
-``B = 2/(1-2/\beta) = 6.45476\ldots`` on the interval, so the a priori bound ``B/(1-A)`` on
+``B = 2/(\beta-2) = 2.22738\ldots`` on the interval, so the a priori bound ``B/(1-A)`` on
 the invariant density is ``2/(\beta-2) = 2.22738\ldots`` in a norm larger than the one in
-which the interval pair gives ``20.8320\ldots``.
+which the interval pair gives ``2\beta/(\beta-2)^2 = 7.18860\ldots``.
 
 Neither statement dominates the other: the lift pays ``\theta`` and
 ``|\lambda_L-\lambda_R|`` for the jumps of ``1/|T'|`` at the branch points, which the
@@ -135,6 +135,10 @@ from the lift.
 Throws an `ArgumentError` for a `PwMap` whose domain is not ``[0,1]``, and for one with an
 infinite derivative at an endpoint: [`dfly_inf_der`](@ref) covers that case on the interval
 and has no circle counterpart here.
+
+The two statements and their proofs are in the docstrings of [`_dfly_circle_from_lift`](@ref) and
+[`_dfly_circle_branchwise`](@ref); they adapt the argument of [LasotaYorke1973](@cite) for the variation on the
+interval to the variation on the circle.
 """
 function dfly(::Type{VarCircle}, ::Type{L1}, D::PwMap)
     _assert_unit_circle_domain(D)
@@ -353,7 +357,7 @@ it holds but this pair has the smaller ``B/(1-A)``.
 
 ```math
 A_i = \begin{cases} 2\lambda_i + \mathrm{dist}_i\,h_i, & T(I_i) = (0,1),\\
-3\lambda_i, & \text{otherwise,}\end{cases}
+2\lambda_i, & \text{otherwise,}\end{cases}
 \qquad
 B_i = \begin{cases} 2\,\mathrm{dist}_i, & T(I_i) = (0,1),\\
 \mathrm{dist}_i + 2\lambda_i/h_i, & \text{otherwise.}\end{cases}
@@ -369,11 +373,13 @@ change of variables ``y=T(x)`` give
 ``\mathrm{Var}_{J_i}(\psi_i)\le\lambda_iV_i+\mathrm{dist}_i\|f\|_{L^1(I_i)}``.
 
 A point value of ``f`` on ``I_i`` is at most ``\inf_{I_i}|f| + V_i \le
-\|f\|_{L^1(I_i)}/h_i + V_i``, and ``|f(a_i^-)-f(a_{i-1}^+)|\le V_i``.
+\|f\|_{L^1(I_i)}/h_i + V_i``, the two end values together satisfy
+``|f(a_{i-1}^+)| + |f(a_i^-)| \le 2\inf_{I_i}|f| + V_i \le 2\|f\|_{L^1(I_i)}/h_i + V_i`` (split
+``I_i`` at a point where ``|f|`` is close to its infimum), and ``|f(a_i^-)-f(a_{i-1}^+)|\le V_i``.
 
 If ``J_i`` is a proper arc, ``\mathrm{Var}_{S^1}(\psi_i)=\mathrm{Var}_{J_i}(\psi_i)
 +|\psi_i(\text{left end})|+|\psi_i(\text{right end})|``, the two end terms being at most
-``\lambda_i`` times a point value of ``f`` on ``I_i``; this is the ``3\lambda_i`` and the
+``\lambda_i(|f(a_{i-1}^+)| + |f(a_i^-)|)``; this is the ``2\lambda_i`` and the
 ``\mathrm{dist}_i+2\lambda_i/h_i``.  If instead ``J_i=(0,1)``, so that ``J_i`` is the whole
 circle, ``\mathrm{Var}_{S^1}(\psi_i)=\mathrm{Var}_{J_i}(\psi_i)+
 |\psi_i(1^-)-\psi_i(0^+)|``, and with ``\delta_i=\mathrm{Var}_{J_i}(|g_i'|)
@@ -385,13 +391,13 @@ circle, ``\mathrm{Var}_{S^1}(\psi_i)=\mathrm{Var}_{J_i}(\psi_i)+
 ``\sum_iV_i\le\mathrm{Var}_{(0,1)}(f)\le\mathrm{Var}_{S^1}(f)`` and
 ``\sum_i\|f\|_{L^1(I_i)}=\|f\|_{L^1}``, gives the statement. ``\square``
 
-The ``3\lambda_i`` of a partial branch is what keeps this statement off the beta shift,
-where it returns ``A=3/\beta=1.0352\ldots``.  The other pair that needs no hypothesis is
-the conversion of the interval one by ``\mathrm{Var}_{S^1}\le2\,\mathrm{Var}_{(0,1)}``,
-which doubles both constants, and neither dominates the other: on the beta shift the
-doubling gives ``A=4/\beta=1.3803\ldots``, worse than the ``3/\beta`` here, while for a
-map all of whose branches are onto the circle it gives ``(2\lambda, 2\,\mathrm{dist})``
-and so beats this pair by the term ``\mathrm{dist}_ih_i`` in ``A``.  Only this one is
+On the beta shift this statement returns ``(2/\beta, 2/(\beta-2))``, ``A = 0.690151\ldots``, whose
+``B/(1-A) = 7.18860\ldots`` is larger than the ``2.22738\ldots`` of the lift.  The other pair that
+needs no hypothesis is the conversion of the interval one by
+``\mathrm{Var}_{S^1}\le2\,\mathrm{Var}_{(0,1)}``, which doubles both constants, and neither
+dominates the other: on the beta shift the doubling gives ``A=4/\beta=1.3803\ldots``, worse than
+the ``2/\beta`` here, while for a map all of whose branches are onto the circle it gives
+``(2\lambda, 2\,\mathrm{dist})`` and so beats this pair by the term ``\mathrm{dist}_ih_i`` in ``A``.  Only this one is
 computed; the doubling is a line of arithmetic on `dfly(VarInterval, L1, D)` for a caller
 who wants it.
 """
@@ -408,7 +414,7 @@ function _dfly_circle_branchwise(D::PwMap)
             A_i = interval(2) * λ_i + dist_i * h_i
             B_i = interval(2) * dist_i
         else
-            A_i = interval(3) * λ_i
+            A_i = interval(2) * λ_i
             B_i = dist_i + interval(2) * λ_i / h_i
         end
         A = max(A, sup(A_i))
@@ -424,87 +430,102 @@ _as_w11(c) = DFLYCoefficients(W{1,1}, L1, c.A, c.B)
 dfly(::Type{W{1,1}}, N2::Type{L1}, D::PwMap) = _as_w11(dfly(VarInterval, L1, D))
 dfly(::W{1,1}, N2::Type{L1}, D::PwMap) = _as_w11(dfly(VarInterval, L1, D))
 
-# Higher-order W{k,1} (k≥2) is provided by the SymbolicsExt extension.
-# Without Symbolics loaded, the generic dfly fallback will @error "Not implemented".
-
-# Aη DFLY: analytic strip norm. Implemented in AnalyticDFLY.jl, which is
-# included later — it needs the complex-neighbourhood machinery.
-
-function dfly(::Type{Lipschitz}, ::Type{L1}, D::Dynamic)
-    # TODO: should assert that D is globally C2 instead, but we don't have that kind of infrastructure yet.
-    @assert is_full_branch(D)
-
-    dist = max_distortion(D)
-    #@info dist
-    lam = max_inverse_derivative(D)
-    #@info lam
-
-    return DFLYCoefficients(Lipschitz, L1, sup(lam * (2 * dist + 1)),
-                            sup(dist * (dist + 1)))
-end
-
-###############################################################################
-# DFLY coefficients for a basis: one place that checks they fit it
-###############################################################################
-
-export basis_dfly, check_dfly_coefficients
+using ProgressMeter
 
 @doc raw"""
-    basis_dfly(B::Basis, D; kwargs...) -> coefficients
-    check_dfly_coefficients(B::Basis, D, coefficients; dominating = false) -> coefficients
+    dfly_inf_der(VarInterval, L1, D::PwMap, tol = 1e-3) -> DFLYCoefficients
 
-`basis_dfly` is `dfly(strong_norm(B), aux_norm(B), D; kwargs...)` followed by
-`check_dfly_coefficients`, and it is the default of every `dfly_coefficients` keyword in
-the package.  `check_dfly_coefficients` returns `coefficients` unchanged after two
-consistency checks, and throws an `ArgumentError` if either fails:
+The Lasota–Yorke pair for a map with an infinite derivative at some branch endpoints:
+[GalatoloEtAl2023; Lemma 9.1](@cite) (the same estimate is in
+[GalatoloNisoli2016; Appendix A.2](@cite)). For ``T`` with ``C^2`` branches on a partition ``\{P_k\}``, ``|T'| > 2``, and any set
+``S`` outside which ``|T''/(T')^2| \le l``,
+```math
+\mathrm{Var}(Lf) \le A\,\mathrm{Var}(f) + \Bigl(\max_k\frac{2}{|P_k|} + l\Bigr)\|f\|_{L^1},\qquad
+A = \frac12\int_S\Bigl|\frac{T''}{(T')^2}\Bigr| + \frac{2}{\inf|T'|} .
+```
+Here ``S`` is the union of the intervals ``[a, a + r/2^i]`` (or ``[a - r/2^i, a]``) at the endpoints
+``a`` where the derivative is infinite, ``r`` the radius of the branch domain, and ``l`` is the
+maximum of ``|T''/(T')^2|`` over the rest of every branch, enclosed by `maximise`; this is done for
+``i = 3, \dots, 15`` and the pair with the least ``B/(1 - A)`` is returned.
 
-- the strong norm the coefficients are stated in, [`strong_kind`](@ref), is the strong norm
-  of the basis.  Norms without parameters are compared by type (`W{2,1}` and `W{2,1}()` are
-  the same norm), and norms with parameters by value, so a [`WeightedSobolev`](@ref) is
-  compared on `k` and its weights.  With `dominating = true`, which a routine passes when it
-  uses the pair only through the bound ``B/(1-A)`` on the strong norm of the invariant
-  density, a pair in a norm that dominates the basis's with constant 1 is also accepted;
-  the one such pair recorded is `VarCircle` over `VarInterval`, since
-  ``\mathrm{Var}_{(0,1)} \le \mathrm{Var}_{S^1}``;
-- the basis and the dynamic fit each other: a Fourier basis of Sobolev order ``s \ge 2``
-  needs `circle_smoothness(D) ≥ s` (see [`CircleMap`](@ref)).
+**Hypotheses that are not checked.** Near each singular endpoint ``a``, on the interval of ``S``
+between ``a`` and the cut point ``c``:
 
-A bare `(A, B)` tuple carries no record of its norm, so the first check cannot be made
-for it and is skipped; the convention is then the caller's.  The checks are consistency
-checks only and add no estimate.
+1. ``1/T'(x) \to 0`` as ``x \to a``;
+2. ``1/T'`` is monotone.
+
+Then ``\int_S|T''/(T')^2| = \int_S|(1/T')'| = |1/T'(c)|``, which is what the code adds, and
+``\sup_S|1/T'| = |1/T'(c)|``, so the ``\inf|T'|`` of the lemma is taken outside ``S``, where it is
+enclosed by `maximise`. Interval evaluation cannot check either near ``a``, where
+``T''/(T')^2`` is unbounded. They hold for the one-dimensional Lorenz-like maps the routine is
+written for.
 """
-function basis_dfly(B::Basis, D; kwargs...)
-    return check_dfly_coefficients(B, D, dfly(strong_norm(B), aux_norm(B), D; kwargs...))
-end
+function dfly_inf_der(::Type{VarInterval}, ::Type{L1}, D::PwMap, tol = 1e-3)
+    leftrightsingularity = Tuple{Bool,Bool}[]
+    A = Inf
+    B = Inf
 
-function check_dfly_coefficients(B::Basis, D, coefficients; dominating::Bool = false)
-    s = strong_kind(coefficients)
-    ok(s) = _same_norm(s, strong_norm(B)) || (dominating && _dominates(s, strong_norm(B)))
-    if s !== nothing && !ok(s)
-        hint = s isa WeightedSobolev ?
-               "; build the basis on that norm, e.g. Chebyshev(n, k, D) or FourierAnalytic(K, n, D, k)" :
-               ""
-        throw(
-            ArgumentError(
-                "the DFLY coefficients are stated in $s, not in the basis's strong norm " *
-                "$(strong_norm(B))" * hint,
-            ),
-        )
+    # for each branch, we check if the derivative is infinite at any of the endpoints:
+    for br in branches(D)
+        (left, right) = has_infinite_derivative_at_endpoints(br)
+
+        push!(leftrightsingularity, (left, right))
     end
-    _basis_dynamic_check(B, D)
-    return coefficients
+    est = Inf
+    @showprogress enabled = SHOW_PROGRESS_BARS[] desc = "Computing infinite-derivative DFLY..." for i = 3:15
+        val = 0.0
+        val_summand = interval(0.0)
+        l = 0.0
+
+        for (j, br) in enumerate(branches(D))
+            rad = radius(hull(br.X[1], br.X[2]))
+            tol_i = rad / 2^(i + 1)
+            left, right = leftrightsingularity[j]
+            @debug "branch $j, left_singularity=$left, right_singularity=$right"
+            f = inverse_derivative(br.f)
+            g = distortion(br.f)
+            left_endpoint = br.X[1]
+            right_endpoint = br.X[2]
+            if left
+                left_endpoint += rad / 2^i
+            end
+            if right
+                right_endpoint -= rad / 2^i
+            end
+            I = hull(left_endpoint, right_endpoint)
+            val_br = 2 * maximise(x -> abs(f(x)), I, tol = tol_i)[1]
+            @debug "maximise on $I: $val_br"
+            val = max(val, sup(val_br))
+            # l bounds |T''/T'^2| off S, on every branch (Lemma 9.1 needs it outside S, not
+            # only at the cut points)
+            # (a finer tolerance than for 1/T': near the cut g is steep and the enclosure of
+            # the maximum at tol_i is three times the value on the Lorenz third iterate)
+            l = max(l, sup(maximise(x -> abs(g(x)), I, tol = tol_i * 1e-4)[1]))
+
+            if left
+                # on [br.X[1], left_endpoint] =: [a, c], by hypotheses 1 and 2 of the
+                # docstring (1/T'(a) = 0, 1/T' monotone), int_a^c |(1/T')'| = |1/T'(c)|
+                val_summand += abs(f(left_endpoint) / 2)
+                @debug "abs(f($left_endpoint)/2) = $val_summand"
+            end
+            if right
+                # same, on [right_endpoint, br.X[2]]
+                val_summand += abs(f(right_endpoint) / 2)
+                @debug "abs(f($right_endpoint)/2) = $val_summand"
+            end
+        end
+        val = val ⊕₊ sup(val_summand)
+        @debug "i=$i, A=$val, B=$l"
+
+        if val < 1.0 && l ⊘₊ (1.0 ⊖₋ val) < est
+            est = l ⊘₊ (1.0 ⊖₋ val)
+            A = val
+            B = l
+            @debug "improving on previous best"
+        end
+    end
+    endpts = endpoints(D)
+    min_width = minimum([endpts[i+1] - endpts[i] for i = 1:length(endpts)-1])
+
+    return DFLYCoefficients(VarInterval, L1, A, B ⊕₊ sup(2 / min_width))
 end
-# the docstring above covers both functions
-@doc (@doc basis_dfly) check_dfly_coefficients
-
-# a norm without fields is its type; a norm with fields (Aη(η), Eρ(ρ), WeightedSobolev) is
-# compared by value
-_norm_key(n::Type) = n
-_norm_key(n::NormKind) = fieldcount(typeof(n)) == 0 ? typeof(n) : n
-_norm_key(n) = n
-_same_norm(a, b) = _norm_key(a) == _norm_key(b)
-# ||f||_b <= ||f||_a with constant 1
-_dominates(a, b) = _norm_key(a) === VarCircle && _norm_key(b) === VarInterval
-
-# basis-specific checks of the dynamic; the Fourier method is in FourierCommon.jl
-_basis_dynamic_check(B, D) = nothing

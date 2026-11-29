@@ -441,11 +441,10 @@ aux_norm(B::Chebyshev{S,L2μ}) where {S<:NormKind} = L1μ
 # Return the INSTANCE, not the type, exactly as `FourierAnalytic` does. The
 # analytic strong norms carry a parameter (`Eρ` its ρ, `Aη` its η), so the type
 # alone cannot reconstruct the norm: `dfly(Eρ, L1, D)` — a type — misses
-# `dfly(::Eρ, ::Type{L1}, D)` and falls through to the
-# `dfly(::Type{<:NormKind}, ::Type{<:NormKind}, ::Dynamic)` stub, which logs
-# "Not implemented" and returns `nothing`, surfacing far away as
+# `dfly(::Eρ, ::Type{L1}, D)`; it is a `MethodError` (it used to fall through to a
+# stub that logged "Not implemented" and returned `nothing`, surfacing far away as
 # `MethodError: no method matching iterate(::Nothing)` inside
-# `distance_from_invariant`.
+# `distance_from_invariant`).
 #
 # For the parameterless `W{k,l}` this changes nothing: the instance fallback
 # `dfly(n1::NormKind, n2, D) = dfly(typeof(n1), n2, D)` forwards to the type
@@ -1373,7 +1372,7 @@ end
 
 The classical DFLY bound ``\|h\|_s \le B/(1-A)`` on the invariant density, as
 for `Ulam`, `Hat` and `Fourier`. The analytic (`Eρ`) strong norm is degenerate,
-`B = 0`, and is handled separately in `AnalyticDFLY.jl`, where the bound is `A`.
+`B = 0`, and is handled separately in `DFLY/Analytic.jl`, where the bound is `A`.
 
 Without this method `distance_from_invariant` fails with a `MethodError` on any
 `W^{k,1}` Chebyshev basis.

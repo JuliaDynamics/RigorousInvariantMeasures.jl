@@ -31,8 +31,7 @@ The derivative of ``L_n g`` as a sum of two symbolic transfer operators,
 where `∂` is the derivative in the variable ``y`` of the preimage and `Dist` stands for
 ``(1/T')'(y)``.  The identity is exact on increasing branches; on a decreasing branch the
 first term carries a factor ``\operatorname{sgn} T' = -1``, which the ``L^1`` bounds of
-[`dfly_coefficient_matrix`](@ref) do not see.  Butterley, Kiamari and Liverani, *Locating
-Ruelle-Pollicott resonances*, Eq. 3.2.
+[`dfly_coefficient_matrix`](@ref) do not see.  [ButterleyEtAl2021; (3.2)](@cite).
 """
 Diff(P::SymbL, ∂::Differential, Dist) =
     [SymbL(P.n + 1, ∂(P.f)), SymbL(P.n, P.n * P.f * Dist)]
@@ -52,14 +51,15 @@ function Diff(v::Vector{SymbL}, ∂::Differential, Dist)
 end
 
 @doc raw"""
-    compute_dfly_k_fi_DDi(k)
+    compute_dfly_k_fi_DDi(k; start = 1)
 
-The ``k``-th derivative of ``Lf`` as a vector of symbolic transfer operators
-``L_n(\cdot)``, obtained by applying [`Diff`](@ref) ``k`` times to ``L_1 f``.  In the
-output `f[i]` stands for ``f^{(i-1)}`` and `DD[m]` for ``(1/T')^{(m)}``, both functions
-of the preimage ``y``.  For ``k = 0`` the output is the single `SymbL(1, f[1])`.
+The ``k``-th derivative of ``L_sf``, ``s = `` `start` ``\ge 0``, as a vector of symbolic
+transfer operators ``L_n(\cdot)``, obtained by applying [`Diff`](@ref) ``k`` times to
+``L_s f``; ``L = L_1`` is the transfer operator and ``L_0`` the operator of the measure of maximal
+entropy.  In the output `f[i]` stands for ``f^{(i-1)}`` and `DD[m]` for ``(1/T')^{(m)}``, both
+functions of the preimage ``y``.  For ``k = 0`` the output is the single `SymbL(start, f[1])`.
 """
-function compute_dfly_k_fi_DDi(k::Int)
+function compute_dfly_k_fi_DDi(k::Int; start::Int = 1)
     @variables x
     @variables (f(x))[1:k+1]
     @variables Dist(x)
@@ -75,7 +75,8 @@ function compute_dfly_k_fi_DDi(k::Int)
         ],
     )
 
-    v = SymbL(1, f[1])
+    start >= 0 || throw(ArgumentError("start must be ≥ 0, got $start"))
+    v = SymbL(start, f[1])
     for _ = 1:k
         v = Diff(v, ∂, Dist)
         for j = 1:length(v)
@@ -117,12 +118,12 @@ function _exact_int(c, what)
 end
 
 @doc raw"""
-    dfly_monomials(j) -> Vector{NamedTuple{(:n, :i, :coeff, :p)}}
+    dfly_monomials(j; start = 1) -> Vector{NamedTuple{(:n, :i, :coeff, :p)}}
 
-The expansion of [`compute_dfly_k_fi_DDi`](@ref)`(j)` read as a list of monomials
+The expansion of [`compute_dfly_k_fi_DDi`](@ref)`(j; start)` read as a list of monomials
 
 ```math
-(Lf)^{(j)} = \sum_t \mathrm{coeff}_t\, L_{n_t}\Big(f^{(i_t)} \prod_{m=1}^{j}
+(L_sf)^{(j)} = \sum_t \mathrm{coeff}_t\, L_{n_t}\Big(f^{(i_t)} \prod_{m=1}^{j}
 \big((1/T')^{(m)}\big)^{p_{t,m}}\Big),
 ```
 
@@ -131,18 +132,21 @@ every summand must be recognised as one `f[i]` to the first power or a power of 
 `DD[m]`; anything else throws, so that a change in the output format of Symbolics cannot
 drop a term in silence.
 """
-function dfly_monomials(j::Int)
+function dfly_monomials(j::Int; start::Int = 1)
     @variables x
     @variables (f(x))[1:j+1]
     @variables (DD(x))[1:j+1]
     fs = [Symbolics.unwrap(s) for s in collect(f)]
     DDs = [Symbolics.unwrap(s) for s in collect(DD)]
 
-    v = compute_dfly_k_fi_DDi(j)
+    v = compute_dfly_k_fi_DDi(j; start = start)
     v isa SymbL && (v = [v])
 
     out = NamedTuple{(:n, :i, :coeff, :p),Tuple{Int,Int,Int,Vector{Int}}}[]
     for P in v
+        # for start = 0 the second term of Diff carries the factor 0
+        uf = Symbolics.unwrap(P.f)
+        uf isa Number && iszero(uf) && continue
         for (c, h) in _summands(P.f)
             cf, dict = _factors(h)
             coeff = _exact_int(c, "a summand") * _exact_int(cf, "a product")
@@ -253,16 +257,20 @@ function distortion_vals(D::PwMap, k::Int; boxes::Int = 1024)
 end
 
 @doc raw"""
-    dfly_coefficient_matrix(D::PwMap, k; boxes = 1024) -> Matrix{Float64}
+    dfly_coefficient_matrix(D::PwMap, k; boxes = 1024, start = 1) -> Matrix{Float64}
 
 Upper bounds `C[j+1, i+1]` ``= c_{j,i}``, for ``0 \le i \le j \le k``, such that for every
 ``f \in W^{k,1}``
 
 ```math
-\|(Lf)^{(j)}\|_{L^1} \le \sum_{i=0}^{j} c_{j,i}\, \|f^{(i)}\|_{L^1},
+\|(L_sf)^{(j)}\|_{L^1} \le \sum_{i=0}^{j} c_{j,i}\, \|f^{(i)}\|_{L^1},
 ```
 
-where ``L`` is the transfer operator of `D`; the entries with ``i > j`` are zero.
+where ``L_sf(x) = \sum_{T(y) = x}f(y)/|T'(y)|^s``, ``s = `` `start` ``\ge 0``, so that ``L_1`` is the
+transfer operator of `D` and ``L_0`` that of the measure of maximal entropy; the entries with
+``i > j`` are zero.  For ``s = 1``, ``c_{j,i} \ge \sup|P_{j,i}|`` with
+``(Lf)^{(j)} = L(\sum_iP_{j,i}f^{(i)})``, which is the input `p` of
+[`weighted_operator_constants`](@ref), [`lk_array`](@ref) and [`wk1_hk_constants`](@ref).
 
 Statement and proof.  Let every branch of `D` be full and ``C^{k+1}`` with ``T' \ne 0``.
 By [`dfly_monomials`](@ref), ``(Lf)^{(j)} = \sum_t \mathrm{coeff}_t L_{n_t}(f^{(i_t)}
@@ -277,14 +285,15 @@ branches.  For each operator, changing variables on each branch,
 
 and ``c_{j,i}`` is the supremum over ``y`` of the inner sum, bounded on each box of
 [`inverse_derivative_enclosures`](@ref) by evaluating the sum on the box enclosures, and
-then maximised over the boxes.  The diagonal ``c_{j,j}`` bounds ``\sup |1/T'|^{j}``, and
+then maximised over the boxes; for ``n = 0`` the factor ``|1/T'|^{-1} = |T'|`` is evaluated on the
+box like the others.  The diagonal ``c_{j,j}`` bounds ``\sup |1/T'|^{j+s-1}``, and for ``s = 1``,
 ``c_{0,0} = 1``.  All arithmetic is interval arithmetic, and the entries are upper
 endpoints.
 
 Throws unless every branch is full: on a non-full branch ``Lf`` jumps at the image of an
 endpoint and ``(Lf)^{(j)}`` is not a function.
 """
-function dfly_coefficient_matrix(D::PwMap, k::Int; boxes::Int = 1024)
+function dfly_coefficient_matrix(D::PwMap, k::Int; boxes::Int = 1024, start::Int = 1)
     is_full_branch(D) || throw(
         ArgumentError(
             "dfly_coefficient_matrix requires full branches: otherwise Lf jumps and " *
@@ -294,7 +303,7 @@ function dfly_coefficient_matrix(D::PwMap, k::Int; boxes::Int = 1024)
     H = inverse_derivative_enclosures(D, k; boxes = boxes)
     C = zeros(k + 1, k + 1)
     for j = 0:k
-        mons = dfly_monomials(j)
+        mons = dfly_monomials(j; start = start)
         for i = 0:j
             terms = [t for t in mons if t.i == i]
             isempty(terms) && continue
@@ -430,6 +439,11 @@ Throws for ``l \ne 1``, unless the branches are full (see
 [`dfly_coefficient_matrix`](@ref)), unless the bound on ``\sup|1/T'|`` is below 1, if
 `A_target` is outside ``(\max_{i\ge1} c_{i,i}, 1)``, and if the certified ``A`` is not
 below 1.
+
+The expansion of ``(Lf)^{(j)}`` that gives ``c_{j,i}`` is [ButterleyEtAl2021; (3.2)](@cite) iterated
+([`dfly_monomials`](@ref)); the weights and the constants are proved above.  An inequality of this
+kind, for ``C^{n+1}`` expanding maps of the circle and with ``B`` not made explicit, is
+[Liverani2003; (1.5)](@cite).
 """
 function dfly(
     ::Type{W{k,l}},
@@ -442,7 +456,7 @@ function dfly(
 ) where {k,l}
     l == 1 || throw(ArgumentError("dfly(W{k,l}, L1, D) is implemented only for l = 1"))
     k >= 2 || throw(
-        ArgumentError("dfly(W{$k,1}, L1, D) is not handled here; W{1,1} is in DFLY.jl"),
+        ArgumentError("dfly(W{$k,1}, L1, D) is not handled here; W{1,1} is in DFLY/BV.jl"),
     )
     (weights === nothing || A_target === nothing) ||
         throw(ArgumentError("give either A_target or weights, not both"))

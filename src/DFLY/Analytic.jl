@@ -55,8 +55,7 @@ Lasota–Yorke constants for the Fourier analytic norm
 ``C \ge \sup_{S_{η'}}|Lf| / \sup_{S_η}|f|`` by Cauchy's estimate on the lines
 ``\operatorname{Im} x = \mp η'`` and ``\sup_{S_η}|f| \le \|f\|_{A_η}``; and with ``C = 1``
 under the sign condition of [`annulus_coefficient_decay`](@ref), by moving the line of
-integration of ``\int f e^{-2πikT}`` (Blumenthal–Nisoli–Taylor-Crush 2025, proof of
-Lemma 3.7).  `C` is not ``\|L\|_{A_η \to A_{η'}}``, which the argument does not bound.
+integration of ``\int f e^{-2πikT}`` ([BlumenthalEtAl2025](@cite), proof of Lemma 3.7).  `C` is not ``\|L\|_{A_η \to A_{η'}}``, which the argument does not bound.
 Splitting the Fourier series at `K`:
 
 ```math

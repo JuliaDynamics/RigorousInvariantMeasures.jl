@@ -14,5 +14,5 @@ Pages = ["GenericEstimate.jl"]
 ```@autodocs
 Modules = [Base, 
         RigorousInvariantMeasures]
-Pages = ["DFLY.jl"]
+Pages = ["DFLY/Interface.jl", "DFLY/BV.jl", "DFLY/Lipschitz.jl", "DFLY/Analytic.jl"]
 ```

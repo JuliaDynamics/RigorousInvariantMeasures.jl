@@ -77,7 +77,12 @@ export distance_from_invariant_residual
 
 include("PwDynamic.jl")
 export PwMap, mod1_dynamic
-include("DFLY.jl")
+include("DFLY/Interface.jl")
+include("DFLY/BV.jl")
+include("DFLY/Lipschitz.jl")
+include("DFLY/Sobolev.jl")
+include("SobolevFourier.jl")
+include("FourierGalerkin.jl")
 
 include("Basis/UlamBasis.jl")
 export Ulam
@@ -106,7 +111,7 @@ export l2_measure_conversion_bounds, gram_restrict_to_average_zero
 export bernstein_point, bernstein_parameter, bernstein_expansion,
     expands_bernstein_ellipse, to_symmetric_interval
 
-include("AnalyticDFLY.jl")
+include("DFLY/Analytic.jl")
 
 include("Basis/Legendre.jl")
 export Legendre, legendre_basis, change_of_basis_matrices, change_of_basis,
