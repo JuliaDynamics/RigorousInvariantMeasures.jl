@@ -268,5 +268,6 @@ function integrateobservable(B::Ulam, ϕ::ProjectedFunction, f::Vector, error)
 end
 
 include("TransferTaylorModels.jl")
+include("KoopmanTransferTM.jl")
 
 end

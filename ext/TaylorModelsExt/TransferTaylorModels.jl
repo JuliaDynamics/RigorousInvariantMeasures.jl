@@ -16,6 +16,10 @@ function _derivative_series(T, u::Taylor1)
     ũ = Taylor1(vcat(u.coeffs, zero(u[0])), n + 1)
     return TaylorSeries.derivative(T(ũ)) / TaylorSeries.derivative(ũ)
 end
+# T' on an interval: rpa evaluates the function at the endpoints of the domain when the last
+# coefficient of its expansion has a sign (the monotone remainder bound of TaylorModels'
+# bound_remainder), so the function passed to rpa must also accept intervals
+_derivative_series(T, u::Interval) = derivative(T, u)
 
 # A Taylor model of the inverse branch τ on I, from the enclosure X of τ(I), by the
 # mean-value form of the step g ↦ g − c(T∘g − id) (see the docstring of
