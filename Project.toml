@@ -17,6 +17,7 @@ TaylorSeries = "6aa5eb33-94cf-58f4-a9d0-e4b2c4fc25ea"
 
 [weakdeps]
 Adapt = "79e6a3ab-5dfb-504d-930d-738a2a938a0e"
+ArbNumerics = "7e558dbc-694d-5a72-987c-6f4ebed21442"
 CUDA = "052768ef-5323-5732-b1bb-66c8b64840ba"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
 GenericFFT = "a8297547-1b15-4a5a-a998-a2ac5f1cef28"
@@ -28,6 +29,7 @@ SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
 
 [extensions]
+ArbNumericsExt = "ArbNumerics"
 CUDAExt = ["CUDA", "Adapt"]
 FFTWExt = "FFTW"
 GenericFFTExt = "GenericFFT"
@@ -37,6 +39,7 @@ TaylorModelsExt = "TaylorModels"
 
 [compat]
 Adapt = "4"
+ArbNumerics = "1.6"
 Arpack = "0.5"
 BallArithmetic = "0.3, 0.4"
 CUDA = "5.5"

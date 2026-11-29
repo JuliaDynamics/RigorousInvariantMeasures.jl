@@ -21,3 +21,12 @@ Pages = ["WeightedOperators.jl"]
 Modules = [RigorousInvariantMeasures]
 Pages = ["SobolevFourier.jl"]
 ```
+
+## Exact Galerkin matrices
+
+In the `ArbNumerics` extension: load it with `using ArbNumerics`.
+
+```@autodocs
+Modules = [RigorousInvariantMeasures]
+Pages = ["FourierGalerkin.jl"]
+```

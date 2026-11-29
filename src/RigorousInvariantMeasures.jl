@@ -80,6 +80,7 @@ export PwMap, mod1_dynamic
 include("DFLY.jl")
 include("WeightedOperators.jl")
 include("SobolevFourier.jl")
+include("FourierGalerkin.jl")
 
 include("Basis/UlamBasis.jl")
 export Ulam
