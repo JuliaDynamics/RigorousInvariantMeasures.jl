@@ -18,6 +18,14 @@ export Basis,
     projection,
     Dual
 
+"""
+    Basis
+
+Abstract supertype of the finite-dimensional bases on which the transfer operator is
+discretized, such as [`Ulam`](@ref), [`Hat`](@ref), [`HatNP`](@ref), [`C2Basis`](@ref),
+the [`Fourier`](@ref) bases and [`Chebyshev`](@ref). Each basis declares the norms it is
+used with through [`weak_norm`](@ref), [`strong_norm`](@ref) and [`aux_norm`](@ref).
+"""
 abstract type Basis end
 
 # `Base.length(::Basis)` is left to the concrete basis types — Julia's

@@ -69,6 +69,14 @@ function value_derivative_and_second_derivative(f, x)
     return y[0], y[1], 2y[2]
 end
 
+"""
+    derivative(f, x)
+    derivative(f)
+
+The derivative ``f'(x)``, computed by evaluating `f` on the first-order `Taylor1`
+expansion ``x + t`` and taking the coefficient of ``t``; `derivative(f)` is the function
+`x -> derivative(f, x)`.
+"""
 function derivative(f, x)
     y = f(Taylor1([x, one(x)]))
     return y[1]

@@ -1,26 +1,23 @@
 # Computing norms of powers
 
-One of the main tools in our computer aided proofs is 
-obtaining an estimate on the distance in the weak norm
-from the ``abstract'' invariant density $f$ and the 
-approximated invariant density $f_k$ in the weak norm.
-We refer to
+One of the main tools in our computer aided proofs is an estimate, in the weak norm, of the
+distance between the invariant density ``f`` of the transfer operator ``L`` and the
+invariant density ``f_\delta`` of the discretized operator ``L_\delta``. In one norm, with
+``\|L_\delta^N|_{U_0}\| \leq 1/2`` and ``\|L_\delta^i\| \leq C_i``, Theorem 3.1 of
+[GalatoloNisoli2014](@cite) gives ``\|f_\delta - f\| \leq 2\|L_\delta f - L f\| \sum_{i<N} C_i``.
+The form used here has a weak and a strong norm.
+Denote by ``U_0`` the space of functions of average zero. Since ``L`` and ``L_\delta`` preserve
+the integral, ``f - f_\delta`` and ``(L - L_\delta) f`` are in ``U_0``, and
+``(I - L_\delta)(f - f_\delta) = (L - L_\delta) f``; hence
 
-Galatolo S., Monge M., Nisoli I., Poloni F.
-A general framework for the rigorous computation of invariant densities and the coarse-fine strategy
-[arXiv:2212.05017]
+```math
+\|f - f_\delta\|_w \leq \Big(\sum_{i=0}^{\infty} \|L_\delta^i|_{U_0}\|_w\Big)\, \|L - L_\delta\|_{s\to w}\, \|f\|_s .
+```
 
-
-To obtain this estimate we need to get upper bounds
-on 
-``
-||L^n_k|_{U_0}||_w.
-``
-
-The main estimate is 
-``
-||f-f_k||_w \leq \sum_{i=0}^n ||L^n_k|_{U_0}||_w ||L-L_k f||_{s\to w}
-``
+The routines on this page compute upper bounds on ``\|L_\delta^i|_{U_0}\|_w`` for
+``i = 1, \ldots, n``; the infinite sum is then bounded from these by
+[`infinite_sum_norms`](@ref RigorousInvariantMeasures.infinite_sum_norms), which sums the
+geometric tail from the last bound and requires it to be smaller than ``1``.
 
 ```@autodocs
 Modules = [Base, 
@@ -35,30 +32,7 @@ Modules = [Base,
 Pages = ["NormsOfPowersNoise.jl"]
 ```
 
-# Norms
-```@autodocs
-Modules = [Base, 
-            RigorousInvariantMeasures]
-Pages = ["Norms.jl"]
-```
-
-# Norm bounds
-```@autodocs
-Modules = [Base, 
-            RigorousInvariantMeasures]
-Pages = ["NormBounds.jl"]
-```
-
-
-# Norm Cachers
-The methods for systems with noise are the following
-```@autodocs
-Modules = [Base, 
-            RigorousInvariantMeasures]
-Pages = ["NormCacher.jl"]
-```
-
-# Convergence rates abstract operator
+## Convergence rates of the abstract operator
 
 ```@autodocs
 Modules = [Base, 
@@ -66,7 +40,7 @@ Modules = [Base,
 Pages = ["ConvergenceRatesOriginal.jl"]
 ```
 
-# Spectral certification
+## Spectral certification
 
 Certified spectral bounds for the discretized operator, and the coarse-fine
 resolvent estimates built on top of them.

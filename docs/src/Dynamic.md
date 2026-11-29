@@ -1,6 +1,9 @@
-These are some implemented methods for building dynamics
+# Dynamics
 
-# Abstract Dynamic Definition
+The abstract interface of a dynamic, and the constructors of the dynamics implemented in
+the package.
+
+## Abstract Dynamic Definition
 
 ```@autodocs
 Modules = [Base, 
@@ -8,21 +11,21 @@ Modules = [Base,
 Pages = ["AbstractDynamicDefinition.jl"]
 ```
 
-# One dimensional piecewise monotone map definition
+## One dimensional piecewise monotone map definition
 ```@autodocs
 Modules = [Base, 
         RigorousInvariantMeasures]
 Pages = ["PwDynamic.jl"]
 ```
 
-# Induced Liverani Saussol Vaienti
+## Induced Liverani-Saussol-Vaienti map
 ```@autodocs
 Modules = [Base, 
         RigorousInvariantMeasures]
 Pages = ["InducedLSV.jl"]
 ```
 
-# Sample dynamics
+## Sample dynamics
 ```@autodocs
 Modules = [Base, 
         RigorousInvariantMeasures]
