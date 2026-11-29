@@ -8,9 +8,8 @@ types are still constructible and most introspection methods (`length`,
 `getindex`, `weak_norm`, …) work, but `assemble(B, D)` calls — and any
 pipeline that goes through them — raise a `MethodError`.
 
-The rigorously-enclosed FFT (`interval_fft`, internal) uses FFTW for the
-floating-point transform of the per-element midpoints and adds a
-Higham 1996 a-priori bound on the per-entry error.
+The enclosing transform these methods call, `interval_fft`, is in the package and does not use
+FFTW; FFTW is used here for the floating-point transforms of the noise kernel.
 """
 module FFTWExt
 
@@ -22,9 +21,8 @@ using FFTW
 import RigorousInvariantMeasures: assemble, assemble_common, opnormbound, L2, W,
     Fourier, FourierAdjoint, FourierAnalytic, Chebyshev, Dynamic,
     NoiseKernel, NormKind, Observable, ProjectedFunction,
-    interval_fft, interval_fft_via_ball
+    interval_fft
 
-include("IntervalFFT.jl")
 include("Fourier.jl")
 include("FourierObservables.jl")
 include("Chebyshev.jl")

@@ -448,8 +448,7 @@ end
 
 Certified enclosure of the same matrix as [`galerkin_matrix`](@ref), from the Chebyshev
 interpolation coefficients of ``LT_m``, ``m \le N'``, that `assemble` returns for
-`Chebyshev(Nprime, Eρ(r); T)` (an extension method: `using FFTW` first, and `using GenericFFT`
-as well for `BigFloat`), at the
+`Chebyshev(Nprime, Eρ(r); T)` (an extension method: `using FFTW` first), at the
 working precision of `T` (`Float64`, or `BigFloat` at the current precision, for which `D`
 should be built at `T = BigFloat` so that its branch points are enclosed at that precision;
 `ϵ` and `max_iter` are passed to the preimage search).  `Nprime`

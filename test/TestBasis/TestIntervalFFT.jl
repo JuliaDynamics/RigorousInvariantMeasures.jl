@@ -1,10 +1,55 @@
 using RigorousInvariantMeasures
 using IntervalArithmetic
-using GenericFFT
 
-@testset "Arbitrary-precision interval_fft and assembly (GenericFFTExt)" begin
-    @test Base.get_extension(RigorousInvariantMeasures, :GenericFFTExt) !== nothing
+# The exact transform of a vector of rationals, divided by N, enclosed at `bits` bits: the roots
+# of unity are cospi and sinpi of an interval argument, so every step is outward rounded.
+function _reference_dft(x::Vector{<:Rational}, bits)
+    setprecision(BigFloat, bits) do
+        N = length(x)
+        [sum(interval(BigFloat, x[j+1]) *
+             complex(IntervalArithmetic.cospi(t), -IntervalArithmetic.sinpi(t)) for (j, t) in
+             ((j, interval(BigFloat, 2 * mod(j * k, N)) / N) for j = 0:N-1)) / N
+         for k = 0:N-1]
+    end
+end
 
+_contains(Y, Z) = all(issubset_interval(real(Z[k]), real(Y[k])) &&
+                      issubset_interval(imag(Z[k]), imag(Y[k])) for k in eachindex(Y))
+
+@testset "interval_fft against the exact transform" begin
+    N = 64
+    x = [((7 * j^2 + 3 * j + 1) % 101 - 50) // 37 for j = 0:N-1]
+
+    # Float64: the reference at 256 bits lies inside the enclosure, which is tight
+    Y = interval_fft(interval.(Float64.(x)) .+ 0im)
+    x64 = Rational{BigInt}.(Float64.(x))               # the inputs the transform really saw
+    Z = _reference_dft(x64, 256)
+    @test _contains(Y, Z)
+    @test maximum(radius(real(y)) for y in Y) < 1e-12
+
+    # BigFloat at 256 bits, with no FFT package loaded: the reference at 1024 bits lies inside,
+    # and the output is at the working precision.  The inputs are enclosures of the rationals,
+    # so the reference is that of the rationals themselves.
+    setprecision(BigFloat, 256) do
+        xb = [interval(BigFloat, q) for q in x]
+        Yb = interval_fft(xb)
+        @test eltype(Yb) == Complex{Interval{BigFloat}}
+        @test precision(mid(real(Yb[1]))) == 256
+        @test _contains(Yb, _reference_dft(x, 1024))
+        r = maximum(radius(real(y)) for y in Yb)
+        @test r < 1e-70
+        @test r > 1e-80
+    end
+    # inputs with a radius: every transform of a vector inside the input is enclosed
+    v = [interval(q - 1 // 1000, q + 1 // 1000) for q in Float64.(x)]
+    Yv = interval_fft(v)
+    @test _contains(Yv, _reference_dft(Rational{BigInt}.(Float64.(x)), 256))
+    @test _contains(Yv, _reference_dft(Rational{BigInt}.(Float64.(x)) .+ 1 // 2000, 256))
+
+    @test_throws ArgumentError interval_fft(interval.(ones(12)) .+ 0im)
+end
+
+@testset "Arbitrary-precision interval_fft and assembly" begin
     setprecision(BigFloat, 256) do
         # FFT of the all-ones vector: N at the DC bin, 0 elsewhere.
         N = 8

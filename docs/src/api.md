@@ -32,13 +32,9 @@ Pages = ["differentiation_interface.jl"]
 
 # Rigorously enclosed FFT
 
-The rigorous error bound is **not** computed here: it comes from
-`BallArithmetic`'s `fft(::BallVector)`, which implements the a-priori
-Brisebarre–Muller–Picot (ARITH 2023) bound. What lives in this package is the
-adapter — the `Complex{Interval}` ↔ `BallVector` conversion, the `1/N`
-normalization, and a generic function so that each extension can supply the
-floating-point kernel: `FFTWExt` (`using FFTW`) for `Interval{Float64}`,
-`GenericFFTExt` (`using GenericFFT`) for `Interval{BigFloat}`.
+The transform and its error bound are `BallArithmetic.ball_fft`, the radix-2 algorithm and the
+a priori bound of Brisebarre, Muller and Picot (ARITH 2023), generic in the float type. This
+package converts the intervals to balls and back and divides by `N`.
 
 ```@autodocs
 Modules = [Base, 

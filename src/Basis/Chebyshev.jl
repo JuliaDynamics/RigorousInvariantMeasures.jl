@@ -905,8 +905,7 @@ function _verified_inverse(G::Matrix{Interval{T}}) where {T}
             error("Krawczyk verification failed for column $j of the Gram inverse")
         col = res.solution
         for i = 1:n
-            ci, ri = BallArithmetic.mid(col[i]), BallArithmetic.rad(col[i])
-            X[i, j] = interval(T, ci - ri, ci + ri)
+            X[i, j] = interval(T, interval(col[i]))
         end
     end
     return X
@@ -1043,7 +1042,7 @@ function gram_restrict_to_average_zero(
     # G = U'U with U upper triangular. Move to intervals to invert, then back.
     U = chol.G
     Ui = Interval{T}[
-        interval(T, U.c[i, j] - U.r[i, j], U.c[i, j] + U.r[i, j]) for i = 1:n, j = 1:n
+        interval(T, interval(U[i, j])) for i = 1:n, j = 1:n
     ]
     # U is the Cholesky factor, hence upper triangular: back-substitution gives
     # the same enclosure as the general Krawczyk inverse at a fraction of the cost.
@@ -1483,7 +1482,7 @@ function _cheb_gram_factor(
             error("verified Cholesky of the Lebesgue Gram matrix failed")
         U = chol.G
         Ui = Interval{T}[
-            interval(T, U.c[i, j] - U.r[i, j], U.c[i, j] + U.r[i, j]) for i = 1:n, j = 1:n
+            interval(T, interval(U[i, j])) for i = 1:n, j = 1:n
         ]
         # Cholesky factor: upper triangular, so back-substitution suffices.
         (Ui, _verified_inverse_upper_triangular(Ui))
@@ -1619,7 +1618,7 @@ function bernstein_l2_resolvent_bound(
         error("verified Cholesky of the Bernstein metric failed")
     Rc = chol.G
     Ri = Interval{T}[
-        interval(T, Rc.c[i, j] - Rc.r[i, j], Rc.c[i, j] + Rc.r[i, j])
+        interval(T, interval(Rc[i, j]))
         for i = 1:(n-1), j = 1:(n-1)
     ]
     Rinv = _verified_inverse_upper_triangular(Ri)

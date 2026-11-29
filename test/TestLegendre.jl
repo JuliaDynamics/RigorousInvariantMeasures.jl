@@ -1,5 +1,5 @@
 using RigorousInvariantMeasures, IntervalArithmetic, BallArithmetic, LinearAlgebra, Test
-using FFTW, GenericFFT  # assemble(::Chebyshev, …) in Float64 and BigFloat, for route 2
+using FFTW  # assemble(::Chebyshev, …) in Float64 and BigFloat, for route 2
 
 @testset "Legendre basis" begin
     RIM = RigorousInvariantMeasures
