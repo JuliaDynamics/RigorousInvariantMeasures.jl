@@ -1,9 +1,7 @@
 @doc raw"""
     dfly(Lipschitz, L1, D) -> DFLYCoefficients
 
-Galatolo, Monge, Nisoli and Poloni, *A general framework for the rigorous computation of
-invariant densities and the coarse-fine strategy*, Chaos Solitons Fractals 170 (2023), 113329,
-Theorem 7.2: for ``T \in C^2(S^1)`` with ``|T'| > 1`` and ``|T''/(T')^2| \le D``,
+[GalatoloEtAl2023; Theorem 7.2](@cite): for ``T \in C^2(S^1)`` with ``|T'| > 1`` and ``|T''/(T')^2| \le D``,
 ```math
 \mathrm{Lip}(Lf) \le λ(2D + 1)\,\mathrm{Lip}(f) + D(D + 1)\,\|f\|_{L^1},\qquad λ = \sup 1/|T'| .
 ```

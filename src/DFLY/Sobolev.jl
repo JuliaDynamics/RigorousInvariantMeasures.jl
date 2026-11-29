@@ -24,7 +24,7 @@ export weighted_operator_constants, lk_array, wk1_hk_constants, max_entropy_deri
     weighted_operator_constants(p; periodic, T = Float64, λ = p[2, 2]) -> (λ, B, C, Cl)
 
 The constants of the norms of the weighted operators ``L_kf = \sum_{T(y) = x}f(y)/|T'(y)|^k``
-(Butterley, Kiamari and Liverani 2021, (3.1)), from the coefficient matrix `p`:
+([ButterleyEtAl2021; (3.1)](@cite)), from the coefficient matrix `p`:
 ``λ \ge \sup 1/|T'|`` (by default `p[2, 2]`, which bounds it), ``B = `` `p[2, 1]` ``\ge \sup|(1/T')'|``,
 ```math
 C := 1 + \frac{B}{c(1 - λ)},\qquad c = 2 \text{ if `periodic`, } c = 1 \text{ otherwise},
@@ -45,7 +45,8 @@ with ``k = 1``), ``\|(Lf)'\|_{L^1} \le λ\|f'\|_{L^1} + B\|f\|_{L^1}``, iterated
 Hölder's inequality on the sum defining ``L_k^n``, ``|L_k^nf|^l \le L_k^n(|f|^l)(L_k^n1)^{l-1}``,
 integrated, gives ``\|L_k^nf\|_{L^l}^l \le (λ^{(k-1)n}C)^{l-1}λ^{(k-1)n}\|f\|_{L^l}^l``.
 
-The intervals are of type `T`.
+The intervals are of type `T`.  The operators ``L_k`` and the recursion (3.2) are from [ButterleyEtAl2021](@cite);
+the bounds here and their proofs are not in that paper.
 """
 function weighted_operator_constants(p::AbstractMatrix; periodic::Bool, T = Float64,
                                      λ = p[2, 2])
@@ -162,7 +163,7 @@ For ``P := L_0/d``, ``L_0f(x) = \sum_{T(y) = x}f(y)``, with ``d`` full branches,
 ```math
 \|(P^nh)'\|_{L^l} \le d^{-n}C_l\|h'\|_{L^l},\qquad h \in W^{1,l},
 ```
-the inequality in the proof of Lemma 3.1 of Butterley, Kiamari and Liverani 2021, with their
+the inequality in the proof of [ButterleyEtAl2021; Lemma 3.1](@cite), with their
 constant replaced by ``C_l`` of [`weighted_operator_constants`](@ref). Proof: by their (3.2) with
 ``k = 0``, ``(L_0h)' = L_1h'``, hence ``(L_0^nh)' = L_1^nh'``, and ``\|L_1^n\|_{L^l} \le C_l``.
 """

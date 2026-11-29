@@ -31,8 +31,7 @@ The derivative of ``L_n g`` as a sum of two symbolic transfer operators,
 where `∂` is the derivative in the variable ``y`` of the preimage and `Dist` stands for
 ``(1/T')'(y)``.  The identity is exact on increasing branches; on a decreasing branch the
 first term carries a factor ``\operatorname{sgn} T' = -1``, which the ``L^1`` bounds of
-[`dfly_coefficient_matrix`](@ref) do not see.  Butterley, Kiamari and Liverani, *Locating
-Ruelle-Pollicott resonances*, Eq. 3.2.
+[`dfly_coefficient_matrix`](@ref) do not see.  [ButterleyEtAl2021; (3.2)](@cite).
 """
 Diff(P::SymbL, ∂::Differential, Dist) =
     [SymbL(P.n + 1, ∂(P.f)), SymbL(P.n, P.n * P.f * Dist)]
@@ -440,6 +439,9 @@ Throws for ``l \ne 1``, unless the branches are full (see
 [`dfly_coefficient_matrix`](@ref)), unless the bound on ``\sup|1/T'|`` is below 1, if
 `A_target` is outside ``(\max_{i\ge1} c_{i,i}, 1)``, and if the certified ``A`` is not
 below 1.
+
+The expansion of ``(Lf)^{(j)}`` that gives ``c_{j,i}`` is [ButterleyEtAl2021; (3.2)](@cite) iterated
+([`dfly_monomials`](@ref)); the weights and the constants are proved above.
 """
 function dfly(
     ::Type{W{k,l}},

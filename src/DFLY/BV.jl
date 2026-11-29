@@ -20,6 +20,12 @@ values, ``λ(|f(a^+)| + |f(b^-)|)`` for ``I_i = (a, b)``; with ``c`` a point whe
 ``|f(a^+)| + |f(b^-)| \le 2\inf_{I_i}|f| + V_i \le 2\|f\|_{L^1(I_i)}/h_i + V_i``. Summing over ``i``,
 with ``\sum_iV_i \le \mathrm{Var}(f)``, gives the pair.
 
+This is the inequality of Lasota and Yorke [LasotaYorke1973](@cite).  With the constants ``2/\inf|T'|`` and
+``\max_k2/|P_k| + \mathrm{dist}`` it is [GalatoloEtAl2023; Lemma 5.1, (23)](@cite), and ``(λ, \mathrm{dist})`` for full
+branches is [GalatoloEtAl2023; (24)](@cite); [GalatoloNisoli2014; Theorem 5.2](@cite) proves it for the norm of measures.  For non-full
+branches the ``B`` above is smaller than that of [GalatoloEtAl2023; (23)](@cite): the term ``2/\min_ih_i`` carries the
+factor ``λ``, by the bound on the two end values in the proof.
+
 A map with an infinite derivative at a branch endpoint goes to [`dfly_inf_der`](@ref).
 """
 function dfly(N1::Type{VarInterval}, N2::Type{L1}, D::PwMap)
@@ -128,6 +134,10 @@ from the lift.
 Throws an `ArgumentError` for a `PwMap` whose domain is not ``[0,1]``, and for one with an
 infinite derivative at an endpoint: [`dfly_inf_der`](@ref) covers that case on the interval
 and has no circle counterpart here.
+
+The two statements and their proofs are in the docstrings of [`_dfly_circle_from_lift`](@ref) and
+[`_dfly_circle_branchwise`](@ref); they adapt the argument of [LasotaYorke1973](@cite) for the variation on the
+interval to the variation on the circle.
 """
 function dfly(::Type{VarCircle}, ::Type{L1}, D::PwMap)
     _assert_unit_circle_domain(D)
@@ -425,9 +435,8 @@ using ProgressMeter
     dfly_inf_der(VarInterval, L1, D::PwMap, tol = 1e-3) -> DFLYCoefficients
 
 The Lasota–Yorke pair for a map with an infinite derivative at some branch endpoints:
-Galatolo, Monge, Nisoli and Poloni, Chaos Solitons Fractals 170 (2023), Lemma 9.1 (the
-same estimate is in Galatolo and Nisoli, Ergodic Theory Dynam. Systems 36 (2016), Appendix
-A.2). For ``T`` with ``C^2`` branches on a partition ``\{P_k\}``, ``|T'| > 2``, and any set
+[GalatoloEtAl2023; Lemma 9.1](@cite) (the same estimate is in
+[GalatoloNisoli2016; Appendix A.2](@cite)). For ``T`` with ``C^2`` branches on a partition ``\{P_k\}``, ``|T'| > 2``, and any set
 ``S`` outside which ``|T''/(T')^2| \le l``,
 ```math
 \mathrm{Var}(Lf) \le A\,\mathrm{Var}(f) + \Bigl(\max_k\frac{2}{|P_k|} + l\Bigr)\|f\|_{L^1},\qquad

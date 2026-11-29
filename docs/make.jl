@@ -1,5 +1,9 @@
 using RigorousInvariantMeasures
 using Documenter
+using DocumenterCitations
+
+# The bibliography: cite as [Key](@cite) or [Key; Theorem 7.2](@cite) in a page or a docstring.
+const BIB = CitationBibliography(joinpath(@__DIR__, "src", "refs.bib"); style = :authoryear)
 
 DocMeta.setdocmeta!(
     RigorousInvariantMeasures,
@@ -9,6 +13,7 @@ DocMeta.setdocmeta!(
 )
 
 makedocs(;
+    plugins = [BIB],
     modules = [RigorousInvariantMeasures],
     authors = "Isaia Nisoli <nisoli@im.ufrj.br> and contributors",
     sitename = "RigorousInvariantMeasures.jl",
@@ -41,6 +46,7 @@ makedocs(;
             "Accessories" => "api.md",
         ],
         "Examples" => "examples.md",
+        "References" => "references.md",
     ],
 )
 
