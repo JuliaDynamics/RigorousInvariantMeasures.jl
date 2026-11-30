@@ -42,6 +42,31 @@
         @test reflect_outward_idx(7, 5) == 4
     end
 
+    @testset "prepare_Wnorm_estimate attributes each piece to its own branch" begin
+        # Three full branches of different slopes, the middle one decreasing:
+        # 2x on [0, 1/2], 3 - 4x on [1/2, 3/4], 4x - 3 on [3/4, 1]. Every cell has one
+        # preimage piece in each branch domain, with |1/T'| = 1/2, 1/4, 1/4. The first piece
+        # of a branch starts at the endpoint it shares with the previous branch, and used to
+        # be given that branch's derivative.
+        D = PwMap([x -> 2x, x -> 3 - 4x, x -> 4x - 3], [0, 1 // 2, 3 // 4, 1])
+        Kest = 8
+        prep = prepare_Wnorm_estimate(D, Ulam(Kest))
+        domains = ((0.0, 0.5, 0.5), (0.5, 0.75, 0.25), (0.75, 1.0, 0.25))
+        for i in 1:Kest
+            @test length(prep[i]) == 3
+            for pinfo in prep[i]
+                k = findfirst(d -> d[1] - 1e-12 <= pinfo.A && pinfo.B <= d[2] + 1e-12, domains)
+                @test k !== nothing
+                k === nothing && continue
+                @test pinfo.invtp >= domains[k][3]
+                @test pinfo.invtp <= domains[k][3] * (1 + 1e-12)
+            end
+            # exactly one piece per branch
+            @test sort([findfirst(d -> d[1] - 1e-12 <= p.A && p.B <= d[2] + 1e-12, domains) for p in prep[i]];
+                       by = x -> something(x, 0)) == [1, 2, 3]
+        end
+    end
+
     # ──── prepare_Wnorm_estimate for 2x mod 1 ────
 
     @testset "prepare_Wnorm_estimate" begin
@@ -101,12 +126,14 @@
         # Assemble operator
         Q = DiscretizedOperator(B, D)
 
-        # Compute invariant measure
-        w = invariant_vector_noise(B, Q, NK; iter=20)
+        QK = NoisyOperator(Q, NK)
 
-        # Compute generic error via distance_from_invariant_noise
-        norms = powernormboundsnoise(B; Q=Q, NK=NK)
-        generic_error = distance_from_invariant_noise(B, Q, NK, w, norms)
+        # Compute invariant measure
+        w = invariant_vector(B, QK; iter=20)
+
+        # Compute generic error via distance_from_invariant
+        norms = powernormbounds(B, QK)
+        generic_error = distance_from_invariant(B, QK, w, norms)
 
         @test generic_error > 0
         @test isfinite(generic_error)
@@ -114,16 +141,11 @@
         # Lemma 15 needs, for one n, α ≥ ‖L_δⁿ|_V‖ < 1 and Σ_{i<n} ‖L_δⁱ|_V‖ with the 0th = 1
         n = findfirst(<(1), norms)
         α_est = norms[n]
-        sumCi = 1.0 + sum(norms[1:n-1]; init = 0.0)
+        sumCi = foldl(RigorousInvariantMeasures.:⊕₊, norms[1:n-1]; init = 1.0)
 
-        # Numerical error: floating-point residual of the eigenvector computation.
-        # This is the actual computational precision, NOT the interval-arithmetic
-        # residual (which includes discretization error that the specialized
-        # estimator already accounts for via A1/A2/A3).
-        mQ = mid(Q)
-        v_fp = mQ.L * w
-        v_fp = NK * v_fp
-        numeric_error = sum(abs.(v_fp .- w)) / K_size
+        # The residual ‖N_ξ Q w - w‖₁ of the discretized operator, certified: Q w in
+        # interval arithmetic, the kernel applied to the interval vector, the norm rounded up.
+        numeric_error = RigorousInvariantMeasures.residualbound(B, L1, QK, w)
 
         # Prepare preimage data
         prep1 = prepare_Wnorm_estimate(D, B)

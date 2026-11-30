@@ -3,7 +3,7 @@ module PlotsExt
 using RigorousInvariantMeasures, Plots
 using RecipesBase
 using LaTeXStrings
-using IntervalArithmetic: mid, Interval
+using IntervalArithmetic: mid, Interval, interval
 #COV_EXCL_START
 @recipe f(::Type{ApproxInducedLSV}, D::ApproxInducedLSV) = x -> plottable(D, x)
 #COV_EXCL_STOP

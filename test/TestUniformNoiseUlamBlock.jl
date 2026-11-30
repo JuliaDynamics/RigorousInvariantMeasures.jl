@@ -17,11 +17,9 @@
 
     setprecision(BigFloat, 256) do
         Random.seed!(20260911)
-        u = eps(Float64) / 2
         for bc in (:periodic, :reflecting), k in (1, 7, 64, 1000), l in (0, 1, 3, 10, 40)
             B = Ulam(k)
-            Kb = UniformKernelUlam(Val(bc), B, l; summation = :block)
-            Ks = UniformKernelUlam(Val(bc), B, l)
+            Kb = UniformKernelUlam(Val(bc), B, l)
             n = 2l + 1
             γ = gamma(Float64, n)
             for gen in (k -> randn(k), k -> exp.(4 .* randn(k)) .* sign.(randn(k)))
@@ -31,8 +29,6 @@
                 w = Kb * v
                 loc = exact_apply(abs.(v), l, bc)
                 @test all(abs.(big.(w) .- e) .<= γ .* loc)
-                # the two schemes agree to rounding
-                @test isapprox(w, Ks * v; rtol = 0, atol = 64 * n * u * sum(abs, v))
                 # the interval version encloses the exact image of every point of the input
                 r = 1e-9 .* abs.(v) .+ 1e-12
                 vi = [interval(v[i] - r[i], v[i] + r[i]) for i = 1:k]
@@ -45,10 +41,10 @@
         end
     end
 
-    # the scheme is part of the type, and the default is unchanged
+    # the block scheme is the only one; :sliding and anything else throw
     B = Ulam(16)
-    @test UniformKernelUlamPeriodic(B, 2) isa UniformKernelUlam{:periodic,Float64,:sliding}
-    @test UniformKernelUlamPeriodic(B, 2; summation = :block) isa
-          UniformKernelUlam{:periodic,Float64,:block}
+    @test UniformKernelUlamPeriodic(B, 2) isa UniformKernelUlam{:periodic,Float64}
+    @test UniformKernelUlamReflecting(B, 2) isa UniformKernelUlam{:reflecting,Float64}
+    @test_throws ArgumentError UniformKernelUlamPeriodic(B, 2; summation = :sliding)
     @test_throws ArgumentError UniformKernelUlamPeriodic(B, 2; summation = :pairwise)
 end

@@ -17,7 +17,7 @@ The existence of absolutely continuous invariant measures for one-dimensional ma
 
 The Ulam approximation scheme works under relatively weak hypotheses on the dynamics and was used in [[4]](#4) to approximate the invariant measure of the one-dimensional geometric Lorenz map.
 
-The package also implements the Ulam scheme for systems with additive uniform noise, as the one used in [[2]](#2): see `UniformKernelUlamPeriodic`, `UniformKernelUlamReflecting`, `powernormboundsnoise` and `distance_from_invariant_noise`.
+The package also implements the Ulam scheme for systems with additive uniform noise, as the one used in [[2]](#2): see `UniformKernelUlamPeriodic`, `UniformKernelUlamReflecting`, `UlamProjectedUniformKernel` and `NoisyOperator`, on which `powernormbounds` and `distance_from_invariant` dispatch.
 
 ## Basic Usage
 Examples of usage are in the directory [`examples`](examples); [`examples/README.md`](examples/README.md) says how to run them.

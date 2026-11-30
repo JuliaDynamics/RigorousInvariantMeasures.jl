@@ -185,17 +185,11 @@ See the PlotsExt extension for full documentation.
 function plot_noisy_system end
 export plot_noisy_system
 
-# include("NoiseKernel2.jl")
-# export UniformNoiseUlam2
-
 include("NormsOfPowersNoise.jl")
-export powernormboundsnoise,
-    finepowernormboundsnoise,
-    abstractpowernormboundsnoise,
-    invariant_vector_noise,
-    distance_from_invariant_noise,
-    norms_of_powers_noise,
-    norms_of_powers_sequence_noise
+export NoisyOperator, abstractpowernormboundsnoise, norms_of_powers_noise
+# deprecated for one release in favour of the methods on NoisyOperator
+export powernormboundsnoise, finepowernormboundsnoise, invariant_vector_noise,
+    distance_from_invariant_noise
 
 include("NoiseSpecializedEstimate.jl")
 export noise_error_aposteriori,

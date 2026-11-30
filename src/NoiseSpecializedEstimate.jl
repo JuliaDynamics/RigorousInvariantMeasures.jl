@@ -35,10 +35,13 @@ Uses directed rounding (round-up) to keep the result rigorous.
 function total_variation(v::AbstractVector)
     var = 0.0
     @inbounds for i in 1:length(v)-1
-        var = var ⊕₊ Float64(abs(v[i] - v[i+1]), RoundUp)
+        var = var ⊕₊ _absdiff_up(v[i], v[i+1])
     end
     return var
 end
+
+"An upper bound on `|a - b|` for floating-point `a`, `b`, by upward-rounded subtraction."
+_absdiff_up(a::Real, b::Real) = (x = Float64(a); y = Float64(b); x >= y ? x ⊖₊ y : y ⊖₊ x)
 
 # ──────────────────────────────────────────────────────────────────
 # 2.  Preimage data for the W-norm estimate  (preparation_for_estimate1)
@@ -97,42 +100,26 @@ function prepare_Wnorm_estimate(D::PwMap, B_est::Ulam)
         branch_limits[k] = [br.f(br.X[1]), br.f(br.X[2])]
     end
 
-    # Build the Ulam dual (preimages of the estimation partition under D)
-    dual = Dual(B_est, D; ϵ=1e-14, max_iter=100)
+    # Preimages of the estimation partition under each branch, each piece labelled by the
+    # interval of B_est it maps into and by the branch it comes from. On every branch the
+    # pieces are [x[t], x[t+1]], the last one ending at the right end of the branch domain.
+    # (Assigning a piece to the first branch whose closed domain meets it gave the first
+    # piece of branch k+1 to branch k, which shares its endpoint.)
+    xs, labels = preimages_and_branches(B_est.p, D, 1:length(B_est.p)-1; ϵ = 1e-14, max_iter = 100)
 
     # We accumulate preimage infos per interval
     for i in 1:Kest
         prep[i] = PreimageInfo[]
     end
 
-    # The UlamDual iterator yields (ylabel, (a, b)) pairs
-    # ylabel is the interval index in B_est, (a,b) are preimage endpoints
-    for (ylabel, (a, b)) in dual
-        # Determine which branch this preimage comes from
-        # The UlamDual concatenates preimages across branches.
-        # Each branch produces exactly Kest preimage pairs (since full-branch maps),
-        # but non-full-branch maps produce fewer.
-        # We track branches by counting: the preimage points are ordered by branch.
-
-        # Figure out which branch produced this preimage
-        # We do this by checking which branch domain contains the preimage
+    for t in eachindex(xs)
+        ylabel, bnum = labels[t]
+        br = D.branches[bnum]
+        a = xs[t]
+        b = (t < length(xs) && labels[t+1][2] == bnum) ? xs[t+1] : br.X[2]
         A_val = min(a, b)
         B_val = max(a, b)
         TiI = hull(A_val, B_val)
-
-        bnum = 0
-        for k in 1:nbranches(D)
-            br_domain = hull(D.branches[k].X[1], D.branches[k].X[2])
-            if !isempty_interval(intersect_interval(TiI, br_domain))
-                bnum = k
-                break
-            end
-        end
-        if bnum == 0
-            continue  # skip empty preimages
-        end
-
-        br = D.branches[bnum]
 
         # Compute |1/T'| upper bound on preimage
         invtp_val = _mag_or_inf(inverse_derivative(br.f), TiI)
@@ -191,7 +178,7 @@ function estimate_Wnorm_of_discretization_error(
 )
     Kest = length(prep)
     K_density = length(density_vec)
-    δ = Float64(1.0, RoundUp) / Float64(K_density, RoundDown)
+    δ = 1.0 ⊘₊ Float64(K_density, RoundDown)
 
     estimate = 0.0
     meas_Lf = zeros(Kest)
@@ -222,18 +209,18 @@ function estimate_Wnorm_of_discretization_error(
                 y = Float64(partition[j + 1])
 
                 # Intersection of [A,B] with [x,y]
-                lower = Float64(max(A, x), RoundUp)
-                upper = Float64(min(B, y), RoundUp)
-                prop_num = Float64(max(upper - lower, 0.0), RoundUp)
-                prop_den = Float64(y - x, RoundDown)
-                proportion = prop_num / prop_den  # rounded up since num↑ den↓
+                lower = max(A, x)
+                upper = min(B, y)
+                prop_num = upper > lower ? upper ⊖₊ lower : 0.0
+                prop_den = y ⊖₋ x
+                proportion = prop_num ⊘₊ prop_den
 
                 # Lf integral over this piece
-                meas_in_ab = meas_in_ab ⊕₊ (proportion ⊗₊ Float64(abs(density_vec[j]), RoundUp) ⊗₊ δ)
+                meas_in_ab = meas_in_ab ⊕₊ (proportion ⊗₊ abs(Float64(density_vec[j])) ⊗₊ δ)
 
                 # Variation contribution
                 if j < jmax
-                    var_in_ab = var_in_ab ⊕₊ Float64(abs(Float64(density_vec[j], RoundUp) - Float64(density_vec[j + 1], RoundDown)), RoundUp)
+                    var_in_ab = var_in_ab ⊕₊ _absdiff_up(density_vec[j], density_vec[j + 1])
                 end
             end
 
@@ -255,7 +242,7 @@ function estimate_Wnorm_of_discretization_error(
                     fy = max(fy, abs(density_vec[j-1]))
                 end
                 if fy != 0             # 0·∞ would be NaN; a zero value contributes nothing
-                    estimate_var_Ii_from_ab = estimate_var_Ii_from_ab ⊕₊ Float64(fy, RoundUp) ⊗₊ y_invtp
+                    estimate_var_Ii_from_ab = estimate_var_Ii_from_ab ⊕₊ Float64(fy) ⊗₊ y_invtp
                 end
             end
 
@@ -292,7 +279,7 @@ noise_support(K::UlamProjectedUniformKernel) = Rational{BigInt}(K.s) // length(K
 # ──────────────────────────────────────────────────────────────────
 
 """
-    estimate_variation_after_noise(meas_Lf, var_Lf, K::UlamProjectedUniformKernel)
+    estimate_variation_after_noise(meas_Lf, var_Lf, K::UlamProjectedUniformKernel{:reflecting})
 
 Upper bounds on `Var_I(N_ξ g)` for the cells `I` of a partition of `Kest` cells of width
 `h`, from the masses `meas_Lf` and variations `var_Lf` of `g` on those cells. Since
@@ -304,12 +291,13 @@ and since `N_ξ g` is an average of translates of `g`,
 
     Var_I(N_ξ g) ≤ (1/ξ) ∫_{|t|≤ξ/2} Var_{I+t}(g) dt ≤ (h/ξ) Var_{I ± ξ/2}(g);
 
-the minimum of the two is returned, cell by cell, with the reflecting boundary.
+the minimum of the two is returned, cell by cell. Written for the reflecting boundary
+(`reflect_outward_idx`); a periodic kernel is a `MethodError`.
 """
 function estimate_variation_after_noise(
     meas_Lf::AbstractVector,
     var_Lf::AbstractVector,
-    K::UlamProjectedUniformKernel,
+    K::UlamProjectedUniformKernel{:reflecting},
 )
     Kest = length(meas_Lf)
     ξKest = noise_support(K) * Kest              # ξ/h, exact
@@ -346,7 +334,7 @@ end
 # ──────────────────────────────────────────────────────────────────
 
 """
-    estimate_measure_after_noise(meas_Lf, K::UlamProjectedUniformKernel)
+    estimate_measure_after_noise(meas_Lf, K::UlamProjectedUniformKernel{:reflecting})
 
 Upper bounds on `‖N_ξ g‖_{L¹(I)}` for the cells `I` of width `h` of a partition of `Kest`
 cells, from the masses `meas_Lf` of `g`: a point `p` contributes to `∫_I N_ξ g` for the
@@ -358,7 +346,7 @@ and `I ± ξ/2` is covered by the cells `i - c … i + c`, `c = ⌈ξ/(2h)⌉`.
 """
 function estimate_measure_after_noise(
     meas_Lf::AbstractVector,
-    K::UlamProjectedUniformKernel,
+    K::UlamProjectedUniformKernel{:reflecting},
 )
     Kest = length(meas_Lf)
     ξKest = noise_support(K) * Kest
@@ -450,7 +438,7 @@ Simple a priori error bound for the noisy system.
 where `δ = 1/K_size` and `varRho = 2/noise_size_rel`.
 """
 function noise_error_apriori(K_size::Integer, noise_size_rel::Float64, α::Float64, sumCi::Float64)
-    δ = Float64(1.0, RoundUp) / Float64(K_size, RoundDown)
+    δ = 1.0 ⊘₊ Float64(K_size, RoundDown)
     varRho = 2.0 ⊘₊ Float64(noise_size_rel, RoundDown)
     return (1.0 ⊘₊ (1.0 ⊖₋ α)) ⊗₊ (2.0 ⊗₊ sumCi ⊕₊ 1.0) ⊗₊ (δ / 2) ⊗₊ varRho
 end
@@ -461,7 +449,7 @@ end
 
 """
     noise_error_aposteriori(prep1, prep2, meas_vec, numeric_error,
-                            B_density::Ulam, K::UlamProjectedUniformKernel,
+                            B_density::Ulam, K::UlamProjectedUniformKernel{:reflecting},
                             α, sumCi)
 
 Compute the a posteriori L1 error bound for a noisy dynamical system
@@ -493,7 +481,7 @@ function noise_error_aposteriori(
     meas_vec::AbstractVector,
     numeric_error::Float64,
     B_density::Ulam,
-    K::UlamProjectedUniformKernel,
+    K::UlamProjectedUniformKernel{:reflecting},
     α::Float64,
     sumCi::Float64,
 )
@@ -504,7 +492,7 @@ function noise_error_aposteriori(
         throw(ArgumentError("the estimation partition ($(length(prep1)) cells) does not refine into the density partition ($K_size cells)"))
     0 <= α < 1 || throw(ArgumentError("α = $α must be in [0, 1)"))
     noise_size_rel = Float64(noise_support(K), RoundDown)
-    δ = Float64(1.0, RoundUp) / Float64(K_size, RoundDown)
+    δ = 1.0 ⊘₊ Float64(K_size, RoundDown)
     varRho = 2.0 ⊘₊ Float64(noise_size_rel, RoundDown)
 
     # A priori bound for comparison
@@ -532,7 +520,7 @@ function noise_error_aposteriori(
 
     # Type 3: second-order term
     est2 = estimate_L1_NL_discretization_error(var_NLf, prep2, δ, varRho)
-    A3 = est2 ⊕₊ ((δ^2 / 4) ⊗₊ varRho ⊗₊ tot_var_NLf)
+    A3 = est2 ⊕₊ (((δ ⊗₊ δ) / 4) ⊗₊ varRho ⊗₊ tot_var_NLf)
     B3 = (δ / 2) ⊗₊ varRho
 
     # Combine

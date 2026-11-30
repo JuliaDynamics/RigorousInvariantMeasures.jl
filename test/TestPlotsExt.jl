@@ -116,6 +116,20 @@ end
     p = Plots.plot(Ulam(8), fill(1.0, 8))
     Plots.plot!(p, Ulam(8), Inf, fill(1.0, 8))
     @test length(p.series_list) == 1
+
+    @testset "plot_noisy_system" begin
+        # the three panels: noisy point cloud with the map, stationary density, spectrum
+        D = mod1_dynamic(x -> 2x)
+        B = Ulam(32)
+        K = UniformKernelUlamPeriodic(B, 2)
+        L = mid(DiscretizedOperator(B, D)).L
+        w = fill(1.0, 32)
+        p = plot_noisy_system(D, K, w, L; n_samples = 5, n_points = 20)
+        @test p isa Plots.Plot
+        @test length(p.subplots) == 3
+        # the recipe for a PwMap goes through plottable
+        @test Plots.plot(D) isa Plots.Plot
+    end
 end
 
 @testset "MakieExt" begin
