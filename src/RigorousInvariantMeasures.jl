@@ -131,7 +131,7 @@ include("SpectralGap.jl")
 include("precompile.jl")
 
 export NormKind, L1, L2, L1μ, L2μ, Linf, Lipschitz, TotalVariation, VarInterval,
-    VarCircle, C1, W, WeightedSobolev, Aη, Eρ, Cω, DFLYCoefficients, dfly_triple, strong_kind,
+    VarCircle, C1, Ck, W, WeightedSobolev, WeightedCk, Aη, Eρ, Cω, DFLYCoefficients, dfly_triple, strong_kind,
     aux_kind
 
 export PwMap,

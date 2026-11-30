@@ -172,6 +172,14 @@ struct ℓinf <: NormKind end
 # Sobolev W^{k,l} norm
 struct C1 <: NormKind end
 @doc raw"""
+    Ck{k} <: NormKind
+
+The norm ``\|f\|_{C^k} = \sum_{j=0}^{k}\|f^{(j)}\|_\infty`` of ``C^k([0,1])``; `Ck{0}` is the
+sup norm. The strong norm of the uniform triples `dfly(Ck{k}, Ck{k-1}, D)` and
+`dfly(Ck{k}, L1, D)` of the Symbolics extension.
+"""
+struct Ck{k} <: NormKind end
+@doc raw"""
     W{k,l} <: NormKind
 
 The norm of the Sobolev space ``W^{k,l}``, `k` derivatives in ``L^l``. With
@@ -218,6 +226,36 @@ end
 # The norm is defined by k and a; A_target is a label and does not enter the comparison.
 Base.:(==)(m::WeightedSobolev, n::WeightedSobolev) = m.k == n.k && m.a == n.a
 Base.hash(n::WeightedSobolev, h::UInt) = hash(n.a, hash(n.k, hash(:WeightedSobolev, h)))
+
+@doc raw"""
+    WeightedCk(k, a; A_target = NaN) <: NormKind
+    WeightedCk(D::PwMap, k; aux = Linf, uniform = false, …)
+
+The weighted ``C^k`` seminorm
+
+```math
+\|f\|_a = \sum_{j=1}^{k} a_j\, \|f^{(j)}\|_\infty, \qquad a_k = 1,\ a_j \ge 0,
+```
+
+the sup-norm counterpart of [`WeightedSobolev`](@ref): the zeroth-order terms of an
+inequality stated in it go into the second norm. `A_target` is a label (the target the
+weights were chosen for, `NaN` when they were given); the second form, from the Symbolics
+extension, chooses the weights for the map `D`.
+"""
+struct WeightedCk <: NormKind
+    k::Int
+    a::Vector{Float64}
+    A_target::Float64
+    function WeightedCk(k::Integer, a::AbstractVector{<:Real}; A_target::Real = NaN)
+        length(a) == k ||
+            throw(ArgumentError("WeightedCk($k, a) needs $k weights, got $(length(a))"))
+        a[end] == 1 || throw(ArgumentError("the top weight a_k must be 1, got $(a[end])"))
+        all(>=(0), a) || throw(ArgumentError("the weights must be nonnegative, got $a"))
+        return new(k, Float64.(a), Float64(A_target))
+    end
+end
+Base.:(==)(m::WeightedCk, n::WeightedCk) = m.k == n.k && m.a == n.a
+Base.hash(n::WeightedCk, h::UInt) = hash(n.a, hash(n.k, hash(:WeightedCk, h)))
 
 # The bases built on a map call WeightedSobolev(D, k), which the Symbolics extension
 # provides; without it they say so instead of raising a MethodError.
