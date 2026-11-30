@@ -39,6 +39,7 @@ makedocs(;
             "Norms and norm bounds" => "Norms.md",
             "Norms of powers" => "NormsOfPowers.md",
             "Noise Kernel" => "NoiseKernel.md",
+            "Plotting" => "plotting.md",
             "Observables" => "Observables.md",
             "Analytic geometry and the Legendre basis" => "Analytic.md",
             "The transfer operator at a point" => "TransferJets.md",

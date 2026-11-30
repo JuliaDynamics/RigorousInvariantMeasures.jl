@@ -8,145 +8,55 @@ using IntervalArithmetic: mid, Interval
 @recipe f(::Type{ApproxInducedLSV}, D::ApproxInducedLSV) = x -> plottable(D, x)
 #COV_EXCL_STOP
 
-#COV_EXCL_START
-@userplot PlotC2
-@recipe function f(h::PlotC2)
-    if length(h.args) != 2 ||
-       (typeof(h.args[1]) != C2) ||
-       !(typeof(h.args[2]) <: AbstractVector)
-        error("Plot C2 needs as an input a C2 Basis and a vector")
-    end
-
-    B = h.args[1]
-    w = h.args[2]
-
-    seriestype := :path
-    collect(B), mid.(w)
-end
-#COV_EXCL_STOP
+using RigorousInvariantMeasures: Basis, basis_curve, error_display
 
 #COV_EXCL_START
 """
-Plots a function in the Hat basis
+Plots the function with coefficients `w` in the basis `B`, from
+`RigorousInvariantMeasures.basis_curve(B, w)`: a step function for `Ulam`, the polygon through
+the nodes for `Hat` and `HatNP`, an equispaced grid of `[0, 1]` for the other bases.
 """
-@recipe function f(B::Hat, w::AbstractVector)
-
+@recipe function f(B::Basis, w::AbstractVector)
     legend --> :bottomright
-
-    if eltype(w) <: Interval
-        w = mid.(w)
-    end
-
+    c = basis_curve(B, w)
     @series begin
-        seriestype --> :path
+        seriestype --> (c.step ? :steppost : :path)
         label --> L"f_{\delta}"
-        ylims --> (0, NaN)
-        B.p, vcat(w, w[end])
+        c.x, c.y
     end
 end
 
 """
-Displays error on a function in the Hat basis
+Displays an error bound `err` on the function with coefficients `w` in the basis `B`, as
+`RigorousInvariantMeasures.error_display(B, err, w)` gives it from `weak_norm(B)`: for ``L^1`` a
+filled square of area `err` at the origin, for ``L^2`` an entry in the legend only, for
+``L^\\infty`` and ``C^1`` the band ``f_δ ± err``. Nothing is drawn for an `err` that is not
+finite.
 """
-@recipe function f(B::Hat, error::Number, w)
-
-    if eltype(w) <: Interval
-        w = mid.(w)
-    end
-
-    if isfinite(error)
+@recipe function f(B::Basis, err::Number, w = nothing)
+    e = error_display(B, err, w)
+    if e.kind === :square || e.kind === :band
         @series begin
             seriestype --> :path
             seriesalpha --> 0.5
-            fillrange --> vcat(w, w[end]) .- error
-            label --> "Error area"
-            B.p, vcat(w, w[end]) .+ error
+            fillrange --> e.lower
+            label --> e.label
+            e.x, e.upper
+        end
+    elseif e.kind === :label
+        @series begin
+            seriestype --> :path
+            linealpha --> 0
+            label --> e.label
+            [NaN], [NaN]
         end
     end
+    nothing
 end
 #COV_EXCL_STOP
 
-#COV_EXCL_START
-"""
-Plots a function in the Ulam basis
-"""
-@recipe function f(B::Ulam, w::AbstractVector)
-
-    legend --> :bottomright
-
-    if eltype(w) <: Interval
-        w = mid.(w)
-    end
-
-    @series begin
-        seriestype --> :steppost
-        label --> L"f_{\delta}"
-        ylims --> (0, NaN)
-        B.p, vcat(w, w[end])
-    end
-end
-
-"""
-Displays error on a function in the Ulam basis
-
-The w argument is unused, but kept for compatibility with other functions
-for different bases
-"""
-@recipe function f(B::Ulam, error::Number, w = nothing)
-
-    if isfinite(error)
-        @series begin
-            seriestype --> :path
-            seriesalpha --> 0.5
-            fillrange --> 0
-            label --> "L1 Error"
-            [0; sqrt(error)], [sqrt(error); sqrt(error)]
-        end
-    end
-end
 #COV_EXCL_START
 @recipe f(::Type{PM}, D::PM) where {PM<:PwMap} = x -> plottable(D, x)
-#COV_EXCL_STOP
-
-#COV_EXCL_START
-"""
-Plots a function in the HatNP basis
-"""
-@recipe function f(B::HatNP, w::AbstractVector)
-
-    legend --> :bottomright
-
-    if eltype(w) <: Interval
-        w = mid.(w)
-    end
-
-    @series begin
-        seriestype --> :path
-        label --> L"f_{\delta}"
-        ylims --> (0, NaN)
-        B.p, vcat(w, w[end])
-    end
-end
-
-"""
-Displays error on a function in the Hat basis
-"""
-@recipe function f(B::HatNP, error::Number, w)
-
-    if eltype(w) <: Interval
-        w = mid.(w)
-    end
-
-    if isfinite(error)
-        @series begin
-            seriestype --> :path
-            seriesalpha --> 0.5
-            fillrange --> vcat(w, w[end]) .- error
-            label --> "Error area"
-            B.p, vcat(w, w[end]) .+ error
-        end
-    end
-end
 #COV_EXCL_STOP
 
 using LinearAlgebra: eigen
