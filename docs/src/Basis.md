@@ -53,10 +53,8 @@ Pages = ["C2Basis.jl"]
 
 The Fourier (`Fourier`, `FourierAdjoint`, `FourierAnalytic`) and Chebyshev
 (`Chebyshev`) basis types live in the main package, so they can be constructed
-and inspected without `FFTW`. Their `assemble(B, D)` methods, the
-`interval_fft` helper, and the optional FFT-based uniform-noise kernel
-(`DiscretizedNoiseKernelFFT`) are provided by the `FFTWExt` extension and
-become available once you load `using FFTW`. Calling `assemble` on a Fourier
+and inspected without `FFTW`. Their `assemble(B, D)` methods are provided by the
+`FFTWExt` extension and become available once you load `using FFTW`. Calling `assemble` on a Fourier
 or Chebyshev basis without `FFTW` loaded raises a `MethodError`.
 
 ### The Chebyshev basis

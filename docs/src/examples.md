@@ -58,8 +58,9 @@ Each of these assembles the operator on a coarse basis, bounds the norms of its 
 ## Systems with additive noise
 
 - `noisy_system_finer_estimate.jl`: the perturbed ``4x`` map with uniform noise on the
-  interval with reflecting boundary; it computes [`distance_from_invariant_noise`](@ref) and
-  the a posteriori bound [`noise_error_aposteriori`](@ref) and compares them.
+  interval with reflecting boundary, the kernel `π N_ξ π`; it computes
+  [`distance_from_invariant`](@ref) on a [`NoisyOperator`](@ref) and the a posteriori bound
+  [`noise_error_aposteriori`](@ref) and compares them.
 - `noisy_system_visualization.jl`, `Lorenz_noisy_visualization.jl`,
   `BZ_noisy_visualization.jl`: a map with uniform noise on the circle (a perturbed ``4x``
   map, the Lorenz map, the Belousov-Zhabotinsky map), plotted with `plot_noisy_system`.

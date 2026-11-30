@@ -1,5 +1,5 @@
 """
-    struct UniformKernelUlam{BC,T,S} <: NoiseKernel
+    struct UniformKernelUlam{BC,T} <: NoiseKernel
 
 Ulam discretization of the uniform noise kernel with half-width `l` on a partition
 `B::Ulam`. The type parameter `BC` specifies the boundary condition:
@@ -12,21 +12,15 @@ it, so applying a kernel to a `Vector{Interval{T′}}` with `T′` wider than `T
 would narrow the midpoints on the way in, which the error term added afterwards
 does not account for; build the kernel at the type you mean to use.
 
-`S` is the summation scheme of the window sums, `:sliding` by default:
-
-- `:sliding` → one running sum, updated by adding the entering entry and
-  subtracting the leaving one, with Kahan compensation. The error of an entry is
-  that of a compensated sum of every term processed so far, so it is bounded in
-  terms of the whole vector and not of the window.
-- `:block`   → the block scheme of van Herk (Pattern Recognit. Lett. 13 (1992)
-  517–521) and Gil and Werman (IEEE TPAMI 15 (1993) 504–507), written there for
-  running maxima and valid for any associative operation. The extended vector is
-  cut into blocks of length `n = 2l+1`, sums are accumulated inside each block
-  from the right and from the left, and every window, which meets at most two
-  blocks, is the sum of one right-accumulated and one left-accumulated partial
-  sum. No entry is subtracted, and each window sum is a floating-point sum of its
-  own `n` terms, so the error of an entry is at most `γₙ` times the kernel applied
-  to `|v|` at that entry. The cost is three additions per entry, as for `:sliding`.
+The window sums are formed by the block scheme of van Herk (Pattern Recognit. Lett. 13
+(1992) 517–521) and Gil and Werman (IEEE TPAMI 15 (1993) 504–507), written there for
+running maxima and valid for any associative operation. The extended vector is cut into
+blocks of length `n = 2l+1`, sums are accumulated inside each block from the right and from
+the left, and every window, which meets at most two blocks, is the sum of one
+right-accumulated and one left-accumulated partial sum. No entry is subtracted, and each
+window sum is a floating-point sum of its own `n` terms, so the error of an entry is at most
+`γₙ` times the kernel applied to `|v|` at that entry [Higham, *Accuracy and Stability of
+Numerical Algorithms*, 2nd ed., (4.3)]. The cost is three additions per entry.
 
 # Fields
 - `B::Ulam`                 : the Ulam partition
@@ -34,9 +28,9 @@ does not account for; build the kernel at the type you mean to use.
 - `scratch_ext::Vector{T}`  : workspace of length `k+2l` for building extended vector
 - `scratch_sum::Vector{T}`  : workspace of length `k` for storing window sums
 - `scratch_suf::Vector{T}`  : workspace of length `k+2l` for the right-accumulated
-  block sums of the `:block` scheme (empty for `:sliding`)
+  block sums
 """
-struct UniformKernelUlam{BC,T<:Real,S} <: NoiseKernel
+struct UniformKernelUlam{BC,T<:Real} <: NoiseKernel
     B::Ulam
     l::Int
     scratch_ext::Vector{T}
@@ -45,14 +39,17 @@ struct UniformKernelUlam{BC,T<:Real,S} <: NoiseKernel
 end
 
 """
-    UniformKernelUlam(::Val{BC}, [T,] B::Ulam, l::Int; summation = :sliding)
+    UniformKernelUlam(::Val{BC}, [T,] B::Ulam, l::Int)
 
-Constructor for a `UniformKernelUlam{BC,T,S}` kernel on the partition `B` with
-half-width `l`, bounds of type `T` (`Float64` by default) and summation scheme
-`S = summation`, either `:sliding` or `:block`.
-Allocates the necessary scratch buffers of sizes `k+2l` and `k` (`k = length(B)`).
+Constructor for a `UniformKernelUlam{BC,T}` kernel on the partition `B` with half-width
+`l` and bounds of type `T` (`Float64` by default). Allocates the scratch buffers of sizes
+`k+2l` and `k` (`k = length(B)`).
+
+The block scheme is the only summation. The keyword `summation` is accepted for code
+written against the earlier `:sliding` default, and anything but `:block` throws an
+`ArgumentError`: the running sum of `:sliding` had no proved rounding bound.
 """
-UniformKernelUlam(bc::Val, B::Ulam, l::Int; summation::Symbol = :sliding) =
+UniformKernelUlam(bc::Val, B::Ulam, l::Int; summation::Symbol = :block) =
     UniformKernelUlam(bc, Float64, B, l; summation)
 
 function UniformKernelUlam(
@@ -60,13 +57,13 @@ function UniformKernelUlam(
     ::Type{T},
     B::Ulam,
     l::Int;
-    summation::Symbol = :sliding,
+    summation::Symbol = :block,
 ) where {BC,T<:Real}
-    summation in (:sliding, :block) ||
-        throw(ArgumentError("summation must be :sliding or :block, got :$summation"))
+    summation === :block || throw(ArgumentError(
+        "summation = :$summation is not available: the window sums use the block scheme " *
+        "(summation = :block) only; the :sliding running sum was removed, having no proved rounding bound"))
     k = length(B)
-    suf = summation === :block ? zeros(T, k + 2l) : T[]
-    UniformKernelUlam{BC,T,summation}(B, l, zeros(T, k + 2l), zeros(T, k), suf)
+    UniformKernelUlam{BC,T}(B, l, zeros(T, k + 2l), zeros(T, k), zeros(T, k + 2l))
 end
 
 """
@@ -96,14 +93,14 @@ nonzero_per_row(M::UniformKernelUlam{BC}) where {BC} = 2*M.l + 1
 """
     dfly(::Type{VarInterval}, ::Type{L1}, N::UniformKernelUlam)
 
-Return the Doeblin–Fortet–Lasota–Yorke inequality coefficients for the operator
-acting from L¹ to bounded variation.  
-For the uniform kernel on `k` bins with half-width `l`, the effective noise size is
-ξ = (2l+1)/k, and the inequality is bounded by (0, 1/(2ξ)).
+The coefficients `(0, 1/ξ)` of `Var(N f) ≤ 0·Var(f) + (1/ξ)‖f‖_{L¹}`: the window of
+`2l+1` of the `k` cells is the uniform density of half-width `ξ = (2l+1)/(2k)`, whose
+variation is `Var(ρ_ξ) = 1/ξ` (Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237,
+Lemma 47), so the constant is `2k/(2l+1)`, rounded upward.
 
-The constant bounds the variation on the circle as well as on the interval, so it may be
-read in either convention: `Var(ρ_ξ) = 1/ξ` counts one rise and one fall of the kernel's
-density, and identifying the endpoints adds no jump to it.
+For the periodic kernel the constant also bounds the variation on the circle, the
+convolution being taken on the circle. For the reflecting kernel it bounds the variation on
+the interval only: on the circle the jump between the values at `0` and `1` is added.
 """
 dfly(::Type{VarInterval}, ::Type{L1}, N::UniformKernelUlam{BC}) where {BC} = begin
     k = length(N.B)
@@ -112,8 +109,8 @@ dfly(::Type{VarInterval}, ::Type{L1}, N::UniformKernelUlam{BC}) where {BC} = beg
     # halved the constant a second time. With Var(ρ_ξ) = 1/ξ (Lemma 47 of
     # Galatolo-Monge-Nisoli) the bound is 2k/(2l+1); it used to be a quarter of
     # that, and so was not an upper bound.
-    ξ = (2N.l + 1) / (2k)
-    DFLYCoefficients(VarInterval, L1, 0.0, 1 / ξ)
+    # 1/ξ = 2k/(2l+1), the numerator and the denominator exact integers
+    DFLYCoefficients(VarInterval, L1, 0.0, Float64(2k) ⊘₊ Float64(2N.l + 1))
 end
 
 """
@@ -125,9 +122,9 @@ half-width `l` (window size = 2l+1).
 This operator acts as a stochastic convolution with uniform noise, where
 indices outside `[1,k]` wrap around periodically.
 """
-UniformKernelUlamPeriodic(B::Ulam, l::Int; summation::Symbol = :sliding) =
+UniformKernelUlamPeriodic(B::Ulam, l::Int; summation::Symbol = :block) =
     UniformKernelUlam(Val(:periodic), B, l; summation)
-UniformKernelUlamPeriodic(::Type{T}, B::Ulam, l::Int; summation::Symbol = :sliding) where {T<:Real} =
+UniformKernelUlamPeriodic(::Type{T}, B::Ulam, l::Int; summation::Symbol = :block) where {T<:Real} =
     UniformKernelUlam(Val(:periodic), T, B, l; summation)
 
 """
@@ -140,9 +137,9 @@ This operator acts as a stochastic convolution with uniform noise, where
 indices outside `[1,k]` are mapped back into `[1,k]` by the reflecting
 projection π (period-2 mirror).
 """
-UniformKernelUlamReflecting(B::Ulam, l::Int; summation::Symbol = :sliding) =
+UniformKernelUlamReflecting(B::Ulam, l::Int; summation::Symbol = :block) =
     UniformKernelUlam(Val(:reflecting), B, l; summation)
-UniformKernelUlamReflecting(::Type{T}, B::Ulam, l::Int; summation::Symbol = :sliding) where {T<:Real} =
+UniformKernelUlamReflecting(::Type{T}, B::Ulam, l::Int; summation::Symbol = :block) where {T<:Real} =
     UniformKernelUlam(Val(:reflecting), T, B, l; summation)
 
 """
@@ -193,115 +190,18 @@ according to the projection π.
 end
 
 """
-    mul!(K::UniformKernelUlam{BC,T}, v::Vector{T})
+    _fill_extension!(ext, v, Val(BC), k, l)
 
-In-place application of the uniform kernel to a real vector `v`.  
-Uses a preallocated scratch extension vector and sliding-window sum
-with Kahan summation for numerical stability.
+Write into `ext[1:k+2l]` the vector `v` of length `k` extended by `l` entries on each side
+with the boundary condition `BC`: `ext[j] = v[get_idx(Val(BC), j - l, k)]`. The one
+extension used by every kernel in this file.
 """
-function mul!(K::UniformKernelUlam{BC,T,:sliding}, v::Vector{T}) where {BC,T}
-    k = length(v)
-    l = K.l
-    n = 2l + 1
-    sums = K.scratch_sum
-    v_ext = K.scratch_ext
-
-    # build extension with chosen boundary condition
+function _fill_extension!(ext::AbstractVector{T}, v::AbstractVector, ::Val{BC},
+                          k::Int, l::Int) where {T,BC}
     @inbounds for j = 1:(k+2l)
-        idx = get_idx(Val(BC), j - l, k)
-        v_ext[j] = v[idx]
+        ext[j] = v[get_idx(Val(BC), j - l, k)]
     end
-
-    # initial sum
-    s = sum(@view v_ext[1:n])
-    c = zero(T)
-    sums[1] = s
-
-    # sliding window with Kahan
-    @inbounds for i = 2:k
-        δ = v_ext[i+n-1] - v_ext[i-1]
-        y = δ - c
-        t = s + y
-        c = (t - s) - y
-        s = t
-        sums[i] = s
-    end
-
-    # normalize into v
-    @inbounds for i = 1:k
-        v[i] = sums[i] / n
-    end
-
-    return v
-end
-
-"""
-    mul!(K::UniformKernelUlam, v::Vector{Interval})
-
-In-place application of the uniform kernel to a vector of intervals.  
-The operation is performed on midpoints with sliding window sums,
-and then a uniform interval error bound is added to account for radii.
-"""
-function mul!(K::UniformKernelUlam{BC,T,:sliding}, v::Vector{Interval{T}}) where {BC,T}
-    k = length(v)
-    l = K.l
-    n = 2l + 1
-    sums = K.scratch_sum
-    v_ext = K.scratch_ext
-
-    midv = mid.(v)
-    radv = radius.(v)
-
-    # norms
-    nrmv = sum(abs, midv)
-    nrmrad = sum(abs, radv)
-
-    # build extended midpoints
-    @inbounds for j = 1:(k+2l)
-        idx = get_idx(Val(BC), j - l, k)
-        v_ext[j] = midv[idx]
-    end
-
-    # initial sum
-    s = sum(@view v_ext[1:n])
-    c = zero(T)
-    sums[1] = s
-
-    # sliding window with Kahan
-    @inbounds for i = 2:k
-        δ = v_ext[i+n-1] - v_ext[i-1]
-        y = δ - c
-        t = s + y
-        c = (t - s) - y
-        s = t
-        sums[i] = s
-    end
-
-    # Error bound. The window sum is accumulated in floating point and then
-    # divided by n, so the error on one entry is bounded by
-    #
-    #     γ_{n+1} · Σ_j |mid(v_j)| / n  +  Σ_j radius(v_j) / n ,
-    #
-    # the n additions of the sum together with the final division on the left,
-    # the propagated input radii on the right. Kahan summation makes the true
-    # error much smaller than γ_{n+1} allows, so this is an over-estimate.
-    #
-    # γₖ was hard-coded to 1.0 here, which made ϵ equal to ‖v‖₁/n and left the
-    # enclosure vacuous; at k = 1024, ξ = 0.05 that gave a radius of 9.75 on
-    # entries of order one, against 2.4e-11 for the kernel in NoiseKernel.jl.
-    # One unit beyond the n additions covers the final division by n.
-    δₖ = zero(T)  # the weights are the exact rationals 1/n; no matrix radius
-    γₖ = gamma(T, n + 1)
-    normMK = one(T)  # ‖N‖_{L¹→L¹} = 1 exactly, the kernel being Markov
-    nT = T(n, RoundDown)
-    ϵ = ((γₖ ⊗₊ normMK) ⊗₊ nrmv) ⊘₊ nT ⊕₊ ((normMK ⊗₊ nrmrad) ⊘₊ nT)
-
-    # normalize into intervals
-    @inbounds for i = 1:k
-        v[i] = interval(T, sums[i] / n) + interval(T, -ϵ, ϵ)
-    end
-
-    return v
+    return ext
 end
 
 # ---------------------------------------------------------------------------
@@ -345,16 +245,8 @@ function _block_window_sums!(sums::AbstractVector{T}, ext::AbstractVector{T},
     return sums
 end
 
-function _fill_extension!(ext::AbstractVector{T}, v::AbstractVector, ::Val{BC},
-                          k::Int, l::Int) where {T,BC}
-    @inbounds for j = 1:(k+2l)
-        ext[j] = v[get_idx(Val(BC), j - l, k)]
-    end
-    return ext
-end
-
 """
-    mul!(K::UniformKernelUlam{BC,T,:block}, v::Vector{T})
+    mul!(K::UniformKernelUlam{BC,T}, v::Vector{T})
 
 In-place application of the kernel with the block scheme. Every entry of the
 result is a window sum of `n = 2l+1` terms, formed with `n-1` additions and no
@@ -366,7 +258,7 @@ together with the final division,
 
 so that the error is local and, in any monotone norm, at most `γₙ ‖K‖ ‖v‖`.
 """
-function mul!(K::UniformKernelUlam{BC,T,:block}, v::Vector{T}) where {BC,T}
+function mul!(K::UniformKernelUlam{BC,T}, v::Vector{T}) where {BC,T}
     k = length(v)
     l = K.l
     n = 2l + 1
@@ -379,7 +271,7 @@ function mul!(K::UniformKernelUlam{BC,T,:block}, v::Vector{T}) where {BC,T}
 end
 
 """
-    mul!(K::UniformKernelUlam{BC,T,:block}, v::Vector{Interval{T}})
+    mul!(K::UniformKernelUlam{BC,T}, v::Vector{Interval{T}})
 
 In-place application of the kernel to a vector of intervals with the block
 scheme. With `m` and `r` the midpoints and radii of `v`, the result at entry `i`
@@ -392,9 +284,9 @@ the first term the rounding of the centre, the second the propagated radii
 nonnegative terms, which the block scheme computes with relative error at most
 `γₙ`, so each is bounded above by its computed value divided by `1 - γₙ`; the
 radius is formed with upward rounding from these. The radius is local to the
-window, unlike the uniform one of the `:sliding` scheme.
+window.
 """
-function mul!(K::UniformKernelUlam{BC,T,:block}, v::Vector{Interval{T}}) where {BC,T}
+function mul!(K::UniformKernelUlam{BC,T}, v::Vector{Interval{T}}) where {BC,T}
     k = length(v)
     l = K.l
     n = 2l + 1
@@ -528,7 +420,7 @@ increasing the variation and `Var(ρ) = 2` for the uniform mother kernel on `[-1
 (Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237, Lemma 47); `2/ξ = 2k/s`.
 """
 dfly(::Type{TotalVariation}, ::Type{L1}, N::UlamProjectedUniformKernel) =
-    (0.0, 2 * length(N.B) / N.s)
+    (0.0, Float64(2 * length(N.B)) ⊘₊ Float64(N.s))  # N.s is exact (checked in the constructor)
 
 _rounding_depth(K::UlamProjectedUniformKernel) = max(2K.m + 3, 5)
 
@@ -557,7 +449,7 @@ mul!(K::UlamProjectedUniformKernel{BC,T}, v::Vector{T}) where {BC,T} = _projecte
 With `m` and `r` the midpoints and radii of `v`, the result at entry `i` is centred at the
 computed `(Km)_i` with radius `γ_P (K|m|)_i + (Kr)_i`; the two sums are of nonnegative
 terms, computed with relative error at most `γ_P`, and are divided by `1 - γ_P` and
-combined with upward rounding, as for the `:block` flat window.
+combined with upward rounding, as for the flat window [`UniformKernelUlam`](@ref).
 """
 function mul!(K::UlamProjectedUniformKernel{BC,T}, v::Vector{Interval{T}}) where {BC,T}
     midv = mid.(v)

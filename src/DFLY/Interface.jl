@@ -9,7 +9,7 @@
 # ext/SymbolicsExt       the coefficient matrix of (L_s f)^(j) and dfly(W{k,1}, L1, D), k >= 2
 #
 # The pairs for noise kernels and for specific dynamics stay beside them
-# (NoiseKernel.jl, UniformNoiseUlam.jl, Preimages.jl, InducedLSV.jl, CUDAExt).
+# (UniformNoiseUlam.jl, Preimages.jl, InducedLSV.jl).
 ###############################################################################
 
 

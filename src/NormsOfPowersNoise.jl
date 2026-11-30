@@ -9,6 +9,21 @@ export norms_of_powers_noise, correlation_sequence_noise, noise_step, NoiseStepB
     norms_of_powers_recursive_noise
 
 """
+    NoisyOperator(Q::DiscretizedOperator, K::NoiseKernel)
+
+The discretized annealed operator `K ∘ Q`: the transfer operator `Q` followed by the noise
+kernel `K`, on the basis of both. [`powernormbounds`](@ref), [`finepowernormbounds`](@ref),
+[`invariant_vector`](@ref), [`residualbound`](@ref) and [`distance_from_invariant`](@ref)
+dispatch on it; `QK * v` is `K * (Q * v)`.
+"""
+struct NoisyOperator{TQ<:DiscretizedOperator,TK<:NoiseKernel}
+    Q::TQ
+    K::TK
+end
+
+Base.:*(QK::NoisyOperator, v::AbstractVector) = QK.K * (QK.Q * v)
+
+"""
     NoiseStepBound(map_rounding, map_norm, noise_rounding, noise_norm)
 
 The four constants of the a priori rounding bound of one step `v ← MK(Mv)`, with `M` the
@@ -141,152 +156,10 @@ function norms_of_powers_noise(
 end
 
 """
-    norms_of_powers_sequence_noise(B, N, Q, MK, f, shifts)
+    norms_of_powers_trivial_noise(B, N, Q, MK, m)
 
-Like [`norms_of_powers_noise`](@ref), but for a *nonautonomous* (sequential)
-cocycle in which a different forcing acts at each step.  The k-th step is
-
-    v  ←  Shift(shifts[k]) ∘ MK ∘ Q  v ,
-
-where `Shift(s)` is the (fractional) circular shift by `s` Ulam bins on the torus.
-A fractional shift `Shift(s) = (1−f)·circshift(·,n₀) + f·circshift(·,n₀+1)`
-(`n₀ = ⌊s⌋`, `f = s − n₀`) is a convex combination of two basis permutations:
-mass-preserving, with L¹ operator norm 1.  An **integer** shift (`f = 0`) is an
-exact permutation and introduces **no** floating-point error; a fractional shift
-costs one extra rounded mul-add per entry, tracked in the accumulated radius `ϵ`
-exactly like the noise step (operator norm 1).  Either way the rigorous error
-propagation of `norms_of_powers_noise` carries over.
-
-Using *fractional* shifts lets the forcing track the real kick
-`s_n = A·k·sin(2π θ_n)` smoothly in the driving phase `θ_n = θ₀ + nω` (the
-irrational rotation), with no rounding of the kick.
-
-`shifts` has length `m` (one shift per step); the returned vector `norms[k]`
-bounds `‖ L_{shifts[k]} ⋯ L_{shifts[1]} |_{U⁰} ‖`, the norm of the length-`k`
-forced cocycle on the zero-average subspace.  With `shifts .= 0` it reproduces
-`norms_of_powers_noise` exactly.
-"""
-function norms_of_powers_sequence_noise(
-    B::Ulam,
-    N::Type{L1},
-    Q::DiscretizedOperator,
-    MK::NoiseKernel,
-    f::AbstractArray,
-    shifts::AbstractVector{<:Real};
-    normv0::Real = -1.0,
-    normQ::Real = -1.0,
-    normE::Real = -1.0,
-    normEF::Real = -1.0,
-    normIEF::Real = -1.0,
-    normN::Real = -1.0,
-    normρ::Real = -1.0,
-)
-    @assert eltype(f) <: Interval
-    m = length(shifts)
-    T = typeof(sup(zero(eltype(Q.L))))
-    n = size(Q.L, 1)
-    M = mid.(Q.L)
-
-    R = radius.(Q.L)
-    δ = opnormbound(B, N, R)
-
-    γz = gamma(T, max_nonzeros_per_row(Q.L))
-    γn = gamma(T, n + 3)
-
-    ϵ = zero(T)
-    nrmM = opnormbound(B, N, M)
-    δₖ = opradius(N, MK)
-    γₖ = gamma(T, nonzero_per_row(MK))
-    nrm_MK = opnormbound(B, N, MK)
-    normMK = nrm_MK ⊕₊ δₖ
-
-    # a fractional shift touches 2 entries per output row (one rounded mul-add)
-    γₛ = gamma(T, 2)
-
-    if !is_integral_preserving(Q)
-        if normE == -1.0
-            normE = opnormbound(B, N, Q.e)
-        end
-        if normEF == -1.0
-            normEF = opnormbound(B, N, Q.e * f)
-        end
-        if normIEF == -1.0
-            normIEF = opnormbound(B, N, [Matrix(UniformScaling{Float64}(1), n, n) Q.e * f])
-        end
-        if normN == -1.0
-            normN = opnormbound(B, N, Matrix(UniformScaling{Float64}(1), n, n) - Q.e * f)
-        end
-    end
-
-    if normQ == -1.0
-        if is_integral_preserving(Q)
-            normQ = nrmM ⊕₊ δ
-        else
-            defect = opnormbound(B, N, Q.w)
-            normQ = nrmM ⊕₊ δ ⊕₊ normE ⊗₊ defect
-        end
-    end
-
-    normcachers = [NormCacher{N}(B, n) for j = 1:m]
-    midf = map(mid, f)
-
-    v = zeros(T, n)
-
-    for j = 1:n-1
-        v .= zero(T)
-        v[1] = one(T)
-        v[j+1] = -one(T)
-        if normv0 == -1.0
-            nrmv = opnormbound(B, N, v)
-        else
-            nrmv = normv0
-        end
-        ϵ = 0.0
-        nrmw = nrmv
-        for k = 1:m
-            w = M * v
-            if is_integral_preserving(Q)
-                v = w
-                ϵ = (γz ⊗₊ nrmM ⊕₊ δ) ⊗₊ nrmv ⊕₊ normQ ⊗₊ ϵ
-            else
-                v = w - Q.e * (midf * w)
-                new_nrmw = opnormbound(B, N, w)
-                ϵ =
-                    γn ⊗₊ normIEF ⊗₊ (new_nrmw ⊕₊ normEF ⊗₊ nrmw) ⊕₊
-                    normN ⊗₊ (γz ⊗₊ nrmM ⊕₊ δ) ⊗₊ nrmv ⊕₊ normQ ⊗₊ ϵ
-                nrmw = new_nrmw
-            end
-
-            # the noise step
-            nrmv = opnormbound(B, N, v)
-            v = w
-            w = MK * v
-            v = w
-            ϵ = (γₖ ⊗₊ nrm_MK ⊕₊ δₖ) ⊗₊ nrmv ⊕₊ normMK ⊗₊ ϵ
-            nrmv = opnormbound(B, N, v)   # post-noise norm: input to the shift
-
-            # the forcing step: (fractional) circular shift Shift(shifts[k]).
-            # Convex combination of two permutations ⇒ mass-preserving, opnorm 1.
-            s = float(shifts[k])
-            n0 = floor(Int, s)
-            fr = s - n0
-            if fr == 0
-                v = circshift(v, n0)                                   # exact permutation
-            else
-                v = (1 - fr) .* circshift(v, n0) .+ fr .* circshift(v, n0 + 1)
-                ϵ = γₛ ⊗₊ nrmv ⊕₊ ϵ        # opnorm(shift)=1, radius 0; one extra mul-add/row
-            end
-
-            nrmv = opnormbound(B, N, v)
-            add_column!(normcachers[k], v, ϵ)
-        end
-    end
-    return map(get_norm, normcachers)
-end
-
-"""
-Array of "trivial" bounds for the powers of a DiscretizedOperator (on the whole space)
-coming from from ||Q^k|| ≤ ||Q||^k
+The bounds `‖(MK Q)^k‖ ≤ (‖Q‖‖MK‖ + δ)^k`, `k = 1, …, m`, on the whole space, with `δ` the
+radius of `MK` ([`norms_of_powers_trivial`](@ref), rounded upward).
 """
 function norms_of_powers_trivial_noise(
     B::Basis,
@@ -295,50 +168,45 @@ function norms_of_powers_trivial_noise(
     MK::NoiseKernel,
     m::Integer,
 )
-    norms = fill(NaN, m)
     δₖ = opradius(N, MK)
     nrm_MK = opnormbound(B, N, MK)
-    norms[1] = opnormbound(B, N, Q) ⊗₊ nrm_MK ⊕₊ δₖ
-    for i = 2:m
-        norms[i] = norms[i-1] ⊗₀ norms[1]
-    end
-    return norms
+    # ‖(K Q)^k‖ ≤ (‖Q‖‖K‖ + δ)^k, the powers rounded upward
+    return norms_of_powers_trivial(opnormbound(B, N, Q) ⊗₊ nrm_MK ⊕₊ δₖ, m)
 end
 
 """
-Arrays of bounds to ||Q^k||_{w → s} = sup_{||f||_w=1} ||Q^k f||_s
-and to ||Q^k||_{w}
-coming theoretically from iterated DFLY inequalities (the "small matrix method").
+    _twogrid_norms(BKh, coarse_norms, trivial_norms)
 
-Returns two arrays (strongs, norms) of length m:
-strongs[k] bounds ||Q^k f||_s, norms[k] bounds ||Q^k f||)
+The two-grid recursion of [`norms_of_powers_from_coarser_grid_noise`](@ref):
+`fine[1] = trivial[1]` and
+`fine[k+1] = C_k + BKh (1 + Σ_{i<k} C_i (T_{k-i} + T_{k-i-1}))`, `C_0 = T_0 = 1`,
+with upward rounding, `C` the coarse norms and `T` the trivial bounds on the fine operator.
 """
-function norms_of_powers_abstract_noise(Bas::Basis, N::NoiseKernel, m)
-    A, B = basis_dfly(Bas, N)
-    Eh = aux_normalized_projection_error(Bas)
-    M₁n = strong_weak_bound(Bas)
-    M₂ = aux_weak_bound(Bas)
-    S₁, S₂ = weak_by_strong_and_aux_bound(Bas)
-
-    norms = fill(NaN, m)
-    strongs = fill(NaN, m)
-
-    v = Array{Float64}([M₁n; M₂])
-    # We evaluate [S₁ S₂] * ([1 0; Eh 1]*[A B; 0 1])^k * [M₁n; M₂] (with correct rounding)
+function _twogrid_norms(BKh, coarse_norms::Vector, trivial_norms::Vector)
+    m = length(coarse_norms)
+    trivial_norms0(k::Integer) = k == 0 ? 1.0 : trivial_norms[k]
+    coarse_norms0(k::Integer) = k == 0 ? 1.0 : coarse_norms[k]
+    fine_norms = fill(NaN, m + 1)
+    fine_norms[1] = trivial_norms0(1)
     for k = 1:m
-        # invariant: v[1] bounds ||Q^kf||_s for ||f||_w=1
-        # v[2] bounds |||Q^kf||| for ||f||_w=1
-        v[1] = A ⊗₊ v[1] ⊕₊ B ⊗₊ v[2]
-        v[2] = Eh ⊗₊ v[1] ⊕₊ v[2]
-        strongs[k] = v[1]
-        norms[k] = S₁ ⊗₊ v[1] ⊕₊ S₂ ⊗₊ v[2]
+        temp = 0.0
+        for i = 0:k-1
+            temp =
+                temp ⊕₊
+                coarse_norms0(i) ⊗₊ (trivial_norms0(k - i) ⊕₊ trivial_norms0(k - i - 1))
+        end
+        fine_norms[k+1] = coarse_norms0(k) ⊕₊ BKh ⊗₊ (temp ⊕₊ 1.0)
     end
-    return strongs, norms
+    return fine_norms
 end
 
 """
-Estimate norms of powers from those on a coarser grid (see paper for details)
-TODO: Check if it works for other basis types
+    norms_of_powers_from_coarser_grid_noise(fine_basis, coarse_basis, Q, NK, coarse_norms)
+
+Bounds on the norms of the powers of the fine noisy operator on `U⁰` from `coarse_norms`
+(Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237, Lemma 29), by [`_twogrid_norms`](@ref)
+with `BKh` the product of the `dfly` constant of `NK` on the fine basis and
+`weak_projection_error(coarse_basis)`, and the trivial bounds of the fine operator.
 """
 function norms_of_powers_from_coarser_grid_noise(
     fine_basis::Ulam,
@@ -347,84 +215,29 @@ function norms_of_powers_from_coarser_grid_noise(
     NK::NoiseKernel,
     coarse_norms::Vector,
 )
-    if !is_refinement(fine_basis, coarse_basis)
-        @error "The fine basis is not a refinement of the coarse basis"
-    end
+    is_refinement(fine_basis, coarse_basis) ||
+        throw(ArgumentError("the fine basis is not a refinement of the coarse basis"))
     m = length(coarse_norms)
-    fine_norms = fill(NaN, m + 1)
     trivial_norms =
         norms_of_powers_trivial_noise(fine_basis, weak_norm(fine_basis), Q, NK, m + 1)
-
-    A, B = basis_dfly(fine_basis, NK)
-
-    # adds a 0th element to strongs
-    trivial_norms0(k::Integer) = k == 0 ? 1.0 : trivial_norms[k]
-    coarse_norms0(k::Integer) = k == 0 ? 1.0 : coarse_norms[k]
-
-    Kh = weak_projection_error(coarse_basis)
-
-    fine_norms[1] = trivial_norms0(1)
-
-    for k = 1:m
-        temp = 0.0
-        for i = 0:k-1
-            temp =
-                temp ⊕₊
-                coarse_norms0(i) ⊗₊ (trivial_norms0(k - i) ⊕₊ trivial_norms0(k - i - 1))
-        end
-        fine_norms[k+1] = coarse_norms0(k) ⊕₊ B ⊗₊ Kh ⊗₊ (temp ⊕₊ 1.0)
-    end
-    return fine_norms
+    _, B = basis_dfly(fine_basis, NK)
+    return _twogrid_norms(B ⊗₊ weak_projection_error(coarse_basis), coarse_norms, trivial_norms)
 end
 
-function norms_of_powers_from_coarser_grid_noise_abstract(
-    coarse_basis::Ulam,
-    NK::NoiseKernel,
-    coarse_norms::Vector,
-)
-
-    m = length(coarse_norms)
-    abstract_norms = fill(NaN, m + 1)
-    trivial_norms = ones(m + 1)
-
-    A, B = basis_dfly(coarse_basis, NK)
-
-    # adds a 0th element to strongs
-    trivial_norms0(k::Integer) = k == 0 ? 1.0 : trivial_norms[k]
-    coarse_norms0(k::Integer) = k == 0 ? 1.0 : coarse_norms[k]
-
-    Kh = weak_projection_error(coarse_basis)
-
-    fine_norms = fill(NaN, m + 1)
-    fine_norms[1] = trivial_norms0(1)
-
-    for k = 1:m
-        temp = 0.0
-        for i = 0:k-1
-            temp =
-                temp ⊕₊
-                coarse_norms0(i) ⊗₊ (trivial_norms0(k - i) ⊕₊ trivial_norms0(k - i - 1))
-        end
-        fine_norms[k+1] = coarse_norms0(k) ⊕₊ B ⊗₊ Kh ⊗₊ (temp ⊕₊ 1.0)
-    end
-    return fine_norms
-end
-
-
 """
-    powernormboundsnoise(B; Q, NK, threshold = 0.1)
+    powernormbounds(B, QK::NoisyOperator; threshold = 0.1, max_powers = 4096,
+                    target = 1e-8, max_extend = 2^20)
 
-Bounds on `‖(NK Q)^k|_{U⁰}‖` for `k = 1, 2, …`: [`norms_of_powers_noise`](@ref) with `m`
-doubled from 8 until one bound is below `threshold`, the minimum with the trivial bounds
-`(‖Q‖‖NK‖ + δ)^k`, and the extension by `C_{i+j} ≤ C_i C_j`
-([`refine_norms_of_powers`](@ref)) until the last bound is below `1e-8`.
+Bounds on `‖(K Q)^k|_{U⁰}‖` for `k = 1, 2, …`, `QK = NoisyOperator(Q, K)`:
+[`norms_of_powers_noise`](@ref) with `m` doubled from 8 until one bound is below
+`threshold`, the minimum with the trivial bounds `(‖Q‖‖K‖ + δ)^k`, and the extension by
+`C_{i+j} ≤ C_i C_j` ([`refine_norms_of_powers`](@ref)) until the last bound is below
+`target`. Throws an `ArgumentError` if no bound is below `threshold` with `m ≤ max_powers`
+computed powers, or the extension does not reach `target` within `max_extend` powers.
 """
-function powernormboundsnoise(
-    B;
-    Q::DiscretizedOperator,
-    NK::NoiseKernel,
-    threshold = 0.1,
-)
+function powernormbounds(B, QK::NoisyOperator; threshold = 0.1, max_powers::Integer = 4096,
+                         target = 1e-8, max_extend::Integer = 2^20)
+    Q, NK = QK.Q, QK.K
     m = 8
     computed_norms = []
     while true
@@ -433,6 +246,9 @@ function powernormboundsnoise(
         if any(computed_norms .< threshold)
             break
         end
+        2m <= max_powers || throw(ArgumentError(
+            "no bound on the norm of a power of the noisy operator is below threshold = " *
+            "$threshold over $m powers (smallest $(minimum(computed_norms))); raise max_powers"))
         m = 2 * m
     end
     trivial_norms = norms_of_powers_trivial_noise(B, weak_norm(B), Q, NK, m)
@@ -442,9 +258,12 @@ function powernormboundsnoise(
     better_norms = []
     while true
         better_norms = refine_norms_of_powers(norms, m_extend)
-        if better_norms[end] < 1e-8
+        if better_norms[end] < target
             break
         end
+        2m_extend <= max_extend || throw(ArgumentError(
+            "the bounds extended to $m_extend powers end at $(better_norms[end]), not below " *
+            "target = $target; raise max_extend"))
         m_extend = 2 * m_extend
     end
 
@@ -453,16 +272,15 @@ function powernormboundsnoise(
 end
 
 """
-Uses power norm bounds already computed for a coarse operator to estimate
-the same norms for a finer operator
+    finepowernormbounds(B, Bfine, QKfine::NoisyOperator, coarse_norms)
+
+Bounds on the norms of the powers of the finer noisy operator `QKfine` on `U⁰`, from
+`coarse_norms` computed for the coarser one on `B`: the minimum of the trivial bounds and
+those of [`norms_of_powers_from_coarser_grid_noise`](@ref), extended by
+`C_{i+j} ≤ C_i C_j` ([`refine_norms_of_powers`](@ref)).
 """
-function finepowernormboundsnoise(
-    B,
-    Bfine,
-    coarse_norms;
-    Qfine::DiscretizedOperator,
-    NKfine::NoiseKernel,
-)
+function finepowernormbounds(B, Bfine, QKfine::NoisyOperator, coarse_norms)
+    Qfine, NKfine = QKfine.Q, QKfine.K
     m = length(coarse_norms)
 
     trivial_norms_fine =
@@ -550,71 +368,71 @@ function norms_of_powers_recursive_noise(a::Real, b::Real, coarse_norms::Vector;
     return refine_norms_of_powers(F, m + 1)
 end
 
-function abstractpowernormboundsnoise(B, NK, coarse_norms; m = length(coarse_norms))
-    trivial_norms_fine = ones(m + 1)
-    abstract_norms_from_coarse =
-        norms_of_powers_from_coarser_grid_noise_abstract(B, NK, coarse_norms)
+"""
+    abstractpowernormboundsnoise(B, NK, coarse_norms; m = length(coarse_norms))
 
-    norms_fine = min.(trivial_norms_fine, abstract_norms_from_coarse)
-    better_norms_abstract = refine_norms_of_powers(norms_fine, m + 1)
-    return better_norms_abstract
+The two-grid bounds of [`norms_of_powers_from_coarser_grid_noise`](@ref) with every power of
+the fine operator bounded by `1` (an `L¹` contraction) in place of its trivial bounds, and
+the `dfly` constant of `NK` on `B`; capped by `1` and extended by `C_{i+j} ≤ C_i C_j`.
+[`norms_of_powers_recursive_noise`](@ref) keeps those norms instead, and is at least as tight.
+"""
+function abstractpowernormboundsnoise(B, NK, coarse_norms; m = length(coarse_norms))
+    _, Bv = basis_dfly(B, NK)
+    abstract_norms = _twogrid_norms(Bv ⊗₊ weak_projection_error(B), coarse_norms,
+                                    ones(length(coarse_norms) + 1))
+    return refine_norms_of_powers(min.(ones(m + 1), abstract_norms), m + 1)
 end
 
 """
-Return a numerical approximation to the (hopefully unique) invariant vector
-of the dynamic with discretized operator Q.
+    invariant_vector(B, QK::NoisyOperator; iter = 10)
 
-The vector is normalized so that integral_covector(B)*w ≈ 1
+A floating-point approximation of the fixed point of `QK`, by `iter` steps of the power
+iteration from `one_vector(B)` on the midpoint of `QK.Q`, normalized so that
+`integral_covector(B) * w ≈ 1`. Not certified: the certified distance from the fixed point
+is [`distance_from_invariant`](@ref).
 """
-function invariant_vector_noise(
-    B::Basis,
-    Q::DiscretizedOperator,
-    NK::NoiseKernel;
-    tol = 0.0,
-    iter = 10,
-)
-    mQ = mid(Q)
+function invariant_vector(B::Basis, QK::NoisyOperator; iter = 10)
+    mQ = mid(QK.Q)
     v = one_vector(B)
     for _ = 1:iter
         v = mQ * v
-        v = NK * v
+        v = QK.K * v
     end
     v = v ./ (mid.(integral_covector(B)) * v)
     return v
 end
 
 """
-Return an upper bound to Q_h*w - w in the given norm
+    residualbound(B, N, QK::NoisyOperator, w)
+
+An upper bound on `‖K Q w - w‖` in the norm `N`, `QK = NoisyOperator(Q, K)`: `Q w` is
+formed in interval arithmetic, and `K` applied to the interval vector encloses the exact
+product (the `mul!` methods of the kernels).
 """
-function residualboundnoise(
-    B::Basis,
-    N::Type{<:NormKind},
-    Q::DiscretizedOperator,
-    NK::NoiseKernel,
-    w::AbstractVector,
-)
-    v = Q * w
-    v = NK * v # actually, a priori estimate... TODO modify mult NK*v
+function residualbound(B::Basis, N::Type{<:NormKind}, QK::NoisyOperator, w::AbstractVector)
+    v = QK.K * (QK.Q * w)
     return normbound(B, N, v - w)
 end
 
 """
-Bounds rigorously the distance of w from the fixed point of Q (normalized with integral = 1),
-using a vector of bounds norms[k] ≥ ||Q_h^k|_{U_h^0}||.
+    distance_from_invariant(B, QK::NoisyOperator, w, norms; ε₁, ε₂, normQ)
+
+A certified bound on the distance in the weak norm of `B` between `w` and the fixed point of
+`QK` normalized to integral 1, from `norms[k] ≥ ‖QK^k|_{U⁰}‖`; `ε₁` bounds the residual
+([`residualbound`](@ref)), `ε₂` the normalization defect of `w`.
 """
-function distance_from_invariant_noise(
+function distance_from_invariant(
     B::Basis,
-    Q::DiscretizedOperator,
-    NK::NoiseKernel,
+    QK::NoisyOperator,
     w::AbstractVector,
     norms::Vector;
-    ε₁::Float64 = residualboundnoise(B, weak_norm(B), Q, NK, w),
+    ε₁::Float64 = residualbound(B, weak_norm(B), QK, w),
     ε₂::Float64 = mag(integral_covector(B) * w - 1),
-    normQ::Float64 = opnormbound(B, weak_norm(B), Q),
+    normQ::Float64 = opnormbound(B, weak_norm(B), QK.Q),
 )
-    if ε₂ > 1e-8
-        @error "w does not seem normalized correctly"
-    end
+    NK = QK.K
+    ε₂ <= 1e-8 || throw(ArgumentError(
+        "w is not normalized: |∫w - 1| ≤ ε₂ = $ε₂ > 1e-8; normalize it so that integral_covector(B) * w ≈ 1"))
     _, us = basis_dfly(B, NK)
     Cs = infinite_sum_norms(norms)
     Kh = weak_projection_error(B)
@@ -622,4 +440,37 @@ function distance_from_invariant_noise(
 
     return Cs ⊗₊ (2.0 ⊗₊ Kh ⊗₊ (1.0 ⊕₊ normQ) ⊗₊ us ⊕₊ ε₁ ⊘₊ (1.0 ⊖₋ ε₂)) ⊕₊
            ε₂ ⊘₊ (1.0 ⊖₋ ε₂) ⊗₊ normw
+end
+
+# The names of the noise pipeline before `NoisyOperator`; kept for one release.
+function powernormboundsnoise(B; Q::DiscretizedOperator, NK::NoiseKernel, threshold = 0.1)
+    Base.depwarn("powernormboundsnoise(B; Q, NK) is deprecated, use " *
+                 "powernormbounds(B, NoisyOperator(Q, NK))", :powernormboundsnoise)
+    return powernormbounds(B, NoisyOperator(Q, NK); threshold)
+end
+function finepowernormboundsnoise(B, Bfine, coarse_norms; Qfine::DiscretizedOperator,
+                                  NKfine::NoiseKernel)
+    Base.depwarn("finepowernormboundsnoise(B, Bfine, norms; Qfine, NKfine) is deprecated, use " *
+                 "finepowernormbounds(B, Bfine, NoisyOperator(Qfine, NKfine), norms)",
+                 :finepowernormboundsnoise)
+    return finepowernormbounds(B, Bfine, NoisyOperator(Qfine, NKfine), coarse_norms)
+end
+function invariant_vector_noise(B::Basis, Q::DiscretizedOperator, NK::NoiseKernel;
+                                tol = 0.0, iter = 10)
+    Base.depwarn("invariant_vector_noise(B, Q, NK) is deprecated, use " *
+                 "invariant_vector(B, NoisyOperator(Q, NK))", :invariant_vector_noise)
+    return invariant_vector(B, NoisyOperator(Q, NK); iter)
+end
+function residualboundnoise(B::Basis, N::Type{<:NormKind}, Q::DiscretizedOperator,
+                            NK::NoiseKernel, w::AbstractVector)
+    Base.depwarn("residualboundnoise(B, N, Q, NK, w) is deprecated, use " *
+                 "residualbound(B, N, NoisyOperator(Q, NK), w)", :residualboundnoise)
+    return residualbound(B, N, NoisyOperator(Q, NK), w)
+end
+function distance_from_invariant_noise(B::Basis, Q::DiscretizedOperator, NK::NoiseKernel,
+                                       w::AbstractVector, norms::Vector; kwargs...)
+    Base.depwarn("distance_from_invariant_noise(B, Q, NK, w, norms) is deprecated, use " *
+                 "distance_from_invariant(B, NoisyOperator(Q, NK), w, norms)",
+                 :distance_from_invariant_noise)
+    return distance_from_invariant(B, NoisyOperator(Q, NK), w, norms; kwargs...)
 end
