@@ -86,3 +86,24 @@
 
     @test RigorousInvariantMeasures.invariant_measure_strong_norm_bound(B, D) == 0.0
 end
+
+@testset "HatNP on the tent map (decreasing branch)" begin
+    # Tent map T(x) = 2x on [0, 1/2], 2 - 2x on [1/2, 1]: (Lf)(y) = (f(y/2) + f(1 - y/2))/2.
+    # On the dyadic grid p_k = k/4, L maps each hat φ_j to a function that is piecewise linear
+    # on the same grid, so Q[i, j] = (Lφ_j)(p_i) exactly; Lebesgue measure is invariant (L1 = 1).
+    D = PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1])
+    B = HatNP(4)
+    n = length(B)
+
+    # Every node has one preimage on each branch, where |T'| = 2.
+    dual = collect(RigorousInvariantMeasures.Dual(B, D))
+    @test sort([lab for (lab, _) in dual]) == sort([1:n; 1:n])
+    @test all(isequal_interval(interval(2), d) for (_, (_, d)) in dual)
+
+    Q = DiscretizedOperator(B, D)
+    p = [(k - 1) / (n - 1) for k = 1:n]
+    hat(j, x) = max(0.0, 1 - abs(x - p[j]) * (n - 1))
+    expected = [(hat(j, p[i] / 2) + hat(j, 1 - p[i] / 2)) / 2 for i = 1:n, j = 1:n]
+    @test all(in_interval(expected[i, j], interval(Q.L[i, j])) for i = 1:n, j = 1:n)
+    @test all(in_interval(1.0, x) for x in interval.(Q.L) * ones(n))
+end

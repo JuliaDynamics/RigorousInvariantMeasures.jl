@@ -515,12 +515,13 @@ function ChebDualBranch(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_it
         [preim_der[2]; length(preim_der[2]) + 1],
         [preim_der[3]; der]
     else
+        # Decreasing branch: `preimages` returns the left end x[k] of the preimage of
+        # the cell [y[l], y[l+1]], l = xlabel[k]; since the branch decreases, x[k] is
+        # the preimage of the node y[l+1]. The node y[1] has preimage br.X[2].
         endpoint_X = br.X[2]
         der = derivative(br.f)(endpoint_X)
-        preim_der = preimages_and_derivatives(B.p, D, 1:length(B.p)-1; ϵ, max_iter)
-        return [preim_der[1]; endpoint_X],
-        [preim_der[2]; length(preim_with_der[2]) + 1],
-        [preim_der[3]; der]
+        preim_der = preimages_and_derivatives(y, br, ylabel; ϵ, max_iter)
+        return [preim_der[1]; endpoint_X], [preim_der[2] .+ 1; 1], [preim_der[3]; der]
     end
 end
 
@@ -551,31 +552,14 @@ end
 
 using IntervalOptimisation
 
-function infnormoffunction(B::Chebyshev, v)
-    val = 0
-    try
-        val = maximize(x -> abs(evalChebyschevCentered(v, x)), interval(0, 1))[1]
-    catch
-        print("Refining grid")
-        f(x) = abs(evalChebyshevCentered(v, x))
-        ran = range_estimate(f, interval(0, 1), 5)
-        Bval = hull(val, ran)
-    end
-    return val
-end
+# An interval enclosing sup_{x∈[0,1]} |∑ v_k T_k(2x-1)| (branch and bound, IntervalOptimisation).
+# A failure of `maximize` propagates: there is no non-rigorous fallback.
+infnormoffunction(B::Chebyshev, v) =
+    maximize(x -> abs(evalChebyschevCentered(v, x)), interval(0, 1))[1]
 
-function infnormofderivative(B::Chebyshev, v)
-    val = interval(0)
-    try
-        val = maximize(x -> abs(evalChebyshevDerivative(v, x)), interval(0, 1))[1]
-    catch
-        print("Refining grid")
-        f(x) = abs(evalChebyshevDerivative(v, x))
-        ran = range_estimate(f, interval(0, 1), 5)
-        val = hull(val, ran)
-    end
-    return val
-end
+# Same, for the derivative of the expansion.
+infnormofderivative(B::Chebyshev, v) =
+    maximize(x -> abs(evalChebyshevDerivative(v, x)), interval(0, 1))[1]
 
 
 is_integral_preserving(B::Chebyshev) = false
@@ -620,24 +604,49 @@ end
 
 """
     certify_spectral_gap(B::Chebyshev, Q::DiscretizedOperator;
-                          samples=256, radius_factor=0.5)
+                          samples=256, radius=:geometric)
 
-Run the full spectral gap certification pipeline for a Chebyshev discretized operator.
+Certify that the spectrum of the matrix `Q.L`, other than the eigenvalue near 1, lies in the
+disc ``|z| ≤ ρ``, so that the spectral gap is at least ``1 - ρ``.
 
-Uses `CertifScripts` of CertifiedPseudospectra.jl to:
-1. Compute Schur decomposition with rigorous error bounds
-2. Find the spectral gap (distance from eigenvalue 1 to next largest eigenvalue)
-3. Certify the resolvent on a circle separating eigenvalue 1 from the rest
-4. Compute projector error bound δ_P for `restrict_to_average_zero`
+Uses `CertifScripts` of CertifiedPseudospectra.jl:
+1. `compute_schur_and_error`: an approximate Schur factorisation of `Q.L` with certified defects.
+2. The radius of the contour is placed between the second largest modulus ``λ̃₂`` on the Schur
+   diagonal and 1, as chosen by `radius`: `:geometric` (the default) gives ``\\sqrt{λ̃₂}``, the
+   geometric mean of ``λ̃₂`` and 1; `:arithmetic` gives ``(λ̃₂ + 1)/2``; a number in ``(λ̃₂, 1)``
+   is used as it is. An `ArgumentError` is thrown otherwise. These are Float64 estimates, a free
+   choice: nothing below relies on them.
+3. `run_certification` on `CertificationCircle(0, radius)`. The certified contour ``Γ`` is the
+   polygon through the samples of that circle (see the docstring of `bound_resolvent_schur`); its
+   adaptive refinement adds samples at the midpoints of the sides, so ``Γ`` is the polygon through
+   `points_on(circle)`. `M_inf` bounds ``\\|(zI - Q.L)^{-1}\\|_2`` on ``Γ``.
+4. ``ρ`` is an upper bound, with directed rounding, of ``\\max_{z ∈ Γ} |z|`` (attained at a vertex)
+   and of ``ℓ(Γ)/(2π)``, ``ℓ(Γ)`` the length of ``Γ``; it is checked that the second does not
+   exceed the first. With this ``ρ`` the contour integral over ``Γ`` is bounded by ``ρ`` times the
+   supremum of the integrand, which is what `norms_of_powers_resolvent` and the projector bound
+   below use.
+5. The projector error ``δ_P = ρ M_∞^2 ε_K / (1 - ε_K M_∞)``, with ``ε_K`` the Schur defect
+   `cert.errT`, is the bound ``ℓ(Γ)/(2π) · ε_K M^2/(1 - η)`` of Nisoli (2026),
+   arXiv:2602.19435, Lemma 2.9, with ``η = ε_K M_∞ < 1`` (an error is thrown otherwise).
+
+The count of eigenvalues inside and outside ``Γ`` is that of the spectral enclosure theorems:
+Nisoli (2026), *Certified spectral approximation of transfer operators and the Gauss map*,
+arXiv:2602.19435, Propositions 2.4 and 2.6; Blumenthal, Nisoli and Taylor-Crush, *A
+pseudospectral approach to rigorous numerical estimation of resonances of transfer operators*,
+arXiv:2507.09021, Theorem 2.8.
 
 Returns a named tuple with fields:
-- `spectral_gap`, `second_largest`, `ρ` (contour radius)
-- `M_inf` (certified resolvent bound on contour)
-- `projector_error` (δ_P for projector inflation)
+- `spectral_gap`: ``1 - ρ`` rounded down, the certified lower bound on the spectral gap
+- `ρ`: the bound of step 4
+- `M_inf`: the certified bound on the resolvent of `Q.L` on the polygon ``Γ``
+- `projector_error`: ``δ_P``, for `restrict_to_average_zero`
+- `α`: ``ε_K M_∞``
+- `second_largest_estimate`: the Float64 second largest modulus on the Schur diagonal, an
+  estimate used only to place the contour; **not** certified
 - `certification`, `schur_data`, `eigenvalue_index`
 """
 function certify_spectral_gap(B::Chebyshev, Q::DiscretizedOperator;
-                               samples = 256, radius_factor = 0.5)
+                               samples = 256, radius = :geometric)
     BM = BallMatrix(Q.L)
     n = size(BM, 1)
 
@@ -645,35 +654,60 @@ function certify_spectral_gap(B::Chebyshev, Q::DiscretizedOperator;
     schur_data = CertifScripts.compute_schur_and_error(BM)
     S, errF, errT, norm_Z, norm_Z_inv = schur_data
 
-    # Step 2: Find eigenvalue 1 and spectral gap
+    # Step 2: place the contour from the Float64 Schur diagonal (an estimate, a free choice)
     eigenvalues = diag(S.T)
     idx_1 = argmin(abs.(eigenvalues .- 1.0))
-    second_largest = maximum(abs(eigenvalues[i]) for i in 1:n if i != idx_1)
-    spectral_gap = 1.0 - second_largest
+    second_largest_estimate = maximum(abs(eigenvalues[i]) for i in 1:n if i != idx_1)
+    λ̃₂ = second_largest_estimate
+    r = if radius === :geometric
+        sqrt(λ̃₂)
+    elseif radius === :arithmetic
+        (λ̃₂ + 1.0) / 2
+    elseif radius isa Real
+        Float64(radius)
+    else
+        throw(ArgumentError("radius must be :geometric, :arithmetic or a number, got $radius"))
+    end
+    λ̃₂ < r < 1.0 || throw(ArgumentError("the radius $r of the contour is not in (λ̃₂, 1) = ($λ̃₂, 1)"))
+    circle = CertifScripts.CertificationCircle(0.0 + 0.0im, r; samples = samples)
 
-    # Step 3: Choose contour Γ separating eigenvalue 1
-    ρ = second_largest + radius_factor * spectral_gap
-    circle = CertifScripts.CertificationCircle(0.0 + 0.0im, ρ; samples = samples)
-
-    # Step 4: Certify resolvent on Γ (accounts for Schur→original error)
+    # Step 3: certify the resolvent on the polygon Γ through the samples
     cert = CertifScripts.run_certification(BM, circle; schur_data = schur_data)
     M_inf = cert.resolvent_original
+    isfinite(M_inf) || error("the resolvent bound on the contour is not finite: M_inf = $M_inf")
 
-    # Step 5: Projector error bound (Gauss.pdf Eq 16)
-    # δ_P = ρ · M²_∞ · ε_K / (1 - ε_K · M_∞)
-    ε_K = Float64(cert.errT)
-    α = ε_K * M_inf
-    if α >= 1.0
-        @error "Small-gain condition fails: α = ε_K · M_∞ = $α ≥ 1"
-    end
-    δ_P = ρ * M_inf^2 * ε_K / (1.0 - α)
+    # Step 4: ρ ≥ max_{z ∈ Γ} |z| and ρ ≥ ℓ(Γ)/(2π). The maximum of |z| on a side is attained
+    # at an end; every sample lies on Γ, so the maximum over the samples is the maximum over Γ.
+    vertices = CertifScripts.points_on(circle)
+    ρ = maximum(abs_or_mag(r.z) for r in cert.certification_log)
+    ρ = max(ρ, maximum(abs_or_mag, vertices))
+    N = length(vertices)
+    sides = [begin
+                 a, b = vertices[i], vertices[mod1(i + 1, N)]
+                 dx = interval(real(b)) - interval(real(a))
+                 dy = interval(imag(b)) - interval(imag(a))
+                 sqrt(dx^2 + dy^2)
+             end for i = 1:N]
+    half_length = sup(sum(sides) / (2 * interval(π)))
+    half_length <= ρ ||
+        error("ℓ(Γ)/(2π) = $half_length exceeds max |z| on Γ = $ρ")
+    ρ < 1.0 || error("the contour does not lie in the unit disc: max |z| on Γ = $ρ")
+    spectral_gap = 1.0 ⊖₋ ρ
+
+    # Step 5: projector error bound, Nisoli (2026), arXiv:2602.19435, Lemma 2.9:
+    # δ_P = ℓ(Γ)/(2π) · M²_∞ · ε_K / (1 - ε_K · M_∞), with ℓ(Γ)/(2π) ≤ ρ.
+    # Directed rounding throughout, so δ_P is an upper bound.
+    ε_K = Float64(cert.errT, RoundUp)
+    α = ε_K ⊗₊ M_inf
+    α < 1.0 || error("Small-gain condition fails: α = ε_K · M_∞ = $α ≥ 1; δ_P is not certified")
+    δ_P = ρ ⊗₊ (M_inf ⊗₊ M_inf) ⊗₊ ε_K ⊘₊ (1.0 ⊖₋ α)
 
     return (spectral_gap = spectral_gap,
-            second_largest = second_largest,
             ρ = ρ,
             M_inf = M_inf,
             projector_error = δ_P,
             α = α,
+            second_largest_estimate = second_largest_estimate,
             certification = cert,
             schur_data = schur_data,
             eigenvalue_index = idx_1)

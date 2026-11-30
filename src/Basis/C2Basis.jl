@@ -7,7 +7,7 @@ C2 basis on [0,1]
 using IntervalArithmetic
 import Base: iterate, length
 
-export C2Basis, dual_val, dual_der, C1, C2
+export C2Basis, dual_val, dual_der, C1
 
 #struct C1 <: NormKind end
 #struct C2 <: NormKind end

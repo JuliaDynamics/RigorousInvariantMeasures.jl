@@ -1,5 +1,6 @@
 using RigorousInvariantMeasures
 using IntervalArithmetic
+using LinearAlgebra: eigvals
 
 # The alias used throughout for the names that are not exported. It was assigned inside three of
 # the testsets below, so the `RIM._verification_succeeded` of the Lebesgue Gram testset, which
@@ -331,4 +332,53 @@ end
         B, D, DFLYCoefficients(WeightedSobolev(2, [2.0, 1.0]), L1, 0.5, 2.0))
     @test_throws ArgumentError RIM.check_dfly_coefficients(
         B, D, DFLYCoefficients(W{2,1}, L1, 0.5, 2.0))
+end
+
+@testset "Chebyshev on the tent map: spectrum on polynomials" begin
+    # (Lf)(y) = (f(y/2) + f(1 - y/2))/2 maps polynomials of degree ≤ m to themselves, with
+    # leading coefficient of y^k sent to (1 + (-1)^k)/2^{k+1} times itself. So L restricted to
+    # degree ≤ m is triangular with eigenvalues 1, 0, 1/4, 0, 1/16, ... (2^{-k} for k even, 0 for
+    # k odd), and the Chebyshev discretization, exact on polynomials of degree ≤ m, has them too.
+    # The tent map has a decreasing branch, which exercises the decreasing case of the dual.
+    D = PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1])
+    B = RigorousInvariantMeasures.Chebyshev(16, 3)
+    Q = mid.(assemble(B, D; ϵ = 1e-13, max_iter = 100))
+    λ = sort(abs.(eigvals(Q)); rev = true)
+    @test λ[1] ≈ 1 atol = 1e-10
+    @test λ[2] ≈ 1 / 4 atol = 1e-10
+    @test λ[3] ≈ 1 / 16 atol = 1e-10
+    v = vec(mid.(collect(integral_covector(B))))
+    @test maximum(abs.(transpose(Q) * v .- v)) < 1e-10
+end
+
+@testset "Chebyshev sup norms enclose the true value" begin
+    # f = T_0 - 2T_1 + T_2 on [-1, 1], i.e. 2t² - 2t on t = 2x - 1: sup |f| = 4 at t = -1, and
+    # f' = 4t - 2, sup |f'| = 6 at t = -1; in the variable x ∈ [0, 1] the derivative doubles.
+    B = RigorousInvariantMeasures.Chebyshev(8, 2)
+    v = zeros(Interval{Float64}, length(B))
+    v[1], v[2], v[3] = interval(1), interval(-2), interval(1)
+    @test in_interval(4.0, RIM.infnormoffunction(B, v))
+    @test in_interval(12.0, RIM.infnormofderivative(B, v))
+end
+
+@testset "certify_spectral_gap on the tent map" begin
+    # Spectrum of the Chebyshev discretization: 1, 1/4, 1/16, ... and zeros (testset above), so
+    # the certified contour lies between 1/4 and 1 and the certified gap below 3/4.
+    D = PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1])
+    B = RigorousInvariantMeasures.Chebyshev(16, 3)
+    Q = DiscretizedOperator(B, D)
+    for radius in (:geometric, :arithmetic, 0.4)
+        c = certify_spectral_gap(B, Q; radius)
+        @test 1 / 4 < c.ρ < 1
+        @test 0 < c.spectral_gap <= 1 - c.ρ
+        @test c.spectral_gap < 3 / 4
+        @test isfinite(c.M_inf)
+        @test isfinite(c.projector_error)
+        @test c.α < 1
+    end
+    # the default is the geometric mean of the estimate λ̃₂ ≈ 1/4 and 1, i.e. ρ ≈ 1/2
+    @test certify_spectral_gap(B, Q).ρ ≈ 1 / 2 atol = 1e-12
+    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = 1.5)
+    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = 0.2)
+    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = :median)
 end

@@ -183,9 +183,6 @@ aux_normalized_projection_error(B::HatNP) = 0.5 ⊘₊ Float64(length(B) - 1, Ro
 strong_weak_bound(B::HatNP) = 2.0 ⊗₊ Float64(length(B) - 1, RoundDown)
 aux_weak_bound(B::HatNP) = 1.0
 weak_by_strong_and_aux_bound(B::HatNP) = (1.0, 1.0)
-bound_weak_norm_from_linalg_norm(B::HatNP) = @error "TODO"
-bound_linalg_norm_L1_from_weak(B::HatNP) = @error "TODO"
-bound_linalg_norm_L∞_from_weak(B::HatNP) = @error "TODO"
 opnormbound(B::HatNP, N::Type{Linf}, A::AbstractVecOrMat{S}) where {S} =
     opnormbound(N, A)
 normbound(B::HatNP, N::Type{Linf}, v) = normbound(N, v)
@@ -211,12 +208,13 @@ function HatNPDualBranch(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_i
         [preim_der[2]; length(preim_der[2]) + 1],
         [preim_der[3]; der]
     else
+        # Decreasing branch: `preimages` returns the left end x[k] of the preimage of
+        # the cell [y[l], y[l+1]], l = xlabel[k]; since the branch decreases, x[k] is
+        # the preimage of the node y[l+1]. The node y[1] has preimage br.X[2].
         endpoint_X = br.X[2]
         der = derivative(br.f)(endpoint_X)
-        preim_der = preimages_and_derivatives(B.p, D, 1:length(B.p)-1; ϵ, max_iter)
-        return [preim_der[1]; endpoint_X],
-        [preim_der[2]; length(preim_with_der[2]) + 1],
-        [preim_der[3]; der]
+        preim_der = preimages_and_derivatives(y, br, ylabel; ϵ, max_iter)
+        return [preim_der[1]; endpoint_X], [preim_der[2] .+ 1; 1], [preim_der[3]; der]
     end
 end
 
