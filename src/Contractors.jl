@@ -1,7 +1,7 @@
 using IntervalArithmetic
 using RigorousInvariantMeasures: derivative, value_and_derivative
 
-export preimage_monotonic, range_estimate, ShootingMethod, preimage, unique_increasing
+export preimage_monotonic, ShootingMethod, preimage, unique_increasing
 
 """
 unique_increasing(a, b)

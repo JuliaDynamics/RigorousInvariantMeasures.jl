@@ -515,12 +515,13 @@ function ChebDualBranch(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_it
         [preim_der[2]; length(preim_der[2]) + 1],
         [preim_der[3]; der]
     else
+        # Decreasing branch: `preimages` returns the left end x[k] of the preimage of
+        # the cell [y[l], y[l+1]], l = xlabel[k]; since the branch decreases, x[k] is
+        # the preimage of the node y[l+1]. The node y[1] has preimage br.X[2].
         endpoint_X = br.X[2]
         der = derivative(br.f)(endpoint_X)
-        preim_der = preimages_and_derivatives(B.p, D, 1:length(B.p)-1; ϵ, max_iter)
-        return [preim_der[1]; endpoint_X],
-        [preim_der[2]; length(preim_with_der[2]) + 1],
-        [preim_der[3]; der]
+        preim_der = preimages_and_derivatives(y, br, ylabel; ϵ, max_iter)
+        return [preim_der[1]; endpoint_X], [preim_der[2] .+ 1; 1], [preim_der[3]; der]
     end
 end
 
@@ -551,31 +552,14 @@ end
 
 using IntervalOptimisation
 
-function infnormoffunction(B::Chebyshev, v)
-    val = 0
-    try
-        val = maximize(x -> abs(evalChebyschevCentered(v, x)), interval(0, 1))[1]
-    catch
-        print("Refining grid")
-        f(x) = abs(evalChebyshevCentered(v, x))
-        ran = range_estimate(f, interval(0, 1), 5)
-        Bval = hull(val, ran)
-    end
-    return val
-end
+# An interval enclosing sup_{x∈[0,1]} |∑ v_k T_k(2x-1)| (branch and bound, IntervalOptimisation).
+# A failure of `maximize` propagates: there is no non-rigorous fallback.
+infnormoffunction(B::Chebyshev, v) =
+    maximize(x -> abs(evalChebyschevCentered(v, x)), interval(0, 1))[1]
 
-function infnormofderivative(B::Chebyshev, v)
-    val = interval(0)
-    try
-        val = maximize(x -> abs(evalChebyshevDerivative(v, x)), interval(0, 1))[1]
-    catch
-        print("Refining grid")
-        f(x) = abs(evalChebyshevDerivative(v, x))
-        ran = range_estimate(f, interval(0, 1), 5)
-        val = hull(val, ran)
-    end
-    return val
-end
+# Same, for the derivative of the expansion.
+infnormofderivative(B::Chebyshev, v) =
+    maximize(x -> abs(evalChebyshevDerivative(v, x)), interval(0, 1))[1]
 
 
 is_integral_preserving(B::Chebyshev) = false
@@ -631,7 +615,9 @@ Uses `CertifScripts` of CertifiedPseudospectra.jl to:
 4. Compute projector error bound δ_P for `restrict_to_average_zero`
 
 Returns a named tuple with fields:
-- `spectral_gap`, `second_largest`, `ρ` (contour radius)
+- `spectral_gap`, `second_largest`: Float64 estimates from the Schur diagonal, used only to
+  place the contour; they are **not** certified. The certified output is `M_inf` on ``|z| = ρ``.
+- `ρ` (contour radius)
 - `M_inf` (certified resolvent bound on contour)
 - `projector_error` (δ_P for projector inflation)
 - `certification`, `schur_data`, `eigenvalue_index`
@@ -661,12 +647,11 @@ function certify_spectral_gap(B::Chebyshev, Q::DiscretizedOperator;
 
     # Step 5: Projector error bound (Gauss.pdf Eq 16)
     # δ_P = ρ · M²_∞ · ε_K / (1 - ε_K · M_∞)
-    ε_K = Float64(cert.errT)
-    α = ε_K * M_inf
-    if α >= 1.0
-        @error "Small-gain condition fails: α = ε_K · M_∞ = $α ≥ 1"
-    end
-    δ_P = ρ * M_inf^2 * ε_K / (1.0 - α)
+    # Directed rounding throughout, so δ_P is an upper bound.
+    ε_K = Float64(cert.errT, RoundUp)
+    α = ε_K ⊗₊ M_inf
+    α < 1.0 || error("Small-gain condition fails: α = ε_K · M_∞ = $α ≥ 1; δ_P is not certified")
+    δ_P = ρ ⊗₊ (M_inf ⊗₊ M_inf) ⊗₊ ε_K ⊘₊ (1.0 ⊖₋ α)
 
     return (spectral_gap = spectral_gap,
             second_largest = second_largest,

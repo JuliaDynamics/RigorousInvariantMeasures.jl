@@ -248,9 +248,6 @@ aux_normalized_projection_error(B::Hat) = 0.5 ⊘₊ Float64(length(B), RoundDow
 strong_weak_bound(B::Hat) = 2.0 ⊗₊ Float64(length(B), RoundDown)
 aux_weak_bound(B::Hat) = 1.0
 weak_by_strong_and_aux_bound(B::Hat) = (1.0, 1.0)
-bound_weak_norm_from_linalg_norm(B::Hat) = @error "TODO"
-bound_linalg_norm_L1_from_weak(B::Hat) = @error "TODO"
-bound_linalg_norm_L∞_from_weak(B::Hat) = @error "TODO"
 bound_weak_norm_abstract(
     B::Hat,
     D = nothing;
