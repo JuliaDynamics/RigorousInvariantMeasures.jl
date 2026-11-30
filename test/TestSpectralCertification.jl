@@ -121,6 +121,39 @@ const RIM = RigorousInvariantMeasures
         @test hand <= got <= hand * (1 + 1e-12)
     end
 
+    @testset "Prop A.14 and projector_distance_bound with the pairs of the iterates" begin
+        # Regression, 2026-11-30: projector_distance_bound passes the same dfly_coefficients
+        # to strong_resolvent_lift and to coarse_fine_weak_resolvent, and a vector of pairs
+        # threw in the second. The constants below exercise the code path; they are not the
+        # DFLY constants of the map.
+        D = mod1_dynamic(x -> 2 * x + 0.1 * RIM.sinpi(2x))
+        B = Ulam(64)
+        pairs = [(1.5, 2.0), (0.9, 3.0), (0.5, 4.0)]
+        z, K, Mk = 0.9, 5.0, 1.0
+        Δ, Esw, Ews, M2 = 1e-4, 1.0, 128.0, 1.0
+        for N in (2, 3)
+            aN, bN = pairs[N][1], pairs[N][2] * M2
+            SN = sum(Mk^l / z^(l + 1) for l = 0:N-1)
+            factor = aN * Ews + bN
+            hand = (SN + Esw * K * factor / z^N) / (1 - Δ * K * factor / z^N)
+            got = coarse_fine_weak_resolvent(B, D, z, K; N, dfly_coefficients = pairs, Δ_k = Δ,
+                                             E_sw = Esw, E_k_ws = Ews, M_2 = M2, M_k_weak = Mk)
+            @test hand <= got <= hand * (1 + 1e-12)
+        end
+        @test_throws ArgumentError coarse_fine_weak_resolvent(B, D, z, K; N = 4,
+            dfly_coefficients = pairs, M_k_weak = Mk)
+        @test_throws ArgumentError coarse_fine_weak_resolvent(B, D, z, K; N = 2,
+            dfly_coefficients = pairs)          # the default M_k_weak needs a one-step pair
+        if Base.get_extension(RigorousInvariantMeasures, :FFTWExt) !== nothing
+            Dc = mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x))
+            Bc, Bf = Chebyshev(16, 3), Chebyshev(32, 3)
+            r = projector_distance_bound(Bc, Bf, Dc, DiscretizedOperator(Bc, Dc),
+                DiscretizedOperator(Bf, Dc), 0.1; N = 2, samples = 64,
+                dfly_coefficients = [(0.8366, 15.3), (0.7, 16.0)])
+            @test r.projector_distance >= 0
+        end
+    end
+
     @testset "dfly_iterates (Lipschitz pairs of Lʲ from the iterates of T)" begin
         D = mod1_dynamic(x -> 2 * x + 0.1 * RIM.sinpi(2x))
         B = Hat(64; weak = L2)

@@ -131,6 +131,9 @@ function abstract_weak_norm_bound(
     B::Basis;
     dfly_coefficients,
 )
+    _is_pair(dfly_coefficients) || throw(ArgumentError(
+        "abstract_weak_norm_bound needs a one-step DFLY pair; for the pairs of the iterates " *
+        "pass a bound on the weak norms as `M_k_weak`"))
     a, b = dfly_coefficients
     S1, S2 = weak_by_strong_and_aux_bound(B)
     M1n = strong_weak_bound(B)
@@ -375,7 +378,9 @@ DFLY plus the aux-to-weak conversion — and stays bounded by
 A triple [`dfly_triple`](@ref) ``\|L_k^Nu\|_s \le CA^N\|u\|_s + B\|u\|_{\mathrm{aux}}``, stated
 for ``L_k`` as the pair is in Assumption A.2, is used with ``a^N`` replaced by ``CA^N`` and
 ``b_N`` by ``B M_2`` (`M_aux` is not used): the proof of Proposition A.14 uses the DFLY
-inequality only at the one ``N``, through Lemma A.13. The default `M_k_weak`,
+inequality only at the one ``N``, through Lemma A.13. The same holds for a vector of pairs ``(α_j, β_j)`` of the iterates
+([`dfly_iterates`](@ref)), which must have at least ``N`` entries: ``a^N`` is replaced by
+``α_N`` and ``b_N`` by ``β_N M_2``. The default `M_k_weak`,
 [`abstract_weak_norm_bound`](@ref), needs a one-step pair; with a triple, pass `M_k_weak`.
 
 Returns `Inf` when the perturbation condition
@@ -417,6 +422,18 @@ function coarse_fine_weak_resolvent(
         abs_z > 0 || throw(ArgumentError("abs_z must be > 0"))
         aN = Float64(c.C, RoundUp) ⊗₊ _pow_round_up(Float64(c.A, RoundUp), N)
         bN = Float64(c.B, RoundUp) ⊗₊ M_2
+        return _coarse_fine_from_powers(abs_z, K_z, M_k_weak, aN, bN; Δ_k, E_sw, E_k_ws, N)
+    end
+    if !_is_pair(c)
+        # the pairs (α_j, β_j) of the iterates L_k^j (dfly_iterates); A.14 needs the N-th
+        N ≥ 1 || throw(ArgumentError("N must be ≥ 1; got N = $N"))
+        abs_z > 0 || throw(ArgumentError("abs_z must be > 0"))
+        length(c) >= N || throw(ArgumentError(
+            "Prop A.14 at N = $N needs the DFLY pair of L^N; $(length(c)) iterates given"))
+        foreach(p -> check_dfly_coefficients(B, D, p), c)
+        αN, βN = c[N]
+        aN = Float64(αN, RoundUp)
+        bN = Float64(βN, RoundUp) ⊗₊ M_2
         return _coarse_fine_from_powers(abs_z, K_z, M_k_weak, aN, bN; Δ_k, E_sw, E_k_ws, N)
     end
     a, b = c
@@ -468,6 +485,9 @@ function coarse_fine_weak_resolvent_auto_N(
     M_k_weak = abstract_weak_norm_bound(B; dfly_coefficients = dfly_coefficients),
 )
     check_dfly_coefficients(B, D, dfly_coefficients)
+    _is_pair(dfly_coefficients) || throw(ArgumentError(
+        "Corollary A.16 chooses N from a one-step DFLY pair; with the pairs of the iterates " *
+        "call coarse_fine_weak_resolvent with N"))
     a, _ = dfly_coefficients
     # Cor. A.16's μ-range condition is `μ ∈ (a, M_aux)` in the iterated
     # (s, aux) DFLY — since M_aux = 1 by default and a < 1 by the LY
