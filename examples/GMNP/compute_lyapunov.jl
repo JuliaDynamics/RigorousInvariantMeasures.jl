@@ -1,7 +1,6 @@
-import Pkg
-Pkg.activate("../")
-
 using RigorousInvariantMeasures, IntervalArithmetic
+using TaylorModels   # loads TaylorModelsExt, which holds discretizationlogder
+const TMExt = Base.get_extension(RigorousInvariantMeasures, :TaylorModelsExt)
 
 Lanford = mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x))
 Perturbed4x = mod1_dynamic(x -> 4 * x + 0.01 * RigorousInvariantMeasures.sinpi(8 * x))
@@ -54,7 +53,7 @@ for Dyn in Dynamics
         error_residual_fine =
             distance_from_invariant_residual(B_fine, D, Q_fine, w_fine, norms_fine)
         @info "fine (n=$(length(B_fine))): distance_from_invariant = $error_fine, residual estimate = $error_residual_fine"
-        ϕ = discretizationlogder(B_fine, D, degree = 3)
+        ϕ = TMExt.discretizationlogder(B_fine, D, degree = 3)
         lyap = integrateobservable(B_fine, ϕ, w_fine, error_fine)
     end
     @info "Computed $lyap, with precision $(diam(lyap)), in $total_time"

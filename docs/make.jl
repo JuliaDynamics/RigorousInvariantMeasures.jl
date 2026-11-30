@@ -1,6 +1,26 @@
 using RigorousInvariantMeasures
 using Documenter
 using DocumenterCitations
+using Literate
+
+# The examples, written for Literate, become pages in docs/src/generated. EXAMPLES are run by
+# Documenter while it builds the page (their @example blocks); SHOWN are only shown, being too
+# slow for a documentation build.
+ENV["GKSwstype"] = "100"   # plots are written to files, no window
+const EXAMPLES_DIR = joinpath(@__DIR__, "..", "examples")
+const GENERATED = joinpath(@__DIR__, "src", "generated")
+const EXAMPLES = ["two_grid", "Pw_NonMarkov_Ulam", "Induced_LSV", "lyapunov_lanford",
+                  "noisy_system_finer_estimate", "noisy_visualization", "BZMap",
+                  "2DContractingLorenz"]
+const SHOWN = ["4x_perturbed_Fourier_coarse_fine_resolvent"]
+for name in EXAMPLES
+    Literate.markdown(joinpath(EXAMPLES_DIR, name * ".jl"), GENERATED; name, documenter = true,
+                      credit = false)
+end
+for name in SHOWN
+    Literate.markdown(joinpath(EXAMPLES_DIR, name * ".jl"), GENERATED; name, documenter = false,
+                      execute = false, credit = false)
+end
 
 # The bibliography: cite as [Key](@cite) or [Key; Theorem 7.2](@cite) in a page or a docstring.
 const BIB = CitationBibliography(joinpath(@__DIR__, "src", "refs.bib"); style = :authoryear)
@@ -47,7 +67,8 @@ makedocs(;
             "The Fourier scheme in W^{k,1}" => "SobolevFourier.md",
             "Accessories" => "api.md",
         ],
-        "Examples" => "examples.md",
+        "Examples" => ["Overview" => "examples.md",
+                       ["generated/$(n).md" for n in [EXAMPLES; SHOWN]]...],
         "References" => "references.md",
     ],
 )

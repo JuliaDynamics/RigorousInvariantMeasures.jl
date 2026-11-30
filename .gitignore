@@ -1,6 +1,7 @@
 Manifest.toml
 *.juliaserialize
 docs/build/*
+docs/src/generated/
 .vscode/
 examples/*.jld
 *.png

@@ -22,7 +22,7 @@ julia --project=.
 # Inside the REPL:
 #   ] test                            # full test suite
 #   include("test/TestUlam.jl")       # run a single test file (after `using RigorousInvariantMeasures, Test`)
-#   include("examples/175_ulam.jl")   # run an example (most require Plots)
+#   include("examples/two_grid.jl")   # run an example (in the examples env: julia --project=examples)
 
 # Format (CI enforces SciML style via .JuliaFormatter.Toml)
 julia -e 'using JuliaFormatter; format(".")'

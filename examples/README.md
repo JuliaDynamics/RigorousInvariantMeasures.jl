@@ -1,13 +1,17 @@
 # Examples
 
 The examples have their own environment, `examples/Project.toml`, which develops the
-package from the parent directory and adds the plotting and I/O packages the scripts
-load. From the repository root:
+package from the parent directory, pins BallArithmetic and CertifiedPseudospectra to commits,
+and adds the plotting and I/O packages the scripts load. From the repository root:
 
 ```
 julia --project=examples -e 'using Pkg; Pkg.instantiate()'
-julia --project=examples examples/<file>.jl
+GKSwstype=100 julia --project=examples examples/<file>.jl
 ```
 
-Scripts that plot should be run headless on a remote machine, with `GKSwstype=100` in
-the environment.
+The scripts in this directory are written for Literate.jl: `docs/make.jl` turns each into a
+page of the documentation, and runs all but `4x_perturbed_Fourier_coarse_fine_resolvent.jl`
+while building it.
+
+`GMNP/` holds the scripts of the numerical experiments of Galatolo, Monge, Nisoli, Poloni,
+Chaos, Solitons & Fractals 170 (2023) 113329, at the paper's sizes; see `GMNP/README.md`.

@@ -1,7 +1,7 @@
 ENV["GKSwstype"] = "100"   # headless: GR writes no window
 
 using RigorousInvariantMeasures, IntervalArithmetic, Test
-import Plots, LaTeXStrings, RecipesBase
+import Plots
 import CairoMakie
 
 const RIM_plot = RigorousInvariantMeasures

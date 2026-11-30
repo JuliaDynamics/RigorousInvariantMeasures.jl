@@ -5,8 +5,8 @@ using Plots
 using LaTeXStrings
 
 D = mod1_dynamic(x -> 4 * x + 0.01 * RigorousInvariantMeasures.sinpi(8 * x))
-#D = Mod1Dynamic(x -> 16*x + 0.01*RigorousInvariantMeasures.sinpi(32*x))
-#D = Mod1Dynamic(x->2*x+0.5*x*(1-x))
+#D = mod1_dynamic(x -> 16*x + 0.01*RigorousInvariantMeasures.sinpi(32*x))
+#D = mod1_dynamic(x->2*x+0.5*x*(1-x))
 # D = PwMap(
 # [x -> 17x/5,
 #  x -> 34(x-5//17)^2/25 + 3(x-5//17),
