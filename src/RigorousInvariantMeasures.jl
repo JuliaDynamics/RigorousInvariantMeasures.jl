@@ -105,7 +105,7 @@ include("EllipseGeometry.jl")
 include("AnnulusGeometry.jl")
 export EllipseGeometry, EllipseCompatibility, certify_compatibility
 include("Basis/Chebyshev.jl")
-export Chebyshev, certify_spectral_gap
+export Chebyshev, certify_spectral_gap_discretized
 export gram_matrix, inv_gram_matrix, gram_sqrt, inv_gram_sqrt
 export l2_measure_conversion_bounds, gram_restrict_to_average_zero
 export bernstein_point, bernstein_parameter, bernstein_expansion,
@@ -122,12 +122,17 @@ export Legendre, legendre_basis, change_of_basis_matrices, change_of_basis,
     legendre_dfly_l1, legendre_dfly_l1_smallest_M
 
 include("SpectralCertification.jl")
+include("SpectralGap.jl")
+# Renamed 2026-11-30: it certifies the discretized operator only, with no lift to the transfer
+# operator through the Lasota-Yorke inequality (for that see strong_resolvent_lift).
+@deprecate certify_spectral_gap(B, Q; kwargs...) certify_spectral_gap_discretized(B, Q; kwargs...)
 
 
 include("precompile.jl")
 
 export NormKind, L1, L2, L1μ, L2μ, Linf, Lipschitz, TotalVariation, VarInterval,
-    VarCircle, C1, W, WeightedSobolev, Aη, Eρ, Cω, DFLYCoefficients, strong_kind, aux_kind
+    VarCircle, C1, W, WeightedSobolev, Aη, Eρ, Cω, DFLYCoefficients, dfly_triple, strong_kind,
+    aux_kind
 
 export PwMap,
     Basis,

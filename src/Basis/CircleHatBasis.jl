@@ -312,9 +312,7 @@ function invariant_measure_strong_norm_bound(
     dfly_coefficients = basis_dfly(B, D),
 )
     check_dfly_coefficients(B, D, dfly_coefficients; dominating = true)
-    A, B = dfly_coefficients
-    @assert A < 1.0
-    return B ⊘₊ (1.0 ⊖₋ A)
+    return _fixed_point_strong_bound(dfly_coefficients)
 end
 
 struct HatDual <: Dual

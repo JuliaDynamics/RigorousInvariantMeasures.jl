@@ -209,9 +209,7 @@ opnormbound(B::HatNP, N::Type{Linf}, A::AbstractVecOrMat{S}) where {S} =
 normbound(B::HatNP, N::Type{Linf}, v) = normbound(N, v)
 
 function invariant_measure_strong_norm_bound(B::HatNP, D::Dynamic)
-    A, B = basis_dfly(B, D)
-    @assert A < 1.0
-    return B ⊘₊ (1.0 ⊖₋ A)
+    return _fixed_point_strong_bound(basis_dfly(B, D))
 end
 
 struct HatNPDual <: Dual

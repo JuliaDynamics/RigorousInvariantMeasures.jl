@@ -106,21 +106,52 @@ struct DFLYCoefficients{S,X,T<:Real}
     aux::X
     A::T
     B::T
+    # the constant of the iterated form ‖Lⁿf‖ ≤ C Aⁿ‖f‖ + B‖f‖_aux, n ≥ 1; 1 for a one-step pair
+    C::T
 end
 function DFLYCoefficients(strong, aux, A::Real, B::Real)
     a, b = promote(A, B)
-    return DFLYCoefficients{typeof(strong),typeof(aux),typeof(a)}(strong, aux, a, b)
+    return DFLYCoefficients{typeof(strong),typeof(aux),typeof(a)}(strong, aux, a, b, one(a))
+end
+
+@doc raw"""
+    dfly_triple(strong, aux, C, A, B) -> DFLYCoefficients
+
+The iterated form of a Lasota-Yorke inequality, for every ``n \ge 1``,
+
+```math
+\|L^nf\|_{\mathrm{strong}} \le C A^n\|f\|_{\mathrm{strong}} + B\|f\|_{\mathrm{aux}},
+```
+
+as a [`DFLYCoefficients`](@ref) with field `C`; `C = 1` is the one-step pair
+`DFLYCoefficients(strong, aux, A, B)`. A triple with `C ≠ 1` is not a one-step inequality, so
+it does not iterate or index as `(A, B)`: those throw, and a routine that accepts it reads
+the fields (as [`strong_resolvent_lift`](@ref) does).
+"""
+function dfly_triple(strong, aux, C::Real, A::Real, B::Real)
+    a, b, c = promote(A, B, C)
+    c >= 1 || throw(ArgumentError("C must be ≥ 1 (n = 0 gives ‖f‖ ≤ C‖f‖), got C = $c"))
+    return DFLYCoefficients{typeof(strong),typeof(aux),typeof(a)}(strong, aux, a, b, c)
+end
+
+# the one-step pair (A, B); a triple with C ≠ 1 is not one, and is refused
+function _one_step(c::DFLYCoefficients)
+    isone(c.C) || throw(ArgumentError(
+        "these DFLY coefficients are the iterated form ‖Lⁿf‖ ≤ C Aⁿ‖f‖ + B‖f‖ with " *
+        "C = $(c.C) ≠ 1, not a one-step pair (A, B); this routine needs a one-step pair"))
+    return c
 end
 
 Base.length(::DFLYCoefficients) = 2
 Base.iterate(c::DFLYCoefficients, i::Int = 1) =
-    i == 1 ? (c.A, 2) : i == 2 ? (c.B, 3) : nothing
+    (_one_step(c); i == 1 ? (c.A, 2) : i == 2 ? (c.B, 3) : nothing)
 Base.firstindex(::DFLYCoefficients) = 1
 Base.lastindex(::DFLYCoefficients) = 2
 Base.getindex(c::DFLYCoefficients, i::Integer) =
-    i == 1 ? c.A : i == 2 ? c.B : throw(BoundsError(c, i))
+    (_one_step(c); i == 1 ? c.A : i == 2 ? c.B : throw(BoundsError(c, i)))
 Base.show(io::IO, c::DFLYCoefficients) =
-    print(io, "DFLYCoefficients(", c.strong, " <- ", c.aux, ": A = ", c.A, ", B = ", c.B, ")")
+    print(io, "DFLYCoefficients(", c.strong, " <- ", c.aux, ": ",
+          isone(c.C) ? "" : "C = $(c.C), ", "A = ", c.A, ", B = ", c.B, ")")
 
 @doc raw"""
     strong_kind(coefficients)

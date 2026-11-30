@@ -568,159 +568,108 @@ infnormofderivative(B::Chebyshev, v) =
 
 is_integral_preserving(B::Chebyshev) = false
 
-"""
-    restrict_to_average_zero(B::Chebyshev, BM::BallMatrix, f; certification=nothing)
+@doc raw"""
+    restrict_to_average_zero(B::Chebyshev, BM::BallMatrix, f; certification = nothing)
 
-Restrict `BM` to the average-zero subspace U⁰ using a certified spectral projector.
-
-For Chebyshev, `integral_covector(B) ≠ [1,0,...,0]`, so simple submatrix extraction
-does not work. Instead, we compute the Riesz projector P₁ onto the eigenspace of
-eigenvalue 1 (the invariant measure direction) via Schur decomposition, then return
-`(I - P₁) * BM`.
-
-`certification` (from [`certify_spectral_gap`](@ref) for the operator whose matrix is `BM`) is
-required: the projector radii are inflated by its certified projector error δ_P, which accounts
-for the Schur factorization error ‖ZTZ* - A‖₂. Without it the projector is a Float64 estimate
-and the result encloses nothing, so an `ArgumentError` is thrown. `BM` must be the matrix of the
-operator that `certification` was computed for; for a `NonIntegralPreservingDiscretizedOperator`
-that is ``L + e w``, not `Q.L`. The generic `norms_of_powers(B, L2, m, Q, f)` passes neither, so
-on a Chebyshev basis it throws here.
+Throws an `ArgumentError`. The restriction to the average-zero subspace on a Chebyshev basis is
+[`gram_restrict_to_average_zero`](@ref) applied to the full operator `operator_ballmatrix(Q)`:
+``\ker f`` is invariant under ``Q = L + e\,w``, so no spectral projector is needed. The Riesz
+projector version that stood here took the projector error of `certify_spectral_gap_discretized`, which is
+now a bound in the ``L^2(dx)`` (Gram) coordinates and not in those of `BM`; and its one caller,
+`norms_of_powers(B, L2, m, Q, f)`, passes `BallMatrix(Q.L)`, which is not the operator.
 """
 function restrict_to_average_zero(B::Chebyshev, BM::BallMatrix, f;
                                    certification = nothing)
-    certification === nothing && throw(ArgumentError(
-        "restrict_to_average_zero(::Chebyshev, …) needs `certification` from " *
-        "certify_spectral_gap: without it the Schur projector is not certified. " *
-        "For L² norms on a Chebyshev basis see gram_restrict_to_average_zero."))
-    n = size(BM, 1)
-
-    # Find eigenvalue closest to 1 via Schur decomposition
-    F = LinearAlgebra.schur(Complex{Float64}.(BM.c))
-    eigenvalues = diag(F.T)
-    idx_1 = argmin(abs.(eigenvalues .- 1.0))
-
-    # Compute Schur-based spectral projector for eigenvalue 1
-    proj_result = compute_spectral_projector_schur(BM, [idx_1])
-    P1 = proj_result.projector
-
-    # Inflate the projector radii by the certified projector error, rounded up
-    δ_P = certification.projector_error::Float64   # an upper bound, rounded up at its source
-    P1 = BallMatrix(P1.c, P1.r .⊕₊ δ_P)
-
-    # (I - P₁) · BM acts on complement of eigenvalue 1
-    I_n = BallMatrix(Matrix{eltype(BM.c)}(LinearAlgebra.I, n, n))
-    return (I_n - P1) * BM
+    throw(ArgumentError(
+        "restrict_to_average_zero(::Chebyshev, …): use " *
+        "gram_restrict_to_average_zero(B, operator_ballmatrix(Q)) on the full operator"))
 end
 
+@doc raw"""
+    certify_spectral_gap_discretized(B::Basis, Q::DiscretizedOperator; route = :auto,
+                                     radius = :geometric, samples = 256, dense_max = 4096,
+                                     ks = 20, Leig = 60, order = :auto,
+                                     dfly_coefficients = nothing)
+
+Certify that the spectrum of the operator ``A = L + e\,w`` of `Q` (see
+[`operator_ballmatrix`](@ref); every operator in its ball), other than the eigenvalue 1, lies in
+the open disc ``|z| < ρ``, so that the spectral gap is at least ``1 - ρ``, and bound the
+resolvent on the contour in the ``L^2(dx)`` norm of the span of `B`: ``\|A\|_G = \|RAR^{-1}\|_2``
+with ``G = R^*R`` the Gram matrix, ``R`` = [`l2_gram_factor`](@ref)`(B)`. Both routes work with
+``Â = RAR^{-1}``, which has the spectrum of ``A``. The routes are in `src/SpectralGap.jl`.
+
+The statement is about the finite-rank operator only: nothing here uses a Lasota-Yorke
+inequality or a projection error, and no bound on the transfer operator follows from it alone
+(see [`strong_resolvent_lift`](@ref) and [`coarse_fine_weak_resolvent`](@ref)). The name
+`certify_spectral_gap`, under which it was released in 0.3.0, is deprecated.
+
+The radius of the contour is placed between ``ℓ = \max(λ̃₂, a)`` and 1, ``λ̃₂`` an estimate
+of the second largest modulus and ``a`` the contraction of the Lasota-Yorke inequality
+``\|Lf\|_s \le a\|f\|_s + b\|f\|_w`` when `dfly_coefficients = (a, b)` is passed (else
+``ℓ = λ̃₂``; for pairs ``(α_j, β_j)`` of the iterates ``L^j``, ``a = \min_j α_j^{1/j}``, and for a
+triple [`dfly_triple`](@ref), ``a = A``, the rates below which ``|z|^n > α_n`` cannot hold), as chosen by `radius`: `:geometric` (the default) ``\sqrt{ℓ}``, `:arithmetic`
+``(ℓ + 1)/2``, or a number in ``(ℓ, 1)``; an `ArgumentError` is thrown otherwise. The
+estimate ``λ̃₂`` is in floating point and nothing below relies on it. The lift of
+[`strong_resolvent_lift`](@ref) (Prop A.7 of arXiv:2602.19435) needs ``|z| > a`` on the
+contour, so with `dfly_coefficients` it is also checked, after the certification, that a lower
+bound `min_abs_z` of ``\min_{z∈Γ}|z|`` exceeds ``a``, and an error is thrown otherwise.
+
+`route = :auto` takes `:dense` when `size(Q, 1) ≤ dense_max` and `:krylov` otherwise.
+
+# `:dense`
+CertifScripts of CertifiedPseudospectra on the ball matrix ``Â``:
+1. `compute_schur_and_error(Â)`, an approximate Schur factorisation with certified defects;
+   ``λ̃₂`` is read off its diagonal.
+2. `run_certification` on `CertificationCircle(0, r)`. The certified contour ``Γ`` is the
+   polygon through the samples of that circle (see the docstring of `bound_resolvent_schur`);
+   `M_inf` bounds ``\|(zI - Â)^{-1}\|_2`` on ``Γ``.
+3. ``ρ`` is an upper bound, with directed rounding, of ``\max_{z ∈ Γ}|z|`` (attained at a
+   vertex) and of ``ℓ(Γ)/(2π)``; it is checked that the second does not exceed the first and that
+   ``ρ < 1``.
+4. The projector error ``δ_P = ρM_∞^2ε_K/(1 - ε_KM_∞)``, ``ε_K`` the Schur defect `cert.errT`,
+   is the bound ``ℓ(Γ)/(2π)\cdot ε_KM^2/(1 - η)`` of Nisoli (2026), arXiv:2602.19435, Lemma 2.9,
+   with ``η = ε_KM_∞ < 1`` (an error is thrown otherwise). It is in the coordinates of ``Â``.
+
+That the resolvent bound on ``Γ`` leaves one eigenvalue outside and the rest inside is the
+spectral enclosure theorem: Nisoli (2026), *Certified spectral approximation of transfer
+operators and the Gauss map*, arXiv:2602.19435, Propositions 2.4 and 2.6; Blumenthal, Nisoli and
+Taylor-Crush, *A pseudospectral approach to rigorous numerical estimation of resonances of
+transfer operators*, arXiv:2507.09021, Theorem 2.8.
+
+# `:krylov`
+The splitting of CertifiedPseudospectra (Nisoli, *The reverse Ritz inclusion*,
+arXiv:2610.30530) on the matrix-free ``Â`` of [`conjugated_linop`](@ref), whose rounding
+constant covers the radius of `Q` and of the Gram factor:
+1. ``λ̃₂`` from the Ritz values of `Leig` Arnoldi steps (`eigendirections`).
+2. The frame `two_sided_frame(…, r; ks, Leig)` (def:Q) and `certify_split` with
+   `target = r`, `compression = :full`, `order`.
+3. `certify_gap(sc, r)` (cor:gap): exactly one eigenvalue of modulus ``> r`` and the hypothesis
+   of prop:count on the whole circle ``|z| = r``, so every other eigenvalue has ``|λ| < r``;
+   an error is thrown unless `certified`.
+4. `certify_projector(sc, 0, r; region = :exterior)` (prop:projector): `M_inf` ``\ge
+   \sup_{|z| = r}\|(Â - zI)^{-1}\|_2`` and `projector_error` ``\ge \|P - P_0\|``; an error is
+   thrown unless `ok`.
+Here ``ρ = r``: the contour is the circle itself.
+
+Returns a named tuple with `spectral_gap` (``1 - ρ`` rounded down), `ρ`, `min_abs_z`, `M_inf`,
+`projector_error`, `second_largest_estimate` (not certified), `route`, `gram` (the factor) and
+the route's own data: `α`, `certification`, `schur_data`, `eigenvalue_index` for `:dense`;
+`split`, `gap`, `projector`, `linop` for `:krylov`.
 """
-    certify_spectral_gap(B::Chebyshev, Q::DiscretizedOperator;
-                          samples=256, radius=:geometric)
-
-Certify that the spectrum of the matrix `Q.L`, other than the eigenvalue near 1, lies in the
-disc ``|z| ≤ ρ``, so that the spectral gap is at least ``1 - ρ``.
-
-Uses `CertifScripts` of CertifiedPseudospectra.jl:
-1. `compute_schur_and_error`: an approximate Schur factorisation of `Q.L` with certified defects.
-2. The radius of the contour is placed between the second largest modulus ``λ̃₂`` on the Schur
-   diagonal and 1, as chosen by `radius`: `:geometric` (the default) gives ``\\sqrt{λ̃₂}``, the
-   geometric mean of ``λ̃₂`` and 1; `:arithmetic` gives ``(λ̃₂ + 1)/2``; a number in ``(λ̃₂, 1)``
-   is used as it is. An `ArgumentError` is thrown otherwise. These are Float64 estimates, a free
-   choice: nothing below relies on them.
-3. `run_certification` on `CertificationCircle(0, radius)`. The certified contour ``Γ`` is the
-   polygon through the samples of that circle (see the docstring of `bound_resolvent_schur`); its
-   adaptive refinement adds samples at the midpoints of the sides, so ``Γ`` is the polygon through
-   `points_on(circle)`. `M_inf` bounds ``\\|(zI - Q.L)^{-1}\\|_2`` on ``Γ``.
-4. ``ρ`` is an upper bound, with directed rounding, of ``\\max_{z ∈ Γ} |z|`` (attained at a vertex)
-   and of ``ℓ(Γ)/(2π)``, ``ℓ(Γ)`` the length of ``Γ``; it is checked that the second does not
-   exceed the first. With this ``ρ`` the contour integral over ``Γ`` is bounded by ``ρ`` times the
-   supremum of the integrand, which is what `norms_of_powers_resolvent` and the projector bound
-   below use.
-5. The projector error ``δ_P = ρ M_∞^2 ε_K / (1 - ε_K M_∞)``, with ``ε_K`` the Schur defect
-   `cert.errT`, is the bound ``ℓ(Γ)/(2π) · ε_K M^2/(1 - η)`` of Nisoli (2026),
-   arXiv:2602.19435, Lemma 2.9, with ``η = ε_K M_∞ < 1`` (an error is thrown otherwise).
-
-The count of eigenvalues inside and outside ``Γ`` is that of the spectral enclosure theorems:
-Nisoli (2026), *Certified spectral approximation of transfer operators and the Gauss map*,
-arXiv:2602.19435, Propositions 2.4 and 2.6; Blumenthal, Nisoli and Taylor-Crush, *A
-pseudospectral approach to rigorous numerical estimation of resonances of transfer operators*,
-arXiv:2507.09021, Theorem 2.8.
-
-Returns a named tuple with fields:
-- `spectral_gap`: ``1 - ρ`` rounded down, the certified lower bound on the spectral gap
-- `ρ`: the bound of step 4
-- `M_inf`: the certified bound on the resolvent of `Q.L` on the polygon ``Γ``
-- `projector_error`: ``δ_P``, for `restrict_to_average_zero`
-- `α`: ``ε_K M_∞``
-- `second_largest_estimate`: the Float64 second largest modulus on the Schur diagonal, an
-  estimate used only to place the contour; **not** certified
-- `certification`, `schur_data`, `eigenvalue_index`
-"""
-function certify_spectral_gap(B::Chebyshev, Q::DiscretizedOperator;
-                               samples = 256, radius = :geometric)
-    BM = BallMatrix(Q.L)
-    n = size(BM, 1)
-
-    # Step 1: Schur decomposition with error bounds
-    schur_data = CertifScripts.compute_schur_and_error(BM)
-    S, errF, errT, norm_Z, norm_Z_inv = schur_data
-
-    # Step 2: place the contour from the Float64 Schur diagonal (an estimate, a free choice)
-    eigenvalues = diag(S.T)
-    idx_1 = argmin(abs.(eigenvalues .- 1.0))
-    second_largest_estimate = maximum(abs(eigenvalues[i]) for i in 1:n if i != idx_1)
-    λ̃₂ = second_largest_estimate
-    r = if radius === :geometric
-        sqrt(λ̃₂)
-    elseif radius === :arithmetic
-        (λ̃₂ + 1.0) / 2
-    elseif radius isa Real
-        Float64(radius)
-    else
-        throw(ArgumentError("radius must be :geometric, :arithmetic or a number, got $radius"))
-    end
-    λ̃₂ < r < 1.0 || throw(ArgumentError("the radius $r of the contour is not in (λ̃₂, 1) = ($λ̃₂, 1)"))
-    circle = CertifScripts.CertificationCircle(0.0 + 0.0im, r; samples = samples)
-
-    # Step 3: certify the resolvent on the polygon Γ through the samples
-    cert = CertifScripts.run_certification(BM, circle; schur_data = schur_data)
-    M_inf = cert.resolvent_original
-    isfinite(M_inf) || error("the resolvent bound on the contour is not finite: M_inf = $M_inf")
-
-    # Step 4: ρ ≥ max_{z ∈ Γ} |z| and ρ ≥ ℓ(Γ)/(2π). The maximum of |z| on a side is attained
-    # at an end; every sample lies on Γ, so the maximum over the samples is the maximum over Γ.
-    vertices = CertifScripts.points_on(circle)
-    ρ = maximum(abs_or_mag(r.z) for r in cert.certification_log)
-    ρ = max(ρ, maximum(abs_or_mag, vertices))
-    N = length(vertices)
-    sides = [begin
-                 a, b = vertices[i], vertices[mod1(i + 1, N)]
-                 dx = interval(real(b)) - interval(real(a))
-                 dy = interval(imag(b)) - interval(imag(a))
-                 sqrt(dx^2 + dy^2)
-             end for i = 1:N]
-    half_length = sup(sum(sides) / (2 * interval(π)))
-    half_length <= ρ ||
-        error("ℓ(Γ)/(2π) = $half_length exceeds max |z| on Γ = $ρ")
-    ρ < 1.0 || error("the contour does not lie in the unit disc: max |z| on Γ = $ρ")
-    spectral_gap = 1.0 ⊖₋ ρ
-
-    # Step 5: projector error bound, Nisoli (2026), arXiv:2602.19435, Lemma 2.9:
-    # δ_P = ℓ(Γ)/(2π) · M²_∞ · ε_K / (1 - ε_K · M_∞), with ℓ(Γ)/(2π) ≤ ρ.
-    # Directed rounding throughout, so δ_P is an upper bound.
-    ε_K = Float64(cert.errT, RoundUp)
-    α = ε_K ⊗₊ M_inf
-    α < 1.0 || error("Small-gain condition fails: α = ε_K · M_∞ = $α ≥ 1; δ_P is not certified")
-    δ_P = ρ ⊗₊ (M_inf ⊗₊ M_inf) ⊗₊ ε_K ⊘₊ (1.0 ⊖₋ α)
-
-    return (spectral_gap = spectral_gap,
-            ρ = ρ,
-            M_inf = M_inf,
-            projector_error = δ_P,
-            α = α,
-            second_largest_estimate = second_largest_estimate,
-            certification = cert,
-            schur_data = schur_data,
-            eigenvalue_index = idx_1)
+function certify_spectral_gap_discretized(B::Basis, Q::DiscretizedOperator; route::Symbol = :auto,
+                              radius = :geometric, samples::Integer = 256,
+                              dense_max::Integer = 4096, ks::Integer = 20,
+                              Leig::Integer = 60, order = :auto, dfly_coefficients = nothing)
+    n = size(Q.L, 1)
+    n == length(B) ||
+        throw(DimensionMismatch("operator is $n×$n, basis has $(length(B)) elements"))
+    a = dfly_coefficients === nothing ? nothing : _dfly_rate(dfly_coefficients)
+    a === nothing || 0 <= a < 1 ||
+        throw(ArgumentError("the DFLY contraction must be in [0, 1) for the lift, got a = $a"))
+    route === :auto && (route = n <= dense_max ? :dense : :krylov)
+    route === :dense && return _spectral_gap_dense(B, Q; radius, samples, a)
+    route === :krylov && return _spectral_gap_krylov(B, Q; radius, ks, Leig, order, a)
+    throw(ArgumentError("route must be :auto, :dense or :krylov, got $route"))
 end
 
 function opnormbound(B::Chebyshev, N::Type{C1}, v::Vector{S}) where {S}
@@ -1042,7 +991,7 @@ Writing ``G`` for the Lebesgue Gram matrix ([`gram_matrix`](@ref) with
 - ``U`` is upper triangular, hence ``U e_1 \parallel e_1`` and
   ``U^{-*} v = U_{11} e_1``, so average-zero ``\{v \cdot c = 0\}`` becomes
   ``\{y_1 = 0\}`` in the coordinates ``y = Uc``;
-- since the transfer operator preserves the integral, ``v^{*}Q = v^{*}``, and
+- the operator ``Q = L + e\,w`` preserves the integral, ``v^{*}Q = v^{*}``, and
   therefore ``\tilde A = U Q U^{-1}`` has first row exactly ``e_1^{*}``.
 
 The restriction is then ``\tilde A[2:\mathrm{end}, 2:\mathrm{end}]`` — the same
@@ -1051,14 +1000,10 @@ special case ``G = I``. Because ``\|M\|_G = \|U M U^{-1}\|_2`` exactly, an
 ``\ell^2`` bound on the returned block *is* the ``L^2(dx)`` bound on the
 average-zero subspace, with no condition-number penalty.
 
-!!! warning "What is and is not certified"
-    `chol` is the `BallArithmetic.verified_cholesky` result for the **midpoint** of
-    ``G``, so the enclosure covers the factorization but not the ≤1 ulp
-    enclosure radius of the Gram entries themselves. The induced norm is
-    therefore that of ``\tilde G = U^{*}U`` rather than of the exact ``G``;
-    `chol.residual_norm` and `maximum(radius.(gram_matrix(B; measure = :lebesgue)))`
-    quantify the gap. Closing it needs an interval-aware Cholesky, or
-    BallArithmetic's `gram_transform`, which reports `gram_residual` directly.
+The input must be the full operator ``L + e\,w`` ([`operator_ballmatrix`](@ref)), for which
+``v^*Q = v^*``; an `ArgumentError` is thrown when ``v^*`` is not contained in ``v^*BM``.
+`U` is the Cholesky factor of the ball enclosing ``G`` ([`_gram_cholesky_ball`](@ref)), so the
+induced norm is that of the exact ``G``. The second return value is `(G = U, certified = true)`.
 """
 function gram_restrict_to_average_zero(
     B::Chebyshev,
@@ -1070,27 +1015,19 @@ function gram_restrict_to_average_zero(
     size(BM, 1) == n ||
         throw(DimensionMismatch("operator is $(size(BM,1))×$(size(BM,2)), basis has $n"))
 
-    G = _lebesgue_gram(n, T)
-    # See `_cheb_gram_factor`: verified_cholesky's `precision_bits` defaults to
-    # 256 no matter what `setprecision` says, which silently floors the
-    # enclosure of U at ~1e-75.
-    chol = BallArithmetic.verified_cholesky(
-        Float64,
-        T.(mid.(G));
-        precision_bits = Int(precision_bits),
-    )
-    _verification_succeeded(chol) ||
-        error("verified Cholesky of the Lebesgue Gram matrix failed")
+    # The precondition f BM = f, checked as containment: Q.L of a Chebyshev assembly is not
+    # integral preserving, and its block is not the restriction.
+    f = [as_interval(Float64, x) for x in vec(collect(integral_covector(B)))]
+    fBM = BallMatrix(permutedims(f)) * BM
+    all(j -> abs(mid(f[j]) - fBM.c[1, j]) <= fBM.r[1, j] + _rad_up(f[j]), 1:n) ||
+        throw(ArgumentError("f·BM does not contain f: pass the full operator L + e w " *
+                            "(operator_ballmatrix(Q)), not Q.L"))
 
-    # G = U'U with U upper triangular. Move to intervals to invert, then back.
-    U = chol.G
-    Ui = Interval{T}[
-        interval(T, interval(U[i, j])) for i = 1:n, j = 1:n
-    ]
-    # U is the Cholesky factor, hence upper triangular: back-substitution gives
-    # the same enclosure as the general Krawczyk inverse at a fraction of the cost.
-    Ã = BallMatrix(Ui) * BM * BallMatrix(_verified_inverse_upper_triangular(Ui))
-    return (BallMatrix(Ã.c[2:end, 2:end], Ã.r[2:end, 2:end]), chol)
+    # G = U'U, U the Cholesky factor of the ball enclosing G (`_gram_cholesky_ball`); upper
+    # triangular, so back-substitution gives its inverse.
+    Ui, Uinv = _cheb_gram_factor(n, T; precision_bits)
+    Ã = BallMatrix(Ui) * BM * BallMatrix(Uinv)
+    return (BallMatrix(Ã.c[2:end, 2:end], Ã.r[2:end, 2:end]), (G = BallMatrix(Ui), certified = true))
 end
 
 
@@ -1406,9 +1343,7 @@ function invariant_measure_strong_norm_bound(
     dfly_coefficients = basis_dfly(B, D),
 )
     check_dfly_coefficients(B, D, dfly_coefficients)
-    A, Bcoeff = dfly_coefficients
-    A < 1 || error("A = $A is not below 1")
-    return Bcoeff ⊘₊ (1.0 ⊖₋ A)
+    return _fixed_point_strong_bound(dfly_coefficients)
 end
 
 @doc raw"""
@@ -1427,9 +1362,7 @@ function invariant_measure_strong_norm_bound(
     dfly_coefficients = basis_dfly(B, D),
 ) where {k,l}
     check_dfly_coefficients(B, D, dfly_coefficients)
-    A, Bcoeff = dfly_coefficients
-    @assert A < 1.0
-    return Bcoeff ⊘₊ (1.0 ⊖₋ A)
+    return _fixed_point_strong_bound(dfly_coefficients)
 end
 
 @doc raw"""
@@ -1517,21 +1450,36 @@ function _cheb_gram_factor(
     precision_bits::Integer = _default_chol_bits(T),
 ) where {T}
     get!(_CHEB_CHOL_CACHE, (Int(n), T, Int(precision_bits))) do
-        G = _lebesgue_gram(n, T)
-        chol = BallArithmetic.verified_cholesky(
-            Float64,
-            T.(mid.(G));
-            precision_bits = Int(precision_bits),
-        )
-        _verification_succeeded(chol) ||
-            error("verified Cholesky of the Lebesgue Gram matrix failed")
-        U = chol.G
-        Ui = Interval{T}[
-            interval(T, interval(U[i, j])) for i = 1:n, j = 1:n
-        ]
+        Ui = _gram_cholesky_ball(_lebesgue_gram(n, T); precision_bits)
         # Cholesky factor: upper triangular, so back-substitution suffices.
         (Ui, _verified_inverse_upper_triangular(Ui))
     end
+end
+
+@doc raw"""
+    _gram_cholesky_ball(G::Matrix{Interval{T}}; precision_bits) -> Matrix{Interval{T}}
+
+An interval matrix `U`, upper triangular, containing the Cholesky factor ``G = U^*U`` of every
+symmetric matrix in the interval matrix `G`, in particular of the exact Gram matrix it encloses.
+The factorisation is of the **ball**, not of its midpoint: the midpoint-radius form of `G` goes
+to `BallArithmetic._rumpogita2024_cholesky`, the method behind `verified_cholesky` (Rump and
+Ogita, *Verified Error Bounds for Matrix Decompositions*, SIAM J. Matrix Anal. Appl. **45**(4)
+(2024), 2155-2183, doi 10.1137/24M165096X, Section 4), which carries the radii of its input
+through the residual ``X_G^*ÃX_G - I`` for every ``Ã`` of the ball. `verified_cholesky` itself
+takes a point matrix, which is why the internal routine is called. In BigFloat it runs at
+`precision_bits`. Throws if the verification fails.
+"""
+function _gram_cholesky_ball(
+    G::AbstractMatrix{Interval{T}};
+    precision_bits::Integer = _default_chol_bits(T),
+) where {T}
+    n = size(G, 1)
+    Gb = BallMatrix(G)
+    f() = BallArithmetic._rumpogita2024_cholesky(Gb)
+    r = T === BigFloat ? setprecision(f, BigFloat, Int(precision_bits)) : f()
+    r === nothing && error("verified Cholesky of the ball enclosing the Gram matrix failed")
+    U = r.G
+    return Interval{T}[interval(T, interval(U[i, j])) for i = 1:n, j = 1:n]
 end
 
 @doc raw"""

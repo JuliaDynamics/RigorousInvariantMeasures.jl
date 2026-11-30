@@ -1,6 +1,7 @@
 
 export coarse_fine_weak_resolvent,
     strong_resolvent_lift,
+    dfly_iterates,
     coarse_fine_weak_resolvent_auto_N,
     bN_constant,
     projector_distance_bound
@@ -165,13 +166,20 @@ function _coarse_fine_weak_resolvent_scalar(
     abs_z > 0 || throw(ArgumentError("abs_z must be > 0"))
 
     bN = bN_constant(a, b, M_aux, N)
+    aN = _pow_round_up(a, N)
+    return _coarse_fine_from_powers(abs_z, K_z, M_k_weak, aN, bN; Δ_k, E_sw, E_k_ws, N)
+end
+
+# Prop A.14 from the two constants of ‖L_k^N u‖_s ≤ aN‖u‖_s + bN‖u‖_w (Lemma A.4 there, or a
+# triple ‖L_k^N u‖_s ≤ C A^N‖u‖_s + B‖u‖_w, with aN = C A^N and bN = B): the proof of A.14 uses
+# the DFLY only through this inequality at the one N chosen.
+function _coarse_fine_from_powers(abs_z, K_z, M_k_weak, aN, bN; Δ_k, E_sw, E_k_ws, N)
     SN = if M_k_weak isa AbstractVector
         _SN_bound(abs_z, N; norm_powers = M_k_weak)
     else
         _SN_bound(abs_z, N; M = M_k_weak)
     end
 
-    aN = _pow_round_up(a, N)
     factor = (aN ⊗₊ E_k_ws) ⊕₊ bN
 
     abszN_lower = _pow_round_down(abs_z, N)
@@ -189,36 +197,53 @@ function _coarse_fine_weak_resolvent_scalar(
 end
 
 @doc raw"""
-    strong_resolvent_lift(B::Basis, D::Dynamic, abs_z, R_w_coarse; kwargs...)
+    strong_resolvent_lift(B::Basis, D::Dynamic, abs_z, R_w_coarse; dfly_coefficients, δ, E_sw)
 
-Float64 upper bound on the *strong* resolvent of the infinite-dimensional
-operator,
+Float64 upper bound on the *strong* resolvent ``\mathcal R_s(z, L)`` of the
+infinite-dimensional operator at ``|z|`` = `abs_z`, from a bound `R_w_coarse`
+``\ge M_k(z) = \mathcal R_w(z, L_k)`` on the weak resolvent of a discretization ``L_k`` with
+``δ \ge δ_k = \|L - L_k\|_{s\to w}``. Returns `Inf` when no bound closes.
+
+`dfly_coefficients` is one pair ``(a, b)``, ``\|Lu\|_s \le a\|u\|_s + b\|u\|_w``, or a vector
+of pairs ``(α_j, β_j)`` for the iterates, ``\|L^ju\|_s \le α_j\|u\|_s + β_j\|u\|_w``,
+``j = 1, …, n`` (see [`dfly_iterates`](@ref)). A triple ([`dfly_triple`](@ref)),
+``\|L^ju\|_s \le CA^j\|u\|_s + B\|u\|_w``, is used as the pairs ``(CA^j, B)``,
+``j = 1, …,`` `iterates`. With ``α_0 = 1``, ``β_0 = 0`` and
 
 ```math
-\mathcal{R}_s(z, L) \;\le\; \frac{b\,\mathcal{R}_w(z, L_{k_0})\,E_{s\to w} + 1}
-        {|z| - a - b\,\mathcal{R}_w(z, L_{k_0})\,\delta_{k_0}},
+S_n(z) := \sum_{j=0}^{n-1}|z|^{n-1-j}\bigl(α_j + β_jE_{s\to w}\bigr),
 ```
 
-derived from Proposition A.7 of the paper. The numerator bounds
-``\|u\|_s`` for the unique solution of ``(zI - L)u = f`` with
-``\|f\|_s = 1``; the denominator is the perturbation gap
+if ``|z|^n > α_n + β_nM_k(z)δ_k`` then ``z \notin σ(L)`` and
 
 ```math
-|z| > a + b\,\mathcal{R}_w(z, L_{k_0})\,\delta_{k_0}.
+\mathcal R_s(z, L) \le \frac{β_n M_k(z) E_{s\to w} + S_n(z)}{|z|^n - α_n - β_n M_k(z)δ_k}.
 ```
 
-Use this to lift a *coarse-level* weak resolvent certificate
-``R_{w,\text{coarse}} \ge \mathcal{R}_w(z, L_{k_0})`` to a strong
-resolvent bound for the infinite-dimensional ``L``. Returns `Inf` when
-the perturbation gap fails to close.
+The smallest of these bounds over the ``n`` given is returned. For ``n = 1`` it is Proposition
+A.7 of Nisoli (2026), *Certified spectral approximation of transfer operators and the Gauss
+map*, arXiv:2602.19435: ``(bM_kE_{s\to w} + 1)/(|z| - a - bM_kδ_k)``.
 
-Standing constants are pulled from the basis interface; override via
-keyword for sharper specific-case bounds:
+Proof (the generalization to ``n > 1``, checked by Isaia on 2026-11-30). For
+``(zI - L)u = f``, ``u, f ∈ \mathcal B_s``: ``(z^n - L^n) = (zI - L)\sum_{j<n}z^{n-1-j}L^j``
+gives ``z^nu = L^nu + \sum_{j<n}z^{n-1-j}L^jf``, the truncated Laurent identity of the proof of
+Proposition A.14 there. Strong norms and the pairs, with ``\|f\|_w \le E_{s\to w}\|f\|_s``:
+``(|z|^n - α_n)\|u\|_s \le β_n\|u\|_w + S_n(z)\|f\|_s`` (Lemma A.5 for ``n = 1``). As in A.7,
+``(zI - L_k)u = f + (L - L_k)u`` gives ``\|u\|_w \le M_k(z)(E_{s\to w}\|f\|_s + δ_k\|u\|_s)``,
+and substituting gives the bound; ``f = 0`` gives injectivity. ``L^n`` has a one-step
+inequality with contraction ``α_n`` and the embedding is compact, so the essential spectral
+radius of ``L`` on ``\mathcal B_s`` is at most ``α_n^{1/n} < |z|`` (Hennion; Remark A.6 there,
+and Blumenthal, Nisoli and Taylor-Crush, arXiv:2507.09021, Proposition 2.5(b), applied to
+``L^n``), and injectivity gives invertibility.
+
+The inequalities are used with the weak norm in the second term; for the pairs `basis_dfly`
+returns, in the auxiliary norm, this holds when ``\|\cdot\|_{\mathrm{aux}} \le \|\cdot\|_w``
+(``L^1`` against ``L^2`` on ``[0,1]``).
 
 | paper            | default                                       |
 |------------------|-----------------------------------------------|
-| ``a, b``         | `basis_dfly(B, D)`        |
-| ``\delta_{k_0}`` | `weak_projection_error(B)`                    |
+| ``(a, b)``       | `basis_dfly(B, D)`                            |
+| ``\delta_{k}``   | `weak_projection_error(B)`                    |
 | ``E_{s\to w}``   | `1.0`                                         |
 """
 function strong_resolvent_lift(
@@ -229,17 +254,65 @@ function strong_resolvent_lift(
     dfly_coefficients = basis_dfly(B, D),
     δ::Real = weak_projection_error(B),
     E_sw::Real = 1.0,
+    iterates::Integer = 32,
 )
-    check_dfly_coefficients(B, D, dfly_coefficients)
     abs_z > 0 || throw(ArgumentError("abs_z must be > 0"))
-    a, b = dfly_coefficients
+    c = dfly_coefficients
+    if c isa DFLYCoefficients && !isone(c.C)
+        # the triple ‖Lʲu‖ ≤ C Aʲ‖u‖ + B‖u‖: α_j = C Aʲ (rounded up), β_j = B, j = 1, …, iterates
+        check_dfly_coefficients(B, D, c)
+        αβ = [(Float64(c.C) ⊗₊ _pow_round_up(Float64(c.A), j), Float64(c.B)) for j = 1:iterates]
+    else
+        pairs = _is_pair(c) ? [c] : collect(c)
+        isempty(pairs) && throw(ArgumentError("no DFLY coefficients given"))
+        for p in pairs
+            check_dfly_coefficients(B, D, p)
+        end
+        αβ = [(Float64(first(p)), Float64(last(p))) for p in pairs]
+    end
 
-    bRδ = b ⊗₊ R_w_coarse ⊗₊ δ
-    denom_lower = (abs_z ⊖₋ a) ⊖₋ bRδ
-    denom_lower > 0 || return Inf
+    # one bound for each n with a pair for L^n; the smallest is returned
+    best = Inf
+    for n in eachindex(αβ)
+        αn, βn = αβ[n]
+        βRδ = βn ⊗₊ R_w_coarse ⊗₊ δ
+        denom_lower = (_pow_round_down(abs_z, n) ⊖₋ αn) ⊖₋ βRδ
+        denom_lower > 0 || continue
+        # S_n(z) = Σ_{j<n} |z|^{n-1-j} (α_j + β_j E_sw), α_0 = 1, β_0 = 0
+        S = _pow_round_up(abs_z, n - 1)
+        for j = 1:n-1
+            αj, βj = αβ[j]
+            S = S ⊕₊ (_pow_round_up(abs_z, n - 1 - j) ⊗₊ (αj ⊕₊ (βj ⊗₊ E_sw)))
+        end
+        num_upper = (βn ⊗₊ R_w_coarse ⊗₊ E_sw) ⊕₊ S
+        best = min(best, num_upper ⊘₊ denom_lower)
+    end
+    return best
+end
 
-    num_upper = (b ⊗₊ R_w_coarse ⊗₊ E_sw) ⊕₊ 1.0
-    return num_upper ⊘₊ denom_lower
+# a single DFLY pair, as opposed to a vector of pairs for the iterates L, L², …
+_is_pair(c::DFLYCoefficients) = true
+_is_pair(c::Tuple{<:Real,<:Real}) = true
+_is_pair(c::AbstractVector{<:Real}) = length(c) == 2
+_is_pair(c) = false
+
+@doc raw"""
+    dfly_iterates(B::Basis, D::PwMap, n) -> Vector
+
+The DFLY pairs ``(α_j, β_j)`` of the iterates ``L^j``, ``j = 1, …, n``,
+``\|L^j u\|_s \le α_j\|u\|_s + β_j\|u\|_{\mathrm{aux}}``: `basis_dfly(B, D_j)` for the map
+``D_j = D∘⋯∘D`` (``j`` times), whose transfer operator is ``L^j``. The input of
+[`strong_resolvent_lift`](@ref) with the iterates.
+"""
+function dfly_iterates(B::Basis, D::PwMap, n::Integer)
+    n >= 1 || throw(ArgumentError("n must be ≥ 1, got $n"))
+    out = Any[basis_dfly(B, D)]
+    Dj = D
+    for _ = 2:n
+        Dj = D ∘ Dj
+        push!(out, basis_dfly(B, Dj))
+    end
+    return out
 end
 
 @doc raw"""
@@ -299,6 +372,12 @@ is applied with `b ← b · M_2` and `M ← M_aux`. This is the iterated
 DFLY plus the aux-to-weak conversion — and stays bounded by
 `b · M_2 / (1 - a)` when `M_aux = 1`.
 
+A triple [`dfly_triple`](@ref) ``\|L_k^Nu\|_s \le CA^N\|u\|_s + B\|u\|_{\mathrm{aux}}``, stated
+for ``L_k`` as the pair is in Assumption A.2, is used with ``a^N`` replaced by ``CA^N`` and
+``b_N`` by ``B M_2`` (`M_aux` is not used): the proof of Proposition A.14 uses the DFLY
+inequality only at the one ``N``, through Lemma A.13. The default `M_k_weak`,
+[`abstract_weak_norm_bound`](@ref), needs a one-step pair; with a triple, pass `M_k_weak`.
+
 Returns `Inf` when the perturbation condition
 ``\widetilde{\beta}_N(z) < 1`` fails (typically because ``N`` is too
 small or the discretization is too coarse).
@@ -331,7 +410,16 @@ function coarse_fine_weak_resolvent(
     M_k_weak = abstract_weak_norm_bound(B; dfly_coefficients = dfly_coefficients),
 )
     check_dfly_coefficients(B, D, dfly_coefficients)
-    a, b = dfly_coefficients
+    c = dfly_coefficients
+    if c isa DFLYCoefficients && !isone(c.C)
+        # a triple, assumed (as the pair is, Assumption A.2) for L_k as well as for L
+        N ≥ 1 || throw(ArgumentError("N must be ≥ 1; got N = $N"))
+        abs_z > 0 || throw(ArgumentError("abs_z must be > 0"))
+        aN = Float64(c.C, RoundUp) ⊗₊ _pow_round_up(Float64(c.A, RoundUp), N)
+        bN = Float64(c.B, RoundUp) ⊗₊ M_2
+        return _coarse_fine_from_powers(abs_z, K_z, M_k_weak, aN, bN; Δ_k, E_sw, E_k_ws, N)
+    end
+    a, b = c
     b_eff = b ⊗₊ M_2
     return _coarse_fine_weak_resolvent_scalar(
         abs_z,
@@ -442,7 +530,8 @@ The strategy is the coarse-fine one: validated certification is done on
 the **coarse** matrix only (small enough for cheap Schur), and both
 fine-level quantities are then propagated.
 
-- `CertifScripts.run_certification` on the coarse `Q_coarse.L` with a
+- `CertifScripts.run_certification` on the coarse operator ``L + e\,w`` in the
+  ``L^2(dx)`` norm of the span (`operator_ballmatrix`, conjugated by `l2_gram_factor`), with a
   `CertifScripts.CertificationCircle` of radius `r` centred
   at `eigenvalue` gives ``\sup_{z \in \Gamma} \mathcal{R}_w(z, L_{\rm coarse})``.
 - ``K(z) := \mathcal{R}_s(z, L)`` is obtained from the coarse weak
@@ -468,7 +557,7 @@ level is reached entirely by the propagation pipeline.
                          (default 256).
 - `N::Integer`         — Laurent-truncation depth for Prop A.14.
 - `M_k_weak`           — bound on ``\|L_{\rm fine}\|_w`` (default
-                         `upper_bound_L2_opnorm(BallMatrix(Q_fine.L))`).
+                         `upper_bound_L2_opnorm` of the fine ``L + e\,w`` in the same coordinates).
 - Remaining kwargs (`M_aux`, `M_2`, `Δ_k`, `E_sw`, `E_k_ws`,
   `dfly_coefficients`, `schur_data`) are forwarded — see
   [`coarse_fine_weak_resolvent`](@ref).
@@ -520,7 +609,16 @@ function projector_distance_bound(
             "radius must be < |eigenvalue| = $abs_eig; got radius = $radius",
         ))
 
-    BM_coarse = BallMatrix(Q_coarse.L)
+    # The weak resolvent is that of the full operator L + e w, in the L² norm of the span:
+    # the ℓ² resolvent of R (L + e w) R⁻¹, R the Gram factor (`l2_gram_factor`). Until
+    # 2026-11-30 this was the ℓ² resolvent of Q.L, without the correction e w and without the
+    # Gram matrix, whatever the weak norm of the basis.
+    for Bx in (B_coarse, B_fine)
+        weak_norm(Bx) in (L2, L2μ) || throw(ArgumentError(
+            "projector_distance_bound certifies the resolvent in L²; the weak norm of " *
+            "$(typeof(Bx)) is $(weak_norm(Bx))"))
+    end
+    BM_coarse = _conjugate(operator_ballmatrix(Q_coarse), l2_gram_factor(B_coarse))
     sd = schur_data === nothing ?
          CertifScripts.compute_schur_and_error(BM_coarse) : schur_data
     circle = CertifScripts.CertificationCircle(
@@ -542,7 +640,8 @@ function projector_distance_bound(
     )
 
     M_k_used = M_k_weak === nothing ?
-               upper_bound_L2_opnorm(BallMatrix(Q_fine.L)) : M_k_weak
+               upper_bound_L2_opnorm(
+                   _conjugate(operator_ballmatrix(Q_fine), l2_gram_factor(B_fine))) : M_k_weak
     R_w_fine = coarse_fine_weak_resolvent(
         B_fine, D, abs_z_min, K_z;
         N = N,

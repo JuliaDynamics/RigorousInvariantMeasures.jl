@@ -267,7 +267,7 @@ Uses the Cauchy integral bound:
 
 where `ρ` is the radius of the certified contour (must satisfy max|λⱼ| < ρ < 1 for j≥2)
 and `M_∞ = sup_{z∈Γ} ||(zI-Q)⁻¹||` is the certified resolvent bound from
-`certify_spectral_gap`.
+`certify_spectral_gap_discretized`.
 """
 function norms_of_powers_resolvent(m::Integer, ρ::Real, M_inf::Real)
     norms = Vector{Float64}(undef, m)
