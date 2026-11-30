@@ -12,9 +12,15 @@ julia --project=examples -e 'using Pkg; Pkg.instantiate()'
 GKSwstype=100 julia --project=examples examples/<file>.jl
 ```
 
-The pages that follow are generated from the scripts when the documentation is built, and
-all but one are run in the build, so their output and figures are those of the current
-version of the package:
+The pages that follow are generated from the scripts when the documentation is built. By
+default, and in the build that publishes these pages, the code is shown and not run. Built
+locally with `RIM_DOCS_RUN_EXAMPLES=true`,
+
+```
+RIM_DOCS_RUN_EXAMPLES=true julia --project=docs docs/make.jl
+```
+
+all but the last are run, and the pages carry their output and figures:
 
 - [The two-grid estimate on four maps](generated/two_grid.md)
 - [The pieces of the norm bounds, on a nonlinear non-Markov map](generated/Pw_NonMarkov_Ulam.md)
@@ -25,7 +31,7 @@ version of the package:
 - [The Belousov-Zhabotinsky map](generated/BZMap.md)
 - [The one-dimensional map of the contracting Lorenz flow](generated/2DContractingLorenz.md)
 - [Coarse-fine certification on the circle](generated/4x_perturbed_Fourier_coarse_fine_resolvent.md):
-  shown and not run, since it takes about four minutes.
+  never run in the build, since it takes about four minutes.
 
 The scripts of the numerical experiments of [GalatoloEtAl2023](@cite) are in
 [`examples/GMNP/`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/tree/main/examples/GMNP),

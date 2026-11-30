@@ -3,10 +3,15 @@ using Documenter
 using DocumenterCitations
 using Literate
 
-# The examples, written for Literate, become pages in docs/src/generated. EXAMPLES are run by
-# Documenter while it builds the page (their @example blocks); SHOWN are only shown, being too
-# slow for a documentation build.
+# The examples, written for Literate, become pages in docs/src/generated. With
+# RIM_DOCS_RUN_EXAMPLES=true in the environment, EXAMPLES are run by Documenter while it builds
+# the page (their @example blocks), with their output and figures; SHOWN are only shown, being
+# too slow for a documentation build. Without it (the default, and on CI, where the runners
+# have too little memory for them) every example is shown as code and none is run:
+#
+#     RIM_DOCS_RUN_EXAMPLES=true julia --project=docs docs/make.jl
 ENV["GKSwstype"] = "100"   # plots are written to files, no window
+const RUN_EXAMPLES = get(ENV, "RIM_DOCS_RUN_EXAMPLES", "false") == "true"
 const EXAMPLES_DIR = joinpath(@__DIR__, "..", "examples")
 const GENERATED = joinpath(@__DIR__, "src", "generated")
 const EXAMPLES = ["two_grid", "Pw_NonMarkov_Ulam", "Induced_LSV", "lyapunov_lanford",
@@ -14,8 +19,8 @@ const EXAMPLES = ["two_grid", "Pw_NonMarkov_Ulam", "Induced_LSV", "lyapunov_lanf
                   "2DContractingLorenz"]
 const SHOWN = ["4x_perturbed_Fourier_coarse_fine_resolvent"]
 for name in EXAMPLES
-    Literate.markdown(joinpath(EXAMPLES_DIR, name * ".jl"), GENERATED; name, documenter = true,
-                      credit = false)
+    Literate.markdown(joinpath(EXAMPLES_DIR, name * ".jl"), GENERATED; name,
+                      documenter = RUN_EXAMPLES, execute = false, credit = false)
 end
 for name in SHOWN
     Literate.markdown(joinpath(EXAMPLES_DIR, name * ".jl"), GENERATED; name, documenter = false,
