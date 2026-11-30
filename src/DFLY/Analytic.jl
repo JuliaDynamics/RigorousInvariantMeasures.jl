@@ -24,7 +24,7 @@
 # where A(K) → 0 geometrically and B(K) grows geometrically. So any contraction
 # factor can be bought, at a computable price in B. Letting K → ∞ formally is
 # the degenerate case A = 0, the same shape as the noise DFLY
-# (`dfly(VarInterval, L1, ::DiscretizedNoiseKernelUlam)` returns `(0.0, …)`),
+# (`dfly(VarInterval, L1, ::UniformKernelUlam)` returns `(0.0, …)`),
 # where the smoothing plays the role of the analytic gain.
 ###############################################################################
 

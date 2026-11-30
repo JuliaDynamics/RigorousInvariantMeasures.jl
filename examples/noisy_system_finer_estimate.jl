@@ -1,9 +1,11 @@
 # Example: Comparing generic vs finer noise error estimates
 #
 # This example demonstrates the full workflow for computing both the
-# standard DFLY-based error bound (distance_from_invariant_noise) and
+# standard DFLY-based error bound (distance_from_invariant on a NoisyOperator) and
 # the finer a posteriori bound (noise_error_aposteriori) for a noisy
-# dynamical system, then compares them.
+# dynamical system, then compares them. The a posteriori bound is written for the
+# operator π N_ξ π of Galatolo, Monge, Nisoli (Nonlinearity 33 (2020) 4237), so the
+# kernel is UlamProjectedUniformKernel.
 
 using RigorousInvariantMeasures
 using IntervalArithmetic
@@ -19,32 +21,33 @@ println("  $(nbranches(D)) branches")
 
 K_size = 512
 B = Ulam(K_size)
-noise_half_width = 16   # noise window = 2*16+1 = 33 bins
-NK = UniformKernelUlamReflecting(B, noise_half_width)
+ξ = 33 // K_size        # support of the uniform noise: 33 bins
+NK = UlamProjectedUniformKernelReflecting(B, ξ)
 
-noise_size_rel = (2 * noise_half_width + 1) / K_size
+noise_size_rel = Float64(ξ)
 println("Partition size: $K_size")
 println("Noise relative size: $noise_size_rel")
 
 Q = DiscretizedOperator(B, D)
+QK = NoisyOperator(Q, NK)
 println("Operator assembled.")
 
 # ── 3. Compute invariant measure via power iteration ────────────────
 
-w = invariant_vector_noise(B, Q, NK; iter=30)
+w = invariant_vector(B, QK; iter=30)
 println("Invariant vector computed (power iteration, 30 steps).")
 println("  sum(w)/K = $(sum(w)/K_size)  (should be ≈ 1)")
 
 # ── 4. Compute norms of powers ──────────────────────────────────────
 
 println("\nComputing norms of powers...")
-norms = powernormboundsnoise(B; Q=Q, NK=NK)
+norms = powernormbounds(B, QK)
 println("  $(length(norms)) norms computed")
 println("  last norm: $(norms[end])")
 
 # ── 5. Generic DFLY error bound ─────────────────────────────────────
 
-generic_error = distance_from_invariant_noise(B, Q, NK, w, norms)
+generic_error = distance_from_invariant(B, QK, w, norms)
 println("\n── Generic DFLY error bound ──")
 println("  ||f - f*||₁ ≤ $generic_error")
 
@@ -52,24 +55,15 @@ println("  ||f - f*||₁ ≤ $generic_error")
 
 println("\nPreparing finer estimate...")
 
-# Spectral contraction rate
-m = length(norms)
-α = norms[end]^(1.0 / m)
-if α >= 1.0
-    α = 0.99
-end
+# The a posteriori bound needs, for one n, α ≥ ‖L_δⁿ|_V‖ < 1 and
+# sumCi ≥ Σ_{i<n} ‖L_δⁱ|_V‖ (the 0th being 1): the first n with a bound below 1
+n = findfirst(<(1), norms)
+n === nothing && error("no bound on the norms of the powers is below 1")
+α = norms[n]
+sumCi = foldl(RigorousInvariantMeasures.:⊕₊, norms[1:n-1]; init = 1.0)
 
-# Sum of norms Σ ||Q^i||
-using RigorousInvariantMeasures: infinite_sum_norms
-sumCi = infinite_sum_norms(norms)
-
-# Numerical residual error: floating-point precision of eigenvector computation
-# (NOT the interval-arithmetic residual, which includes discretization error
-# that the specialized estimator already accounts for)
-mQ = mid(Q)
-v_fp = mQ.L * w
-v_fp = NK * v_fp
-numeric_error = sum(abs.(v_fp .- w)) / K_size
+# The residual ‖N_ξ Q w - w‖₁, certified (interval arithmetic, upward-rounded norm)
+numeric_error = RigorousInvariantMeasures.residualbound(B, L1, QK, w)
 
 # Preimage data for the finer estimate
 println("  Computing preimage data...")

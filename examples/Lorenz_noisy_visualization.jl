@@ -21,7 +21,7 @@ K = UniformKernelUlamPeriodic(B, l)
 Q = DiscretizedOperator(B, D)
 
 # Compute the invariant vector with noise using power iteration
-w = invariant_vector_noise(B, Q, K; iter=100)
+w = invariant_vector(B, NoisyOperator(Q, K); iter=100)
 
 # Get the midpoint of the operator matrix for spectrum computation
 L = mid(Q).L

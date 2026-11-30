@@ -40,6 +40,7 @@ DocMeta.setdocmeta!(
     include("TestCorrelationSequenceNoise.jl")
     include("TestNoiseKernelRegression.jl")
     include("TestNoiseSpecializedEstimate.jl")
+    include("TestNoisyOperator.jl")
     include("TestResidualEstimate.jl")
     include("TestNormsOfPowers.jl")
 

@@ -64,14 +64,14 @@ Dynamic  ──►  Basis  ──►  DiscretizedOperator (Q)  ──►  powern
 
 ### Noise variant (separate pipeline)
 
-`src/NoiseKernel.jl`, `src/UniformNoiseUlam.jl`, `src/NormsOfPowersNoise.jl`, `src/NoiseSpecializedEstimate.jl` implement the same flow for systems with additive uniform noise (refs [2], Nonlinearity 2020). Entry points: `UniformKernelUlam{Periodic,Reflecting}`, `powernormboundsnoise`, `invariant_vector_noise`, `distance_from_invariant_noise`.
+`src/NoiseKernel.jl`, `src/UniformNoiseUlam.jl`, `src/NormsOfPowersNoise.jl`, `src/NoiseSpecializedEstimate.jl` implement the same flow for systems with additive uniform noise (refs [2], Nonlinearity 2020). Kernels: `UniformKernelUlam{Periodic,Reflecting}` (flat window, block partial sums; the `:sliding` running sum is removed) and `UlamProjectedUniformKernel{Periodic,Reflecting}` (`π N_ξ π`); `NoisyOperator(Q, K)` is what `powernormbounds`, `finepowernormbounds`, `invariant_vector`, `residualbound` and `distance_from_invariant` dispatch on. The `*_noise` names of those are deprecated wrappers.
 
 ### Weak-dependency extensions (`ext/`)
 
 Five extensions loaded via `Project.toml` `[weakdeps]` + `[extensions]`:
-- `FFTWExt` (triggered by `using FFTW`) — FFT-based assembly for `Fourier`, `FourierAdjoint`, `FourierAnalytic`, and `Chebyshev` bases. Without it the basis types still construct and most introspection methods (`length`, `getindex`, `weak_norm`, …) work, but `assemble(B, D)` raises a `MethodError`. Split into one file per topic: `IntervalFFT.jl` (the rigorously-enclosed FFT itself), `Fourier.jl`, `Chebyshev.jl`, `NoiseKernelFFT.jl` (the unused-but-preserved `DiscretizedNoiseKernelFFT`).
+- `ArbNumericsExt` — `doubling_bessel_matrix` (documented in `src/FourierGalerkin.jl`) in Arb.
+- `FFTWExt` (triggered by `using FFTW`) — FFT-based assembly for `Fourier`, `FourierAdjoint`, `FourierAnalytic`, and `Chebyshev` bases. Without it the basis types still construct and most introspection methods (`length`, `getindex`, `weak_norm`, …) work, but `assemble(B, D)` raises a `MethodError`. Split into one file per topic: `Fourier.jl`, `FourierObservables.jl`, `Chebyshev.jl`; the enclosing transform `interval_fft` is in `src/IntervalFFTCommon.jl`. No code in it calls FFTW.
 - `PlotsExt` — plot recipes for bases, dynamics, noisy systems (`plot_noisy_system` stub declared in main module).
-- `CUDAExt` — GPU-accelerated noise kernel.
 - `SymbolicsExt` — higher-order DFLY via `Symbolics`/`SymbolicUtils` (`dfly(W{k,1}, L1, D)` for `k ≥ 2`).
 - `TaylorModelsExt` — Taylor-model-based norm bounds.
 

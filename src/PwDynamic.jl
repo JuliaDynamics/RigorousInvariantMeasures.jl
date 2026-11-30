@@ -467,11 +467,14 @@ function max_distortion(D::PwMap, tol = 1e-3)
     return maximum([bound_branch_distortion(br; tol = tol) for br in D.branches])
 end
 
+# The value at x ∈ [0, 1] of the branch whose domain contains x (the first one, at a shared
+# endpoint), as the midpoint of its enclosure: a number to draw, not a certified value.
+# plottable(D) is the function x -> plottable(D, x) the plot recipes use.
 function plottable(D::PwMap, x)
-    @assert 0 <= x <= 1
+    0 <= x <= 1 || throw(DomainError(x, "plottable(D, x) needs x in [0, 1]"))
     for k = 1:nbranches(D)
         domain = hull(D[k].X[1], D[k].X[2])
-        if x in domain
+        if in_interval(x, domain)
             return mid(interval(D[k].f(x)))
         end
     end
