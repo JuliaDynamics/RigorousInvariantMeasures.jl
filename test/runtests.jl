@@ -22,6 +22,7 @@ DocMeta.setdocmeta!(
     include("TestDFLYVarCircle.jl")
     include("TestRun/TestRunIndex.jl")
     include("TestChebyshev.jl")
+    include("TestPlotsExt.jl")
     include("TestAnalyticDFLY.jl")
     include("TestSpectralCertification.jl")
 

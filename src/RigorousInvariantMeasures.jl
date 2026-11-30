@@ -151,6 +151,10 @@ export Interval
 include("Basis/C2Basis.jl")
 export C2Basis
 
+# Plot data shared by PlotsExt and MakieExt; plotbasis is implemented by MakieExt.
+include("PlotData.jl")
+export plotbasis, plotbasis!
+
 
 
 include("ConvergenceRatesOriginal.jl")
