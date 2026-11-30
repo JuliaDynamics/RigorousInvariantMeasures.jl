@@ -112,7 +112,7 @@ it, for an integral-preserving `Q` (every Ulam operator is). Each basis vector
 [`noise_step`](@ref), its rounding carried by [`NoiseStepBound`](@ref); the result is
 the largest column norm plus its error, which bounds the norm on `U⁰` up to the factor
 `2` lost in writing an element of `U⁰` in this basis. Callers should take the minimum
-with the trivial bounds, as [`powernormboundsnoise`](@ref) does.
+with the trivial bounds, as [`powernormbounds`](@ref) does on a `NoisyOperator`.
 
 `f`, the integral covector, must be an interval vector with equal entries.
 `normv0` and `normQ` may be passed to skip computing `‖e₁ - e_{j+1}‖` and `‖Q‖`.
