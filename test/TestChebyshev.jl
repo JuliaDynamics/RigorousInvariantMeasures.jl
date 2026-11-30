@@ -360,3 +360,25 @@ end
     @test in_interval(4.0, RIM.infnormoffunction(B, v))
     @test in_interval(12.0, RIM.infnormofderivative(B, v))
 end
+
+@testset "certify_spectral_gap on the tent map" begin
+    # Spectrum of the Chebyshev discretization: 1, 1/4, 1/16, ... and zeros (testset above), so
+    # the certified contour lies between 1/4 and 1 and the certified gap below 3/4.
+    D = PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1])
+    B = RigorousInvariantMeasures.Chebyshev(16, 3)
+    Q = DiscretizedOperator(B, D)
+    for radius in (:geometric, :arithmetic, 0.4)
+        c = certify_spectral_gap(B, Q; radius)
+        @test 1 / 4 < c.ρ < 1
+        @test 0 < c.spectral_gap <= 1 - c.ρ
+        @test c.spectral_gap < 3 / 4
+        @test isfinite(c.M_inf)
+        @test isfinite(c.projector_error)
+        @test c.α < 1
+    end
+    # the default is the geometric mean of the estimate λ̃₂ ≈ 1/4 and 1, i.e. ρ ≈ 1/2
+    @test certify_spectral_gap(B, Q).ρ ≈ 1 / 2 atol = 1e-12
+    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = 1.5)
+    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = 0.2)
+    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = :median)
+end
