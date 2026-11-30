@@ -50,7 +50,16 @@
     @test ϕ(0.25) == 0.0
     @test ϕ(0.75) == 0.0
 
-    @test integral_covector(B) == 1 / 5 * ones(Interval{Float64}, 5)'
+    # ∫ of the hats on the nodes k/4: h = 1/4 inside, h/2 at the ends (each end hat is cut
+    # at 0 or 1); until 2026-11-30 every weight was 1/5.
+    w = vec(collect(integral_covector(B)))
+    @test all(in_interval(e, x) for (e, x) in zip([1 / 8, 1 / 4, 1 / 4, 1 / 4, 1 / 8], w))
+    @test in_interval(1, sum(w))
+    @test all(in_interval(0, sum(w .* v)) for v in RigorousInvariantMeasures.AverageZero(B))
+    @test length(collect(RigorousInvariantMeasures.AverageZero(B))) == 4
+    Bp = HatNP([0.0, 0.25, 0.75, 1.0])
+    @test all(in_interval(e, x) for (e, x) in zip([1 / 8, 3 / 8, 3 / 8, 1 / 8], vec(collect(integral_covector(Bp)))))
+    @test_throws ArgumentError collect(RigorousInvariantMeasures.AverageZero(Bp))
     @test one_vector(B) == ones(5)
 
     D = mod1_dynamic(x -> 2 * x)
@@ -67,7 +76,9 @@
     @test RigorousInvariantMeasures.change_of_basis(BU, BH, v) == ones(5)
 
 
-    @test RigorousInvariantMeasures.evaluate_integral(B, 1, Float64) == 0.25
+    @test in_interval(0.125, RigorousInvariantMeasures.evaluate_integral(B, 1, Float64))
+    @test in_interval(0.25, RigorousInvariantMeasures.evaluate_integral(B, 2, Float64))
+    @test in_interval(1, RigorousInvariantMeasures.integral(B, ones(5)))
 
     Q = DiscretizedOperator(B, D)
 
@@ -81,8 +92,11 @@
     Q = DiscretizedOperator(B, D)
 
     norms = powernormbounds(B, D, Q = Q)
-    @test norms[10] < 1.0
-    @test all(norms[1:9] .>= 1.0)
+    # With the average-zero vectors 2e₁ - eⱼ, e₁ - eₙ of the corrected weights (2026-11-30)
+    # the computed norms are 2^(11-k) - 1 for k ≤ 10, and first fall below 1 at k = 11; with
+    # the earlier e₁ - eⱼ, not average zero for these weights, they did at k = 10.
+    @test norms[11] < 1.0
+    @test all(norms[1:10] .>= 1.0)
 
     @test RigorousInvariantMeasures.invariant_measure_strong_norm_bound(B, D) == 0.0
 end

@@ -77,6 +77,10 @@ function equal_up_to_order(X, Y)
 end
 
 is_full_branch(b::MonotonicBranch{T,S}, X) where {T,S} = equal_up_to_order(b.Y, X)
+# whether the enclosures b.Y and X can hold the same pair of points, in either order
+_meets(a, c) = !isdisjoint_interval(interval(a), interval(c))
+_may_be_full_branch(b::MonotonicBranch, X) =
+    (_meets(b.Y[1], X[1]) && _meets(b.Y[2], X[2])) || (_meets(b.Y[1], X[2]) && _meets(b.Y[2], X[1]))
 is_increasing(b::MonotonicBranch) = b.increasing
 
 import Base.reverse
@@ -171,6 +175,17 @@ function PwMap(
         push!(branches, MonotonicBranch(Ts[k], (ep[k], ep[k+1]), y_endpoints))
     end
     X = (ep[begin], ep[end])
+    # A `full_branch = true` from the caller is accepted when the enclosures allow it, i.e.
+    # when every branch's (Y[1], Y[2]) can be (X[1], X[2]) in one of the two orders (rounding
+    # may keep the enclosures from being equal); it is refused when they exclude it. (Until
+    # 2026-11-30 it was accepted unchecked.)
+    if full_branch
+        for (k, b) in enumerate(branches)
+            _may_be_full_branch(b, X) || throw(ArgumentError(
+                "full_branch = true, but branch $k maps its domain to ($(b.Y[1]), $(b.Y[2])), " *
+                "which cannot be ($(X[1]), $(X[2]))"))
+        end
+    end
     full_branch_detected = full_branch || all(is_full_branch(b, X) for b in branches)
     return PwMap(branches; full_branch = full_branch_detected)
 end
@@ -565,20 +580,45 @@ function mod1_dynamic(
 end
 
 """
-    Create explicitly D1 ∘ D2 as a PwMap; remark that the endpoints 
-    of D1 must be ordered with respect to the canonical order on R.
+    composedPwMap(D1::PwMap, D2::PwMap)
+
+Create explicitly D1 ∘ D2 as a PwMap; remark that the endpoints of D1 must be ordered with
+respect to the canonical order on R.
+
+The pieces are the intervals between consecutive preimages under the branches of `D2` of the
+endpoints ``e_1 < … < e_{k+1}`` of `D1`; on a piece labelled ``(j, b)`` the branch `b` of `D2`
+maps into the domain ``[e_j, e_{j+1}]`` of the branch `j` of `D1`. Its endpoints go to
+``e_j, e_{j+1}`` (reversed if `b` decreases), or to `b.Y` at the ends of the branch `b`, and
+the composed branch takes the enclosures of `D1` there: `Y` of branch `j` at ``e_j, e_{j+1}``,
+`f` of branch `j` elsewhere. It increases if and only if the two branches run the same way.
+(Until 2026-11-30 every piece was given `Y` and `increasing` of branch `j` of `D1`, which is
+wrong when `b` decreases or does not cover ``[e_j, e_{j+1}]``.)
 """
 function composedPwMap(D1::PwMap, D2::PwMap)
-    y_endpoints = endpoints(D1)
-    x, xlabel = preimages_and_branches(y_endpoints, D2; ϵ = 1e-13, max_iter = 100)
+    e = endpoints(D1)
+    x, xlabel = preimages_and_branches(e, D2; ϵ = 1e-13, max_iter = 100)
     push!(x, D2.branches[end].X[2])
-    branches = [
-        MonotonicBranch(
-            D1.branches[brid1].f ∘ D2.branches[brid2].f,
-            (x[i], x[i+1]),
-            D1.branches[brid1].Y,
-        ) for (i, (brid1, brid2)) in enumerate(xlabel)
-    ]
+    npieces = length(xlabel)
+    branches = MonotonicBranch[]
+    for (i, (j, bid)) in enumerate(xlabel)
+        b1, b2 = D1.branches[j], D2.branches[bid]
+        first_piece = i == 1 || xlabel[i-1][2] != bid
+        last_piece = i == npieces || xlabel[i+1][2] != bid
+        lo, hi = b2.increasing ? (e[j], e[j+1]) : (e[j+1], e[j])
+        v_left = first_piece ? b2.Y[1] : lo
+        v_right = last_piece ? b2.Y[2] : hi
+        g(v) = isequal_interval(v, e[j]) ? b1.Y[1] :
+               isequal_interval(v, e[j+1]) ? b1.Y[2] : b1.f(v)
+        push!(
+            branches,
+            MonotonicBranch(
+                b1.f ∘ b2.f,
+                (x[i], x[i+1]),
+                (g(v_left), g(v_right)),
+                b1.increasing == b2.increasing,
+            ),
+        )
+    end
 
     # full_branch is defined conservatively; it is possible that non-full-branch dynamics
     # composed could yield a full-branch composed dynamic

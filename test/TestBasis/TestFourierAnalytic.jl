@@ -72,3 +72,16 @@ end
     # ... and the enclosures must actually be tight, not vacuously overlapping.
     @test maximum(max(radius(real(z)), radius(imag(z))) for z in M_fast) < 1e-11
 end
+
+@testset "FourierAnalytic Dual needs full increasing branches" begin
+    # Until 2026-11-30 the is_full_branch check was commented out and decreasing or non-full
+    # branches produced collocation terms of the wrong shape, silently.
+    B = FourierAnalytic(8, 64)
+    tent = PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1])           # full, second branch decreasing
+    @test_throws ArgumentError RigorousInvariantMeasures.Dual(B, tent; ϵ = 1e-13, max_iter = 100)
+    half = PwMap([x -> 1.5x, x -> 1.5x - 1], [0, 2 / 3, 1])     # not full
+    @test_throws ArgumentError RigorousInvariantMeasures.Dual(B, half; ϵ = 1e-13, max_iter = 100)
+    D = mod1_dynamic(x -> 2x + 0.5x * (1 - x))
+    dual = RigorousInvariantMeasures.Dual(B, D; ϵ = 1e-13, max_iter = 100)
+    @test sort(dual.xlabel) == sort([1:length(B.p); 1:length(B.p)])
+end

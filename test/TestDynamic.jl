@@ -215,11 +215,32 @@ using RigorousInvariantMeasures: is_full_branch, is_increasing
     @test all([in_interval(1.0, b.f(b.X[1])) for b in E.branches])
     @test all([isapprox(mid(b.f(b.X[2])), 0.0, atol = 1e-8) for b in E.branches])
 
+    # D3 decreases and D1 increases, so every composed branch decreases, from 1 to 0
+    # (until 2026-11-30 each was given Y = (0, 1) and increasing = true, those of D1)
+    @test all(!b.increasing for b in E.branches)
+    @test all(in_interval(1, b.Y[1]) && in_interval(0, b.Y[2]) for b in E.branches)
+
     x = 0.3
     @test E.branches[1].f(x) == 2 * ((1 - x)^2 + (1 - x) - 1) - 1
     @test E.branches[2].f(x) == 2 * ((1 - x)^2 + (1 - x) - 1)
     @test E.branches[3].f(x) == 2 * ((1 - x)^2 + (1 - x)) - 1
     @test E.branches[4].f(x) == 2 * ((1 - x)^2 + (1 - x))
+end
+
+@testset "composedPwMap: Lorenz ∘ Lorenz, and full_branch checked" begin
+    # Both branches of the Lorenz map decrease, so the composed branches increase; Y must
+    # enclose the composed map at the ends of each piece.
+    L = Lorenz()
+    E = RigorousInvariantMeasures.composedPwMap(L, L)
+    @test all(b.increasing for b in E.branches)
+    @test all(
+        !isdisjoint_interval(b.Y[k], b.f(b.X[k])) for b in E.branches for k = 1:2
+    )
+
+    # full_branch = true is refused when the enclosures exclude it (until 2026-11-30 it was
+    # accepted unchecked), and accepted when they allow it
+    @test_throws ArgumentError PwMap([x -> 1.5x, x -> 1.5x - 1], [0, 2 / 3, 1]; full_branch = true)
+    @test is_full_branch(PwMap([x -> 2x, x -> 2x - 1], [0, 0.5, 1]; full_branch = true))
 end
 
 @testset "FastLorenz" begin

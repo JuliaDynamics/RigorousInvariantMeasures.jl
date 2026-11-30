@@ -58,9 +58,8 @@ function distance_from_invariant(
     dfly_coefficients = basis_dfly(B, D),
 )
     check_dfly_coefficients(B, D, dfly_coefficients; dominating = true)
-    if ε₂ > 1e-8
-        @error "w does not seem normalized correctly"
-    end
+    # the bound divides by 1 - ε₂, ε₂ ≥ |∫w - 1|
+    ε₂ < 1 || throw(DomainError(ε₂, "w is not normalised: |∫w - 1| ≤ ε₂ needs ε₂ < 1"))
     us = invariant_measure_strong_norm_bound(B, D; dfly_coefficients = dfly_coefficients)
     Cs = infinite_sum_norms(norms)
     Kh = weak_projection_error(B)
@@ -247,9 +246,8 @@ function distance_from_invariant_residual(
     ),
 )
     check_dfly_coefficients(B, D, dfly_coefficients)
-    if ε₂ > 1e-8
-        @error "w does not seem normalized correctly"
-    end
+    # the bound divides by 1 - ε₂, ε₂ ≥ |∫w - 1|
+    ε₂ < 1 || throw(DomainError(ε₂, "w is not normalised: |∫w - 1| ≤ ε₂ needs ε₂ < 1"))
     A = interval(dfly_coefficients[1])
     Bd = interval(dfly_coefficients[2])
     sup(A) < 1 || error("distance_from_invariant_residual: DFLY A ≥ 1; use an iterate")
@@ -357,13 +355,19 @@ end
 """
 Computes bounds for norms of powers, taking (optionally) minimum values for the number of norms to compute
 """
-function powernormbounds(B, D; Q = DiscretizedOperator(B, D), m = 8, threshold = 0.1)
+function powernormbounds(B, D; Q = DiscretizedOperator(B, D), m = 8, threshold = 0.1,
+                         max_doublings = 12)
     computed_norms = []
+    doublings = 0
     while true
         computed_norms = norms_of_powers(B, weak_norm(B), m, Q, integral_covector(B))
         if any(computed_norms .< threshold)
             break
         end
+        doublings < max_doublings || throw(ArgumentError(
+            "powernormbounds: no norm of the first $m powers is below $threshold " *
+            "after $max_doublings doublings of m; the discretization may not contract"))
+        doublings += 1
         m = 2 * m
     end
     normQ = opnormbound(B, weak_norm(B), Q)
@@ -375,11 +379,16 @@ function powernormbounds(B, D; Q = DiscretizedOperator(B, D), m = 8, threshold =
 
     m_extend = 2 * m
     better_norms = []
+    doublings = 0
     while true
         better_norms = refine_norms_of_powers(norms, m_extend)
         if better_norms[end] < 1e-8
             break
         end
+        doublings < max_doublings || throw(ArgumentError(
+            "powernormbounds: the refined norms do not fall below 1e-8 within " *
+            "$m_extend powers"))
+        doublings += 1
         m_extend = 2 * m_extend
     end
 

@@ -40,14 +40,12 @@ function dfly(N1::Type{VarInterval}, N2::Type{L1}, D::PwMap)
     disc = maximum(2 / abs(vec[i] - vec[i+1]) for i = 1:nbranches(D))
 
     if is_full_branch(D)
-        if !(abs(lam) < 1) # these are intervals, so this is *not* equal to abs(lam) >= 1.
-            @error "The function is not expanding"
-        end
+        abs(lam) < 1 || # these are intervals, so this is *not* equal to abs(lam) >= 1.
+            throw(DomainError(lam, "the map is not expanding: no DFLY inequality"))
         return DFLYCoefficients(VarInterval, L1, sup(lam), sup(dist))
     else
-        if !(abs(2 * lam) < 1)
-            @error "Expansivity is insufficient to prove a DFLY. Try with an iterate."
-        end
+        abs(2 * lam) < 1 || throw(DomainError(2 * lam,
+            "expansivity is insufficient to prove a DFLY (2λ ≥ 1); try an iterate"))
         return DFLYCoefficients(VarInterval, L1, sup(2 * lam), sup(dist + lam * disc))
     end
 end
@@ -152,9 +150,8 @@ function dfly(::Type{VarCircle}, ::Type{L1}, D::PwMap)
     if has_monotone_mod1_lift(D)
         c = _better_dfly_pair(_dfly_circle_from_lift(D), c)
     end
-    if !(c.A < 1.0)
-        @error "Expansivity is insufficient for a DFLY on the circle; try an iterate." c
-    end
+    c.A < 1.0 || throw(DomainError(c.A,
+        "expansivity is insufficient for a DFLY on the circle (A ≥ 1); try an iterate"))
     return c
 end
 
@@ -319,9 +316,8 @@ function _dfly_circle_from_lift(D::PwMap)
 
     lam = max_inverse_derivative(D)
     dist = max_distortion(D)
-    if !(abs(lam) < 1) # these are intervals, so this is *not* equal to abs(lam) >= 1.
-        @error "The function is not expanding"
-    end
+    abs(lam) < 1 || # these are intervals, so this is *not* equal to abs(lam) >= 1.
+        throw(DomainError(lam, "the map is not expanding: no DFLY inequality"))
 
     λ_L = abs(inverse_derivative(brs[1].f, brs[1].X[1]))
     λ_R = abs(inverse_derivative(brs[end].f, brs[end].X[2]))

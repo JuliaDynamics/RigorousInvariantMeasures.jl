@@ -65,9 +65,12 @@ using Random
         # A = 2λ + dist·h = 1 and B = 2 dist = 0
         tent = PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1])
         @test !has_monotone_mod1_lift(tent)
-        ct = dfly(VarCircle, L1, tent)
+        ct = RIM._dfly_circle_branchwise(tent)
         @test ct.A == 1.0
         @test ct.B == 0.0
+        # A = 1 does not contract: dfly throws (until 2026-11-30 it logged an @error and
+        # returned the pair)
+        @test_throws DomainError dfly(VarCircle, L1, tent)
 
         # the beta shift read through the statement that assumes nothing: its partial
         # branch costs 2λ, and the pair has the larger B/(1 - A), so the lift's is returned

@@ -271,8 +271,8 @@ and `M_∞ = sup_{z∈Γ} ||(zI-Q)⁻¹||` is the certified resolvent bound from
 """
 function norms_of_powers_resolvent(m::Integer, ρ::Real, M_inf::Real)
     norms = Vector{Float64}(undef, m)
-    ρf = Float64(ρ)
-    M_f = Float64(M_inf)
+    ρf = Float64(ρ, RoundUp)
+    M_f = Float64(M_inf, RoundUp)
     ρk = ρf  # will become ρ^{k+1} after first multiply
     for k = 1:m
         ρk = ρk ⊗₊ ρf  # ρ^{k+1} with upward rounding
@@ -441,9 +441,8 @@ function norms_of_powers_from_coarser_grid(
     dfly_coefficients = basis_dfly(fine_basis, D),
 )
     check_dfly_coefficients(fine_basis, D, dfly_coefficients)
-    if !is_refinement(fine_basis, coarse_basis)
-        @error "The fine basis is not a refinement of the coarse basis"
-    end
+    is_refinement(fine_basis, coarse_basis) ||
+        throw(ArgumentError("the fine basis is not a refinement of the coarse basis"))
     mmax = length(coarse_norms)
     fine_norms = fill(NaN, mmax)
     (strongs, norms) =

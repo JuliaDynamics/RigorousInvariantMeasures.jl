@@ -241,8 +241,10 @@ function ChebyshevDerivative(coeff, x::Interval{T}) where {T}
     return eval_Clenshaw_BackwardSecond(coeff_der, x)
 end
 
-evalChebyshev(coeff, x::Interval) =
-    eval_Clenshaw_BackwardFirst(coeff, interval(mid.(2 * x - 1)))
+# Evaluates on the whole enclosure 2x - 1, not on its midpoint: the radius r of the
+# argument enters the error term of eval_Clenshaw_BackwardFirst (Ledoux-Moroz, Algorithm 2),
+# so the result encloses the polynomial at every point of x.
+evalChebyshev(coeff, x::Interval) = eval_Clenshaw_BackwardFirst(coeff, 2 * x - 1)
 evalChebyshevDerivative(coeff, x::Interval) = 2 * ChebyshevDerivative(coeff, 2 * x - 1)
 function evalChebyschevCentered(coeff, x::Interval)
     m = interval(mid.(x))
@@ -394,18 +396,20 @@ for WK in (C1, L2, L2μ)
     end
 end
 
-"""
+@doc raw"""
     bound_weak_norm_from_linalg_norm(B::Chebyshev)
 
 Returns `(W₁, W₂)` such that `||f||_{C1} ≤ W₁·||ĉ||_{ℓ¹} + W₂·||ĉ||_{ℓ∞}`.
 
-Since |Tⱼ(x)| ≤ 1: ||f||_∞ ≤ ||ĉ||_{ℓ¹}.
-For the derivative: ||f'||_∞ ≤ Σ|cⱼ|·2j² ≤ 2(n-1)²·||ĉ||_{ℓ¹} where n = degree.
+For ``f(x) = \sum_{j=0}^{d} c_j T_j(2x - 1)`` on ``[0, 1]``, with ``d`` = `length(B) - 1`:
+since ``|T_j| \le 1`` on ``[-1, 1]``, ``\|f\|_∞ \le \|ĉ\|_{ℓ^1}``; since
+``f'(x) = 2\sum_j c_j T_j'(2x - 1)`` and ``|T_j'| \le j^2`` on ``[-1, 1]`` (Markov),
+``\|f'\|_∞ \le 2d^2\|ĉ\|_{ℓ^1}``. So ``W_1 = 1 + 2d^2``, attained by ``T_d(2x - 1)``.
+(Until 2026-11-30 this used ``(d - 1)^2``, below the norm of ``T_d(2x - 1)``.)
 """
 function bound_weak_norm_from_linalg_norm(B::Chebyshev{S,C1}) where {S}
-    n = Float64(length(B) - 1, RoundUp)
-    nm1 = n ⊖₋ 1.0
-    W₁ = 1.0 ⊕₊ 2.0 ⊗₊ nm1 ⊗₊ nm1
+    d = Float64(length(B) - 1)
+    W₁ = 1.0 ⊕₊ 2.0 ⊗₊ d ⊗₊ d
     return (W₁, 0.0)
 end
 
@@ -418,8 +422,8 @@ Chebyshev coefficients satisfy |cⱼ| ≤ 2·||f||_∞ for j ≥ 1 and |c₀| �
 so ||ĉ||_{ℓ¹} ≤ (2n-1)·||f||_∞ ≤ (2n-1)·||f||_{C1} where n = length(B).
 """
 function bound_linalg_norm_L1_from_weak(B::Chebyshev{S,C1}) where {S}
-    n = Float64(length(B), RoundUp)
-    return 2.0 ⊗₊ n ⊖₋ 1.0
+    n = Float64(length(B))
+    return 2.0 ⊗₊ n ⊖₊ 1.0
 end
 
 """
@@ -526,7 +530,7 @@ function ChebDualBranch(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_it
 end
 
 function Dual(B::Chebyshev, D::PwMap; ϵ, max_iter)
-    @assert is_full_branch(D)
+    is_full_branch(D) || throw(ArgumentError("Dual(::Chebyshev, D) needs a full-branch map"))
     results =
         collect(ChebDualBranch(B.p, b, 1:length(B.p)-1; ϵ, max_iter) for b in branches(D))
     x = vcat((result[1] for result in results)...)
@@ -574,12 +578,20 @@ does not work. Instead, we compute the Riesz projector P₁ onto the eigenspace 
 eigenvalue 1 (the invariant measure direction) via Schur decomposition, then return
 `(I - P₁) * BM`.
 
-If `certification` is provided (from `certify_spectral_gap`), the projector radii are
-inflated by the certified projector error δ_P to account for the Schur factorization
-error ‖ZTZ* - A‖₂.
+`certification` (from [`certify_spectral_gap`](@ref) for the operator whose matrix is `BM`) is
+required: the projector radii are inflated by its certified projector error δ_P, which accounts
+for the Schur factorization error ‖ZTZ* - A‖₂. Without it the projector is a Float64 estimate
+and the result encloses nothing, so an `ArgumentError` is thrown. `BM` must be the matrix of the
+operator that `certification` was computed for; for a `NonIntegralPreservingDiscretizedOperator`
+that is ``L + e w``, not `Q.L`. The generic `norms_of_powers(B, L2, m, Q, f)` passes neither, so
+on a Chebyshev basis it throws here.
 """
 function restrict_to_average_zero(B::Chebyshev, BM::BallMatrix, f;
                                    certification = nothing)
+    certification === nothing && throw(ArgumentError(
+        "restrict_to_average_zero(::Chebyshev, …) needs `certification` from " *
+        "certify_spectral_gap: without it the Schur projector is not certified. " *
+        "For L² norms on a Chebyshev basis see gram_restrict_to_average_zero."))
     n = size(BM, 1)
 
     # Find eigenvalue closest to 1 via Schur decomposition
@@ -591,11 +603,9 @@ function restrict_to_average_zero(B::Chebyshev, BM::BallMatrix, f;
     proj_result = compute_spectral_projector_schur(BM, [idx_1])
     P1 = proj_result.projector
 
-    # Inflate projector radii by certified error if available
-    if certification !== nothing
-        δ_P = certification.projector_error
-        P1 = BallMatrix(P1.c, P1.r .+ Float64(δ_P))
-    end
+    # Inflate the projector radii by the certified projector error, rounded up
+    δ_P = certification.projector_error::Float64   # an upper bound, rounded up at its source
+    P1 = BallMatrix(P1.c, P1.r .⊕₊ δ_P)
 
     # (I - P₁) · BM acts on complement of eigenvalue 1
     I_n = BallMatrix(Matrix{eltype(BM.c)}(LinearAlgebra.I, n, n))
@@ -732,7 +742,7 @@ function opnormbound(B::Chebyshev, N::Type{C1}, A::Matrix{S}) where {S}
     end
     # D = log(N+1) bounds ||·||_{ℓ¹} ≤ D ||·||_{C¹} via Chebyshev coefficient decay
     # (Theorem 3.12 in Nisoli–Taylor-Crush 2023); columns must be unnormalized.
-    return norm ⊗₊ Float64(log(m + 1), RoundUp)
+    return norm ⊗₊ sup(log(interval(m + 1)))   # log enclosed; Float64(log(m + 1), RoundUp) was the identity
 end
 
 normbound(B::Chebyshev, N::Type{C1}, v) =
@@ -756,7 +766,7 @@ Return the norm of the matrix the NormCacher is working on.
 """
 function get_norm(Cacher::NormCacherC1)
     n = length(Cacher.B)
-    return Cacher.C ⊗₊ Float64(log(n + 1), RoundUp)
+    return Cacher.C ⊗₊ sup(log(interval(n + 1)))   # log enclosed, as above
 end
 
 ###############################################################################
@@ -980,7 +990,7 @@ function l2_measure_conversion_bounds(B::Chebyshev; T = Float64)
     # and the outer ones diagonal, so the product is cheap and the constant sharp.
     Ginv = _verified_inverse(_lebesgue_gram(n, T))
     s = gram_sqrt(B; T = T)
-    return (sup(c_leb), sqrt(upper_bound_L2_opnorm(BallMatrix(s * Ginv * s))))
+    return (sup(c_leb), sqrt_round(upper_bound_L2_opnorm(BallMatrix(s * Ginv * s)), RoundUp))
 end
 
 @doc raw"""
@@ -1443,9 +1453,9 @@ The package-wide convention elsewhere (`Ulam`, `Hat`, `Fourier`) is `B + 1`
 from the Lasota–Yorke coefficients. That is fine when `B > 0`, but it
 **degenerates to exactly 1 for the analytic strong norms**, where `B = 0` by
 construction — and 1 is not an upper bound for ``\|L\|_{L^2}`` unless
-``\sup L\mathbf 1 \le 1``. Hence the direct computation here. We fall back to
-`B + 1` only when no dynamic is supplied or a branch derivative fails to be
-bounded away from zero.
+``\sup L\mathbf 1 \le 1``. Hence the direct computation here. Without a dynamic,
+or when a branch derivative is not bounded away from zero on the cover, an error is
+thrown (until 2026-11-30 both cases returned `B + 1`).
 """
 function bound_weak_norm_abstract(
     B::Chebyshev,
@@ -1454,7 +1464,8 @@ function bound_weak_norm_abstract(
     n::Integer = 1024,
 )
     check_dfly_coefficients(B, D, dfly_coefficients)
-    D === nothing && return dfly_coefficients[2] ⊕₊ 1.0
+    D === nothing && throw(ArgumentError(
+        "bound_weak_norm_abstract(::Chebyshev, D) needs the dynamic D"))
     S = 0.0
     for br in branches(D)
         lo = Inf
@@ -1462,7 +1473,8 @@ function bound_weak_norm_abstract(
             x = br.X[1] + (br.X[2] - br.X[1]) * interval((j - 1) / n, j / n)
             lo = min(lo, inf(abs(derivative(br.f, x))))
         end
-        isfinite(lo) && lo > 0 || return dfly_coefficients[2] ⊕₊ 1.0
+        isfinite(lo) && lo > 0 || throw(DomainError(lo,
+            "|T'| is not bounded away from 0 on a branch; no bound on ‖L‖_{L²}"))
         S = S ⊕₊ (1.0 ⊘₊ lo)
     end
     return sqrt_round(S, RoundUp)
