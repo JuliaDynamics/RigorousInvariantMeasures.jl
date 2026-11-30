@@ -2,8 +2,12 @@
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
 DocumenterCitations = "daee34ce-89f3-4625-b898-19384cb65244"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
+IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
+Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
+Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
 CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
+TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
 
 [sources]
 RigorousInvariantMeasures = {path = ".."}
@@ -12,3 +16,7 @@ CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/Certifie
 
 [compat]
 Documenter = "1"
+IntervalArithmetic = "1"
+Literate = "2"
+Plots = "1"
+TaylorModels = "0.10"

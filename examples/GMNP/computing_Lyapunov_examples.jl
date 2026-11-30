@@ -1,4 +1,6 @@
 using RigorousInvariantMeasures, IntervalArithmetic
+using TaylorModels   # loads TaylorModelsExt, which holds discretizationlogder
+const TMExt = Base.get_extension(RigorousInvariantMeasures, :TaylorModelsExt)
 
 Lanford = mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x))
 NonMarkov = PwMap(
@@ -36,7 +38,7 @@ function compute_lyapunov(D, size_coarse, size_fine)
         distance_from_invariant_residual(B_fine, D, Q_fine, w_fine, norms_fine)
     @info "fine (n=$(length(B_fine))): distance_from_invariant = $error_fine, residual estimate = $error_residual_fine"
 
-    ϕ = discretizationlogder(B_fine, D; degree = 7)
+    ϕ = TMExt.discretizationlogder(B_fine, D; degree = 7)
     lyap = integrateobservable(B_fine, ϕ, w_fine, error_fine)
     return lyap
 end

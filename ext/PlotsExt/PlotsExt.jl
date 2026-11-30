@@ -2,7 +2,6 @@ module PlotsExt
 
 using RigorousInvariantMeasures, Plots
 using RecipesBase
-using LaTeXStrings
 using IntervalArithmetic: mid, Interval, interval
 #COV_EXCL_START
 @recipe f(::Type{ApproxInducedLSV}, D::ApproxInducedLSV) = x -> plottable(D, x)
@@ -21,7 +20,7 @@ the nodes for `Hat` and `HatNP`, an equispaced grid of `[0, 1]` for the other ba
     c = basis_curve(B, w)
     @series begin
         seriestype --> (c.step ? :steppost : :path)
-        label --> L"f_{\delta}"
+        label --> "f_δ"
         c.x, c.y
     end
 end

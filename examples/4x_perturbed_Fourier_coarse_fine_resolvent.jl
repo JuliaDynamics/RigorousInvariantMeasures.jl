@@ -1,3 +1,5 @@
+# # Coarse-fine certification on the circle: power norms and resolvents
+#
 # Comparison of two coarse-fine certification strategies for the circle map
 # T(x) = 2x + sin(2πx)/(4π)  (mod 1), which is real-analytic on the circle, with
 # T'(x) = 2 + cos(2πx)/2 ∈ [3/2, 5/2]. (Until 2026-11-26 the map was

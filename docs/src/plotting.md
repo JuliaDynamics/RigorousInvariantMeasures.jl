@@ -7,7 +7,7 @@ A function written in a basis, `f_δ = Σᵢ wᵢ φᵢ`, can be plotted togethe
 [`RigorousInvariantMeasures.error_display`](@ref); the two plotting extensions only turn them
 into draw calls.
 
-With Plots (load `Plots` and `LaTeXStrings`):
+With Plots (load `Plots`):
 
 ```julia
 plot(B, w)          # the function
