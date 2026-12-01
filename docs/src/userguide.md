@@ -107,8 +107,3 @@ julia> err_fine <= 8e-5
 true
 ```
 
-## Progress bars
-
-```@docs
-show_progress_bars!
-```

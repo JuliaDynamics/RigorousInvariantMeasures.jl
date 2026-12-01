@@ -49,7 +49,7 @@ the density on the 1024 intervals. [`distance_from_invariant`](@ref) returns a f
 number `error`, an upper bound for the ``L^1`` distance between the density with
 coefficients `w` and the density of the absolutely continuous invariant measure of `D`. With
 Plots loaded, `plot(B, w)` draws the density and `plot!(B, error, w)` the error (see
-[Plotting](plotting.md)).
+[Plotting and appearance](appearance.md)).
 
 ## The coarse-fine scheme
 
