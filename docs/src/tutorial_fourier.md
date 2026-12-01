@@ -1,7 +1,7 @@
 # The Fourier basis
 
 This tutorial follows the example
-[Coarse-fine certification on the circle](generated/4x_perturbed_Fourier_coarse_fine_resolvent.md),
+[Coarse-fine certification on the circle](examples/4x_perturbed_Fourier_coarse_fine_resolvent.md),
 for the map ``T(x) = 2x + \sin(2\pi x)/(4\pi) \bmod 1``, which is real-analytic on the circle,
 with ``T'(x) = 2 + \cos(2\pi x)/2 \in [3/2, 5/2]``. The code is shown and not run when the
 documentation is built.

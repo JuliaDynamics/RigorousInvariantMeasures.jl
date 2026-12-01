@@ -43,16 +43,16 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
                         samples = 256,
                         N_candidates = [5, 8, 10, 12, 15, 20, 25, 30, 40, 50],
                         ρ_candidates = [0.85, 0.9, 0.95],
-                        # Small circle around eigenvalue 1 for the Riesz
-                        # projector / fixed-point distance bound.
+                        ## Small circle around eigenvalue 1 for the Riesz
+                        ## projector / fixed-point distance bound.
                         projector_radii = [0.05, 0.1, 0.15],
                         projector_N = 15)
-    # real-analytic on the circle: the caller's hypothesis, checked by CircleMap only
-    # through the overlap of the first derivatives across 0 ~ 1
+    ## real-analytic on the circle: the caller's hypothesis, checked by CircleMap only
+    ## through the overlap of the first derivatives across 0 ~ 1
     D = mod1_dynamic(x -> 2 * x + RigorousInvariantMeasures.sinpi(2 * x) / (4π);
                      circle_smoothness = :ω)
 
-    # --- Bases (weighted W^{2,1} strong, L² weak, L¹ aux) ----------------
+    ## --- Bases (weighted W^{2,1} strong, L² weak, L¹ aux) ----------------
     B_coarse = FourierAdjoint(k_coarse, n_grid, D, 2)
     B_fine = FourierAdjoint(k_fine, n_grid, D, 2)
     @info "Weighted strong norm" weights = strong_norm(B_coarse).a A_target =
@@ -61,16 +61,16 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
     a, b = basis_dfly(B_coarse, D)
     @info "DFLY constants  (‖Lf‖_s ≤ a·‖f‖_s + b·‖f‖_aux)" a b
 
-    # --- Discretize ------------------------------------------------------
+    ## --- Discretize ------------------------------------------------------
     time_coarse = @elapsed Q_coarse = DiscretizedOperator(B_coarse, D)
     time_fine = @elapsed Q_fine = DiscretizedOperator(B_fine, D)
     @info "Assembled" time_coarse time_fine
 
-    # --- Strategy 1: existing power-norm coarse-fine ---------------------
+    ## --- Strategy 1: existing power-norm coarse-fine ---------------------
     time_norms_coarse = @elapsed norms_coarse = powernormbounds(B_coarse, D; Q = Q_coarse)
     normQ_fine_pow = opnormbound(B_fine, weak_norm(B_fine), Q_fine)
-    # finepowernormbounds throws when the two-grid bound does not contract on this pair
-    # of grids; the comparison then records that strategy 1 did not close.
+    ## finepowernormbounds throws when the two-grid bound does not contract on this pair
+    ## of grids; the comparison then records that strategy 1 did not close.
     norms_fine_pow = Float64[]
     time_norms_fine_pow = @elapsed try
         norms_fine_pow = finepowernormbounds(B_coarse, B_fine, D, norms_coarse;
@@ -79,16 +79,16 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
         @warn "Power-norm coarse-fine did not close" exception = err
     end
 
-    # Empirical mixing rate from the bound sequence: ρ̂ ≈ ‖L_fine^n‖^{1/n}
+    ## Empirical mixing rate from the bound sequence: ρ̂ ≈ ‖L_fine^n‖^{1/n}
     n_pow = length(norms_fine_pow)
     rho_powernorm = n_pow == 0 ? Inf : norms_fine_pow[end]^(1 / n_pow)
     n_pow > 0 && @info "Power-norm coarse-fine" first_term = norms_fine_pow[1] last_term =
         norms_fine_pow[end] sequence_length = n_pow rho_powernorm time_norms_fine_pow
 
-    # --- Strategy 2: resolvent coarse-fine -------------------------------
-    # (a) Numerical eigenvalues of the coarse operator. Sanity check on the
-    # spectral structure: largest non-trivial modulus tells us how close to 1
-    # we can place a contour before R_w_coarse explodes.
+    ## --- Strategy 2: resolvent coarse-fine -------------------------------
+    ## (a) Numerical eigenvalues of the coarse operator. Sanity check on the
+    ## spectral structure: largest non-trivial modulus tells us how close to 1
+    ## we can place a contour before R_w_coarse explodes.
     BM_coarse = BallMatrix(Q_coarse.L)
     ev_coarse = eigvals(BM_coarse.c)
     idx_one = argmin(abs.(ev_coarse .- 1.0))
@@ -96,17 +96,17 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
                               for i in eachindex(ev_coarse) if i != idx_one)
     @info "Coarse spectral data" second_largest
 
-    # (b) Coarse-level Schur build (shared across contour candidates).
+    ## (b) Coarse-level Schur build (shared across contour candidates).
     time_schur = @elapsed schur_data = CS.compute_schur_and_error(BM_coarse)
 
-    # (c) Bound ‖L_fine‖_{L²} via BallArithmetic (independent of contour).
+    ## (c) Bound ‖L_fine‖_{L²} via BallArithmetic (independent of contour).
     BM_fine = BallMatrix(Q_fine.L)
     time_opnorm = @elapsed M_L2_fine = upper_bound_L2_opnorm(BM_fine)
     @info "Fine ‖L_fine‖_{L²} (BallArithmetic)" M_L2_fine time_opnorm
 
-    # (d) Sweep contour radius × N. Prop A.14 closure is sensitive to both:
-    # ρ closer to 1 shrinks the strong-resolvent K(z) inflation, and N balances
-    # a^N · E_{k,w→s} against |z|^{-N} b_N.
+    ## (d) Sweep contour radius × N. Prop A.14 closure is sensitive to both:
+    ## ρ closer to 1 shrinks the strong-resolvent K(z) inflation, and N balances
+    ## a^N · E_{k,w→s} against |z|^{-N} b_N.
     contour_results = Vector{NamedTuple}()
     for ρ in ρ_candidates
         if ρ <= second_largest
@@ -123,11 +123,11 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
         cert === nothing && continue
         R_w_coarse = cert.resolvent_original
         K_z = strong_resolvent_lift(B_coarse, D, ρ, R_w_coarse)
-        # Sweep N. Honest constants — M is the package default
-        # `bound_weak_norm_abstract(B, D)` = b + 1, not a manually-asserted
-        # tighter value. Since M > 1 here, b_N = b·(M^N − a^N)/(M − a) grows
-        # exponentially as O(M^N), and there is at most a small window of N
-        # where (a/|z|)^N · E_{k,w→s} balances (M/|z|)^N · b/(M-a).
+        ## Sweep N. Honest constants — M is the package default
+        ## `bound_weak_norm_abstract(B, D)` = b + 1, not a manually-asserted
+        ## tighter value. Since M > 1 here, b_N = b·(M^N − a^N)/(M − a) grows
+        ## exponentially as O(M^N), and there is at most a small window of N
+        ## where (a/|z|)^N · E_{k,w→s} balances (M/|z|)^N · b/(M-a).
         for N in N_candidates
             R_w_fine = coarse_fine_weak_resolvent(
                 B_fine, D, ρ, K_z;
@@ -141,19 +141,19 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
         @info "Coarse cert at ρ" ρ R_w_coarse K_z
     end
 
-    # Pick the contour with the smallest finite R_w_fine, if any.
+    ## Pick the contour with the smallest finite R_w_fine, if any.
     finite_results = filter(r -> isfinite(r.R_w_fine), contour_results)
     best = isempty(finite_results) ? nothing : argmin(r -> r.R_w_fine, finite_results)
     if best === nothing
         @warn "Prop A.14 did not close at any (ρ, N) — see b_N analysis below."
     end
 
-    # --- b_N diagnostic --------------------------------------------------
-    # Print the structure of the perturbation factor at each (ρ, N) so the
-    # role of b_N is explicit. The package's DFLY is on (s, aux), so the
-    # M inside b_N is the aux-norm contractivity (M_aux = 1 for the L¹-
-    # preserving transfer operator) and the b is rescaled by M_2 =
-    # aux_weak_bound(B). With M_aux = 1, b_N saturates at b·M_2/(1−a).
+    ## --- b_N diagnostic --------------------------------------------------
+    ## Print the structure of the perturbation factor at each (ρ, N) so the
+    ## role of b_N is explicit. The package's DFLY is on (s, aux), so the
+    ## M inside b_N is the aux-norm contractivity (M_aux = 1 for the L¹-
+    ## preserving transfer operator) and the b is rescaled by M_2 =
+    ## aux_weak_bound(B). With M_aux = 1, b_N saturates at b·M_2/(1−a).
     a, b = basis_dfly(B_coarse, D)
     M_aux = 1.0
     M_2 = RigorousInvariantMeasures.aux_weak_bound(B_fine)
@@ -162,7 +162,7 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
     Δ_k = RigorousInvariantMeasures.weak_projection_error(B_fine)
     @info "Diagnostic constants (package convention)" a b M_aux M_2 b_eff E_kws Δ_k
 
-    # --- Summary ---------------------------------------------------------
+    ## --- Summary ---------------------------------------------------------
     println()
     println("─"^72)
     println("Standing constants (basis interface, k_fine = $(k_fine)):")
@@ -211,12 +211,12 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
     end
     println("─"^72)
 
-    # --- Riesz projector / fixed-point distance --------------------------
-    # Small circle Γ = {|z-1| = r}. CertifScripts is run on the coarse 128
-    # matrix only (small enough to Schur cheaply); Prop A.7 lifts the
-    # coarse weak certificate to K(z) = R_s(z, L), and Prop A.14 propagates
-    # to R_w(z, L_fine) on Γ. Then Lemma A.11 + contour integral gives
-    #   ‖P_L − P_{L_fine}‖_{s→w} ≤ r · sup_Γ R_w(z, L_fine) · δ_fine · K(z).
+    ## --- Riesz projector / fixed-point distance --------------------------
+    ## Small circle Γ = {|z-1| = r}. CertifScripts is run on the coarse 128
+    ## matrix only (small enough to Schur cheaply); Prop A.7 lifts the
+    ## coarse weak certificate to K(z) = R_s(z, L), and Prop A.14 propagates
+    ## to R_w(z, L_fine) on Γ. Then Lemma A.11 + contour integral gives
+    ##   ‖P_L − P_{L_fine}‖_{s→w} ≤ r · sup_Γ R_w(z, L_fine) · δ_fine · K(z).
     println("Riesz projector distance on Γ = {|z-1| = r} (CertifScripts on coarse,")
     println("Prop A.7+A.14 propagation, Lemma A.11 + contour):")
     println("  r       R_w_coarse  K_z        R_w_fine     ‖P_L − P_{L_fine}‖_{s→w}")
@@ -252,4 +252,4 @@ function runComparison(; n_grid = 16384, k_coarse = 128, k_fine = 512,
     )
 end
 
-runComparison()
+runComparison();

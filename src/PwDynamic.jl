@@ -6,7 +6,7 @@ using ..RigorousInvariantMeasures:
 using TaylorSeries: Taylor1
 using IntervalArithmetic, IntervalOptimisation
 
-export PwMap,
+export PwMap, rescale, RescaledBranch,
     preim,
     nbranches,
     plottable,
@@ -188,6 +188,77 @@ function PwMap(
     end
     full_branch_detected = full_branch || all(is_full_branch(b, X) for b in branches)
     return PwMap(branches; full_branch = full_branch_detected)
+end
+
+@doc raw"""
+    RescaledBranch(f, a, w)
+
+The branch ``y \mapsto (f(a + w y) - a)/w`` of a map conjugated by the affine map
+``x = a + w y``, as built by [`rescale`](@ref). Its derivatives at ``y`` are those of `f` at
+``a + w y``; `derivative` and `inverse_derivative` are taken from `f` there, so that derivatives
+written by hand for `f` (with [`@define_with_derivatives`](@ref) or a method of
+`inverse_derivative`) are used.
+"""
+struct RescaledBranch{F,S} <: Function
+    f::F
+    a::S
+    w::S
+end
+(r::RescaledBranch)(y) = (r.f(r.a + r.w * y) - r.a) / r.w
+derivative(r::RescaledBranch, y) = derivative(r.f, r.a + r.w * y)
+inverse_derivative(r::RescaledBranch, y) = inverse_derivative(r.f, r.a + r.w * y)
+
+@doc raw"""
+    rescale(D::PwMap, a, b; y_endpoints = nothing) -> PwMap
+
+The restriction of `D` to an invariant interval ``J = [a, b]``, conjugated to ``[0, 1]`` by
+``x = a + (b - a) y``: the `PwMap` with branches ``y \mapsto (T(a + (b-a)y) - a)/(b - a)``
+([`RescaledBranch`](@ref)) on the pieces of ``J`` cut by the branch points of `D` inside it.
+Slopes are unchanged by the conjugation.
+
+`y_endpoints` (a matrix with one row per branch, as for [`PwMap`](@ref)) gives the images of the
+branch ends in the rescaled coordinates; pass them when they are known exactly (for instance
+`0` or `1` when an end of a branch is mapped onto an end of ``J``), since the enclosures computed
+from the branches are never exactly `0` or `1` and an end that is not recognised as mapped onto
+an end of ``[0, 1]`` counts as hanging in [`dfly_rychlik`](@ref). Without them they are computed.
+``T(J) \subseteq J`` is checked from the enclosures of the images of the branch ends (each branch
+is monotone): the images, as given in `y_endpoints` or as computed, must lie in ``[0, 1]``, and a
+given image must meet the enclosure computed from the branch; an `ArgumentError` is thrown
+otherwise. Values given in `y_endpoints` are the caller's statement of the exact images.
+
+If ``\tilde\rho`` is a density of the rescaled map, ``\rho(x) = \tilde\rho((x - a)/(b - a))/(b - a)``
+is a density on ``J`` of the restriction of `D`, and the conjugation preserves the ``L^1``
+distance between densities: ``\|\rho - \sigma\|_{L^1(J)} = \|\tilde\rho - \tilde\sigma\|_{L^1[0, 1]}``.
+The variation of ``\rho`` on ``J`` is that of ``\tilde\rho`` divided by ``b - a``.
+"""
+function rescale(D::PwMap, a, b; y_endpoints = nothing)
+    a, b = interval(a), interval(b)
+    w = b - a
+    sup(a) < inf(b) || throw(ArgumentError("rescale needs a < b, got $a and $b"))
+    fs = Function[]; X = Interval{Float64}[]
+    for br in D.branches
+        l, r = br.X
+        (sup(r) <= inf(a) || inf(l) >= sup(b)) && continue      # no overlap with J
+        lo = inf(l) >= sup(a) ? l : a
+        hi = sup(r) <= inf(b) ? r : b
+        push!(fs, RescaledBranch(br.f, a, w))
+        isempty(X) && push!(X, (lo - a) / w)
+        push!(X, (hi - a) / w)
+    end
+    X[1] = interval(0)
+    X[end] = interval(1)
+    Y = y_endpoints === nothing ? hcat([fs[k](X[k]) for k in eachindex(fs)], [fs[k](X[k+1]) for k in eachindex(fs)]) :
+        y_endpoints
+    unit = interval(0, 1)
+    for k in eachindex(fs), j = 1:2
+        y = fs[k](X[k+j-1])
+        claimed = interval(Y[k, j])
+        isempty_interval(intersect_interval(y, claimed)) &&
+            throw(ArgumentError("y_endpoints[$k, $j] = $claimed is not in the enclosure $y of the image"))
+        issubset_interval(claimed, unit) ||
+            throw(ArgumentError("T(J) ⊄ J: branch $k maps an end to $claimed in rescaled coordinates"))
+    end
+    return PwMap(fs, X, Y)
 end
 
 function intersect_domain(D::PwMap, x)

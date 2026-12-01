@@ -101,3 +101,15 @@ certified bound on the discrete resolvent and a lower bound on ``|z|``, and retu
   the step of the lemma applies ``P_h`` only to the strong function ``L(P_h - I)f``, where
   ``\|P_hg\|_w \le \|g\|_w + K_h\|g\|_s``, which needs ``C_s \ge \|P_h\|_{s\to s}``, not
   provided by these bases.
+
+## Planned: a Var_p Lasota-Yorke inequality
+
+A Keller-type inequality in the space ``BV_{1,1/p}``: [GalatoloNisoli2016; Theorem 25](@cite),
+with the projection bound [GalatoloNisoli2016; Theorem 26](@cite)
+(``\|f - \pi_\delta f\|_{L^1} \le \delta^r \mathrm{var}_{1,r}(f)``). It needs ``1/T'`` of bounded
+universal ``p``-variation and ``\|1/T'\|_\infty < 1``, and no ``T''``, so branches may have infinite
+derivatives at their ends. The coefficient of ``\mathrm{var}_{1,1/p}(f)`` in (17) is printed as
+``(2+\xi)/\alpha^{1/p}`` with ``\alpha = \|1/T'\|_\infty < 1``, which exceeds ``2``; it is probably
+``(2+\xi)\,\alpha^{1/p}``, to be checked against Theorems 3.2 and 3.5 of G. Keller, "Generalized
+bounded variation and applications to piecewise monotonic transformations", which is not in the
+library. Until then, maps of this kind are handled in ``\mathrm{Var}`` by `dfly_rychlik`.

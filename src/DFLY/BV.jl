@@ -116,6 +116,176 @@ function _dfly_eslami_gora(D::PwMap)
     return DFLYCoefficients(VarInterval, L1, A, sup(B))
 end
 
+@doc raw"""
+    dfly_rychlik(VarInterval, L1, D::PwMap; base = D, pieces = (10, 20, 40, 80)) -> DFLYCoefficients
+
+Constants ``(A, B)`` with ``\mathrm{Var}(Lf) \le A\,\mathrm{Var}(f) + B\,\|f\|_{L^1}`` on ``[0, 1]``,
+from [BoyarskyGora1997; Lemmas 5.4.2 and 5.4.3](@cite) (after Rychlik): with ``g = 1/|T'|`` on the
+interiors of the branches and ``g = 0`` at the branch points, and ``Q`` a finite partition finer
+than the branches,
+
+```math
+A = \|g\|_\infty + \max_{K\in Q} V_K g, \qquad B = \max_{K\in Q} \frac{V_K g}{|K|}.
+```
+
+Only ``g`` and its variation enter, not ``T''``, so a branch may have an infinite derivative at an
+end (``g \to 0`` there). ``Q`` is the ``m`` equal pieces of each branch, the last piece of a branch
+and the first of the next forming one ``K`` around their common point; each ``m`` in `pieces` is
+tried and the pair with the least ``B/(1 - A)`` is returned. In ``V_K g`` the jump of ``g`` at a
+branch end counts only if the end *hangs*, i.e. its image (`Y` of the branch) is not certified
+equal to an end of the domain: when it is, the corresponding term of ``Lf`` has no jump inside
+``(0, 1)``. This restriction refines the lemma; see the proof page.
+
+The branches of `D` are compositions (`∘`, as built by `D1 ∘ D2`) of branches of `base`, and ``g``
+is the product of the one-step factors ``1/|T_{c_j}'|(T^j x)``, each evaluated with
+`inverse_derivative` (so that a closed form written for a branch of `base` is used) on its
+argument intersected with its branch's domain. On a piece ``K = [u, v]`` of a branch,
+
+```math
+\sup_K g \le \prod_j \max(f_j(u), f_j(v)), \qquad
+V_K g \le \sum_j |f_j(v) - f_j(u)| \prod_{i\ne j} \max(f_i(u), f_i(v)),
+```
+
+where ``\max(f_j(u), f_j(v))`` and ``|f_j(v) - f_j(u)|`` are used when the derivative of
+`x -> inverse_derivative(f, x)` (`f` the one-step branch), enclosed on the image ``T^j(K)``, has a
+certified sign, so that ``f_j`` is monotone on ``K``; otherwise, if that derivative is bounded
+on ``T^j(K)``, the enclosure of ``|1/T'|`` on ``T^j(K)`` and ``\sup|(1/T')'|\,|T^j(K)|``. The
+second inequality is ``\mathrm{Var}(fg) \le \mathrm{Var}(f)\sup|g| + \sup|f|\,\mathrm{Var}(g)``.
+A `DomainError` is thrown where neither the sign nor a bound is certified, and if ``A \ge 1``
+for every ``m``.
+"""
+function dfly_rychlik(::Type{VarInterval}, ::Type{L1}, D::PwMap; base::PwMap = D,
+                      pieces = (10, 20, 40, 80))
+    best = nothing
+    for (A, B) in _rychlik_pairs(D; base, pieces)
+        A < 1 || continue
+        if best === nothing || B / (1 - A) < best[2] / (1 - best[1])
+            best = (A, B)
+        end
+    end
+    best === nothing && throw(DomainError(pieces, "the Rychlik constant A is not below 1 for any number of pieces; try an iterate"))
+    return DFLYCoefficients(VarInterval, L1, best[1], best[2])
+end
+
+# The pairs (A, B) of the inequality of `dfly_rychlik`, one for each number of pieces in
+# `pieces`, whatever A is: the inequality Var(Lf) ≤ A Var(f) + B‖f‖_{L¹} holds also with A ≥ 1
+# (used, for instance, to show that L maps functions of bounded variation to functions of
+# bounded variation). `dfly_rychlik` keeps the one with A < 1 and the least B/(1 - A).
+function _rychlik_pairs(D::PwMap; base::PwMap = D, pieces = (10, 20, 40, 80))
+    a0, a1 = domain(D)
+    unit = (interval(a0), interval(a1))
+    flatten(f) = f isa ComposedFunction ? vcat(flatten(f.inner), flatten(f.outer)) : Any[f]
+    function base_index(f)
+        k = findfirst(br -> br.f === f, base.branches)
+        k === nothing && throw(ArgumentError("a one-step map of D is not a branch of base"))
+        return k
+    end
+    domain_of(f) = (X = base.branches[base_index(f)].X; hull(X[1], X[2]))
+    # the factors f_j = |1/T'|(T^j x) at an interval x of a branch with one-step maps fs
+    function factors(fs, x)
+        out = Interval{Float64}[]
+        y = x
+        for f in fs
+            yc = intersect_interval(y, domain_of(f))
+            isempty_interval(yc) && throw(DomainError(y, "an orbit leaves the branch it is assigned to"))
+            push!(out, try
+                abs(inverse_derivative(f, yc))
+            catch e
+                e isa DomainError || rethrow()
+                throw(DomainError(yc, "1/T' cannot be evaluated at a branch end (the default " *
+                    "inverse_derivative differentiates the branch, which fails where T' is infinite); " *
+                    "define inverse_derivative for the branch in closed form"))
+            end)
+            y = f(yc)
+        end
+        return out
+    end
+    # on a piece K = [u, v] of a branch: for each factor, an upper bound of its sup and of its
+    # variation on K. T^j maps K monotonically onto the interval Y_j between T^j(u) and T^j(v), so
+    # Var_K f_j = Var_{Y_j} h_j with h_j = |1/T'| on its branch. If the derivative of 1/T' has a
+    # certified sign on Y_j, h_j is monotone there and its variation is |h_j(end) - h_j(start)|;
+    # otherwise, if that derivative is bounded on Y_j, Var ≤ sup|h_j'| |Y_j|; otherwise throw.
+    function piece(fs, u, v)
+        su = Interval{Float64}[]; va = Interval{Float64}[]
+        yu, yv = u, v
+        for f in fs
+            dom = domain_of(f)
+            a_ = intersect_interval(yu, dom); b_ = intersect_interval(yv, dom)
+            (isempty_interval(a_) || isempty_interval(b_)) &&
+                throw(DomainError(yu, "an orbit leaves the branch it is assigned to"))
+            Y = intersect_interval(hull(a_, b_), dom)
+            ha, hb = try
+                abs(inverse_derivative(f, a_)), abs(inverse_derivative(f, b_))
+            catch e
+                e isa DomainError || rethrow()
+                throw(DomainError(Y, "1/T' cannot be evaluated at a branch end (the default " *
+                    "inverse_derivative differentiates the branch, which fails where T' is infinite); " *
+                    "define inverse_derivative for the branch in closed form"))
+            end
+            d = try
+                derivative(x -> inverse_derivative(f, x), Y)
+            catch
+                emptyinterval()
+            end
+            if !isempty_interval(d) && (inf(d) >= 0 || sup(d) <= 0)
+                push!(su, interval(max(sup(ha), sup(hb))))
+                push!(va, interval(sup(abs(hb - ha))))
+            elseif !isempty_interval(d) && isbounded(d)
+                push!(su, interval(sup(abs(inverse_derivative(f, Y)))))
+                push!(va, interval(sup(abs(d)) * sup(diam(Y))))
+            else
+                throw(DomainError(Y, "neither the sign nor a bound of (1/T')' is certified on a piece"))
+            end
+            yu, yv = f(a_), f(b_)
+        end
+        supg = prod(su)
+        var = sum(va[j] * prod((su[k] for k in eachindex(su) if k != j); init = interval(1.0))
+                  for j in eachindex(su))
+        return supg, var
+    end
+    branchdata = map(D.branches) do br
+        fs = flatten(br.f)
+        hang_l = !(isequal_interval(br.Y[1], unit[1]) || isequal_interval(br.Y[1], unit[2]))
+        hang_r = !(isequal_interval(br.Y[2], unit[1]) || isequal_interval(br.Y[2], unit[2]))
+        gl = prod(factors(fs, br.X[1]))
+        gr = prod(factors(fs, br.X[2]))
+        (fs = fs, X = br.X, hang_l = hang_l, hang_r = hang_r, gl = sup(gl), gr = sup(gr))
+    end
+    function constants(m)
+        G = interval(0.0)
+        VK = Interval{Float64}[]; LK = Interval{Float64}[]
+        first_last = Vector{Tuple{Interval{Float64},Interval{Float64},Interval{Float64},Interval{Float64}}}()
+        for d in branchdata
+            lo, hi = sup(d.X[1]), inf(d.X[2])
+            pts = [d.X[1]; [interval(lo + (hi - lo) * i / m) for i = 1:m-1]; d.X[2]]
+            V = Interval{Float64}[]
+            for i = 1:m
+                sg, v = piece(d.fs, pts[i], pts[i+1])
+                G = max(G, sg)
+                push!(V, v)
+            end
+            len = interval(hi - lo) / m     # a lower bound of the piece length up to the ends' radius
+            for i = 2:m-1
+                push!(VK, V[i]); push!(LK, len)
+            end
+            push!(first_last, (V[1], V[m], len, len))
+        end
+        nb = length(branchdata)
+        bd = branchdata
+        push!(VK, first_last[1][1] + (bd[1].hang_l ? interval(bd[1].gl) : interval(0.0))); push!(LK, first_last[1][3])
+        for k = 1:nb-1
+            jmp = (bd[k].hang_r ? interval(bd[k].gr) : interval(0.0)) + (bd[k+1].hang_l ? interval(bd[k+1].gl) : interval(0.0))
+            push!(VK, first_last[k][2] + first_last[k+1][1] + jmp)
+            push!(LK, first_last[k][4] + first_last[k+1][3])
+        end
+        push!(VK, first_last[nb][2] + (bd[nb].hang_r ? interval(bd[nb].gr) : interval(0.0))); push!(LK, first_last[nb][4])
+        A = G + maximum(VK)
+        B = maximum(sup.(VK) ./ inf.(LK))
+        return sup(A), B
+    end
+    return [constants(m) for m in pieces]
+end
+
 # ---------------------------------------------------------------------------------------
 # VarCircle: the same operator, the variation that counts the jump across 0 ~ 1.
 # ---------------------------------------------------------------------------------------

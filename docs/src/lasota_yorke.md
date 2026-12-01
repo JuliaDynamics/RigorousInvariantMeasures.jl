@@ -89,6 +89,21 @@ is usable only where a `dfly` method and the norm bounds of the basis exist for 
   its image is exactly ``0`` or ``1``: give the images through the `y_endpoints` argument of
   `PwMap` when they are known exactly.
 - **an infinite derivative at an endpoint**: `dfly_inf_der` ([proof](@ref "Proof: variation on the interval, infinite derivative")).
+- **Rychlik**, explicit: `dfly_rychlik(VarInterval, L1, D; base)`, with ``g = 1/|T'|``,
+  ``A = \|g\|_\infty + \max_K V'_K g``, ``B = \max_K V'_K g/|K|`` [BoyarskyGora1997; Lemma 5.4.3](@cite),
+  jumps of ``g`` counted only at hanging ends ([proof](@ref "Proof: variation on the interval, Rychlik")).
+  It needs no ``T''``, so branches may have infinite derivatives at their ends; for an iterate
+  ``D`` of `base` it uses `inverse_derivative` of the branches of `base`, which can be written in
+  closed form. [`rescale`](@ref) restricts a map to an invariant interval.
+
+### Side by side
+
+The example [Lasota-Yorke inequalities for the variation, side by side](examples/dfly_comparison.md)
+gives six maps to every inequality for the variation that applies (`dfly`, Eslami-Góra,
+`dfly_inf_der`, `dfly_rychlik` at several numbers of pieces) and prints ``A``, ``B`` and ``B/(1-A)``,
+or the reason a routine does not apply; its page records the commit and the source it was run
+from. The example [The drill map](examples/drill_map.md) uses `dfly_rychlik` on the fourth iterate
+of a map with infinite derivatives at its branch points.
 
 ### Variation on the circle: `VarCircle`, ``\mathrm{Var}_{S^1}``
 

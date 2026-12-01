@@ -144,6 +144,7 @@ export PwMap,
     sinpi,
     cospi,
     dfly,
+    dfly_rychlik,
     distance_from_invariant,
     mod1_dynamic,
     is_refinement
