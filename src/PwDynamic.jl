@@ -441,6 +441,18 @@ function bound_branch_distortion(
 end
 
 @doc raw"""
+    bound_branch_second_derivative(br::MonotonicBranch; tol = 0.01)
+
+A rigorous upper bound for ``\sup|T''|`` on the domain of the branch, which is a Lipschitz
+constant of ``T'`` there (mean value theorem); computed as `bound_branch_distortion` is.
+"""
+function bound_branch_second_derivative(br::MonotonicBranch; tol = 0.01)
+    I = hull(br.X[1], br.X[2])
+    val, _ = maximise(x -> abs(second_derivative(br.f, x)), I, tol = tol)
+    return val
+end
+
+@doc raw"""
     max_distortion(D::PwMap; tol=1e-3)
 
 Compute a rigorous bound for the distortion of a PwMap

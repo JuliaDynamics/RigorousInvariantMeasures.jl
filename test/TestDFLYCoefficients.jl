@@ -62,3 +62,26 @@
           normbound(Ulam(4), VarInterval, w)
 
 end
+
+@testset "dfly(VarInterval, L1) for non-full branches: Eslami-Góra Proposition 3.1" begin
+    i(x) = interval(x)
+    # a turning point hanging at 1/2; slope 3/2 on [0, 2/3] and 3 on [2/3, 5/6], [5/6, 1].
+    # η = (0, 1/3, 1/3), so A = max(2/3, 1/3 + 1/3, 1/3 + 1/3) = 2/3, where 2λ = 4/3;
+    # the branches are linear (M = 0), so B = 2 max η / min|I_i| = 2(1/3)/(1/6) = 4
+    D = PwMap([x -> 3x / 2, x -> 1 - 3(x - i(2) / 3), x -> i(1) / 2 + 3(x - i(5) / 6)],
+              [i(0), i(2) / 3, i(5) / 6, i(1)], [0 1; 1 0.5; 0.5 1])
+    c = dfly(VarInterval, L1, D)
+    @test c.A ≈ 2 / 3 && c.A >= 2 / 3
+    @test c.B ≈ 4 && c.B >= 4
+    # W-shaped, slopes 4, 3, 3, 4, peak 3/4 hanging: A = 1/3 + 1/3, B = 2(1/3)/(1/4)
+    W = PwMap([x -> 1 - 4x, x -> 3(x - i(1) / 4), x -> i(3) / 4 - 3(x - i(1) / 2),
+               x -> 4(x - i(3) / 4)],
+              [i(0), i(1) / 4, i(1) / 2, i(3) / 4, i(1)], [1 0; 0 0.75; 0.75 0; 0 1])
+    cw = dfly(VarInterval, L1, W)
+    @test cw.A ≈ 2 / 3 && cw.B ≈ 8 / 3
+    # with the endpoint images only enclosed (not exactly 0 or 1) every endpoint counts as
+    # hanging, and the same map gets A = 1/3 + 2/3 ≥ 1
+    Dn = PwMap([x -> 3x / 2, x -> 1 - 3(x - i(2) / 3), x -> i(1) / 2 + 3(x - i(5) / 6)],
+               [i(0), i(2) / 3, i(5) / 6, i(1)])
+    @test_throws DomainError dfly(VarInterval, L1, Dn)
+end
