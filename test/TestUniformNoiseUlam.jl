@@ -42,7 +42,7 @@
 
     # 1. Identity when l = 0
     function test_identity()
-        B = Ulam(10)
+        B = Ulam(8)
         v = rand(length(B))
         Kp = UniformKernelUlamPeriodic(B, 0)
         Kr = UniformKernelUlamReflecting(B, 0)
@@ -52,19 +52,19 @@
 
     # 2. Periodic kernel averages correctly
     function test_periodic_average()
-        B = Ulam(5)
-        v = collect(1.0:5.0)  # [1,2,3,4,5]
+        B = Ulam(4)
+        v = collect(1.0:4.0)  # [1,2,3,4]
         K = UniformKernelUlamPeriodic(B, 1)
         w = K * v
-        # manual check for first entry (neighbors are 5,1,2)
-        expected1 = (5 + 1 + 2) / 3
+        # manual check for first entry (neighbors are 4,1,2)
+        expected1 = (4 + 1 + 2) / 3
         @test isapprox(w[1], expected1)
     end
 
     # 3. Reflecting kernel averages correctly
     function test_reflecting_average()
-        B = Ulam(5)
-        v = collect(1.0:5.0)  # [1,2,3,4,5]
+        B = Ulam(4)
+        v = collect(1.0:4.0)  # [1,2,3,4]
         K = UniformKernelUlamReflecting(B, 1)
         w = K * v
         # at i=1, neighbors are 2 and reflected neighbor also 2
@@ -74,7 +74,7 @@
 
     # 4. Normalization (stochasticity)
     function test_stochasticity()
-        B = Ulam(100)
+        B = Ulam(128)
         v = rand(length(B))
         Kp = UniformKernelUlamPeriodic(B, 3)
         Kr = UniformKernelUlamReflecting(B, 3)
@@ -84,7 +84,7 @@
 
     # 5. Interval consistency
     function test_interval_enclosure()
-        B = Ulam(10)
+        B = Ulam(8)
         v = rand(length(B))
         iv = map(Interval, v)
         K = UniformKernelUlamPeriodic(B, 2)
@@ -96,7 +96,7 @@
     #import Statistics   
     # 6. Convergence under repeated application
     function test_convergence()
-        B = Ulam(20)
+        B = Ulam(16)
         v = rand(length(B))
         K = UniformKernelUlamPeriodic(B, 2)
         w = copy(v)
@@ -109,7 +109,7 @@
         @test isapprox(w, fill(mv, length(v)); rtol = 1e-8)
     end
 
-    B = Ulam(10)
+    B = Ulam(8)
     # Periodic kernel with half-width l=2 (window size = 5)
     Kp = UniformKernelUlamPeriodic(B, 2)
     Kr = UniformKernelUlamReflecting(B, 2)

@@ -36,7 +36,7 @@ end
     @test all(in_interval(i == j ? 1 : 0, RRi[i, j]) for i = 1:17, j = 1:17)
 
     # Hat: G = (h/6) circ(1, 4, 1)
-    for n in (5, 16)
+    for n in (8, 16)
         F = l2_gram_factor(Hat(n))
         R, Rinv = RIMg.gram_dense(F)
         RtR = _imul(permutedims(R), R)
@@ -49,7 +49,7 @@ end
         RRi = _imul(R, Rinv)
         @test all(in_interval(i == j ? 1 : 0, RRi[i, j]) for i = 1:n, j = 1:n)
     end
-    @test_throws ArgumentError l2_gram_factor(Hat([0.0, 0.3, 0.5, 1.0]))
+    @test_throws ArgumentError Hat([0.0, 0.3, 0.5, 1.0])
     @test l2_gram_factor(FourierAnalytic(4, 32)) === nothing
     @test_throws ArgumentError l2_gram_factor(Ulam(8))
 end

@@ -72,7 +72,7 @@ using IntervalArithmetic
         @test normbound(B, TotalVariation, v) == int_var        # the alias is the interval one
         @test strong_norm(B) == VarInterval
         for trial = 1:50
-            w = randn(1 + trial)
+            w = randn(2^(1 + mod(trial, 7)))
             Bw = Ulam(length(w))
             @test normbound(Bw, VarInterval, w) ≈
                   sum(abs(w[i+1] - w[i]) for i = 1:length(w)-1)
@@ -155,4 +155,11 @@ which_variation(::Ulam{VarCircle}) = :circle
     @test which_variation(B) == :interval
     @test which_variation(BC) == :circle
 
+
+    # the partition must be 0, 1/n, …, 1 with n a power of two
+    @test_throws ArgumentError Ulam(12)
+    @test_throws ArgumentError Ulam(0)
+    @test_throws ArgumentError Ulam(LinRange(0.0, 1.0, 13))
+    @test_throws ArgumentError Ulam([0.0, 0.25, 0.5, 0.875, 1.0])
+    @test Ulam([0.0, 0.25, 0.5, 0.75, 1.0]).p == Ulam(4).p
 end

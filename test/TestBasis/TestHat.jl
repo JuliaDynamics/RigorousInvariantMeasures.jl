@@ -89,4 +89,10 @@
     @test all(in_interval(2, d) for (_, (_, d)) in items)
     @test sort([i for (i, _) in items]) == sort(repeat(1:8, 2))
 
+
+    # the partition must be 0, 1/n, …, 1 with n a power of two
+    @test_throws ArgumentError Hat(6)
+    @test_throws ArgumentError Hat(LinRange(0.0, 1.0, 7))
+    @test_throws ArgumentError Hat([0.0, 0.25, 0.5, 0.875, 1.0])
+    @test Hat([0.0, 0.25, 0.5, 0.75, 1.0]).p == Hat(4).p
 end

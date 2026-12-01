@@ -163,8 +163,8 @@ Ulam{VarInterval, L1, LinRange{Float64, Int64}}(LinRange{Float64}(0.0, 1.0, 2049
 julia> is_refinement(Bfine, B)
 true
 
-julia> Bfine = Ulam(2049)
-Ulam{VarInterval, L1, LinRange{Float64, Int64}}(LinRange{Float64}(0.0, 1.0, 2050))
+julia> Bfine = Ulam(512)
+Ulam{VarInterval, L1, LinRange{Float64, Int64}}(LinRange{Float64}(0.0, 1.0, 513))
 
 julia> is_refinement(Bfine, B)
 false
@@ -363,3 +363,18 @@ using ..RigorousInvariantMeasures: NormKind
 Replacement of DualComposedWithDynamic.
 """
 abstract type Dual end
+
+# The Ulam and Hat bases are built on the partition 0, 1/n, 2/n, …, 1 with n a power of two,
+# so that every point k/n and the width 1/n are floating-point numbers: `integral_covector`
+# stores 1/n computed in Float64, and `evaluate(::Ulam, …)` the points (i-1)/n, as exact.
+# Any other n or partition is refused.
+function _check_dyadic_partition(p::AbstractVector, name::AbstractString)
+    n = length(p) - 1
+    n >= 1 && ispow2(n) || throw(ArgumentError(
+        "$name needs 2^k cells, so that the points k/n of the partition and the width 1/n " *
+        "are floating-point numbers; got $n cells"))
+    all(i -> p[i] isa Real && p[i] == (i - 1) / n, eachindex(p)) || throw(ArgumentError(
+        "$name needs the equispaced partition 0, 1/n, …, 1 (n = $n), which the integral " *
+        "covector assumes"))
+    return p
+end
