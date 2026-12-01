@@ -1,5 +1,5 @@
 2DContractingLorenz	0.5 s on nighthawk
-4x_perturbed_Fourier_coarse_fine_resolvent	243.0 s on nighthawk
+4x_perturbed_Fourier_coarse_fine_resolvent	250.3 s on nighthawk
 BZMap	3.3 s on nighthawk
 Induced_LSV	8.1 s on nighthawk
 Pw_NonMarkov_Ulam	2.9 s on nighthawk

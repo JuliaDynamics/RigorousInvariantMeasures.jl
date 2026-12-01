@@ -25,7 +25,7 @@ GKSwstype=100 julia --project=examples examples/<file>.jl
 | [drill_map](drill_map.md) | The drill map at Λ = 3: its invariant interval, the Rychlik inequality for T⁴, the density on J | a Lasota-Yorke pair for T⁴, and the L¹ distance between the computed and the invariant density | 559.3 s on nighthawk |
 | [BZMap](BZMap.md) | The Belousov-Zhabotinsky map: its Ulam matrix, and its constants A, C and b | enclosures of A and C, and by a Krawczyk test the unique b in a box | 3.3 s on nighthawk |
 | [2DContractingLorenz](2DContractingLorenz.md) | The one-dimensional map of the contracting Lorenz flow | nothing: the map is not expanding | 0.5 s on nighthawk |
-| [4x_perturbed_Fourier_coarse_fine_resolvent](4x_perturbed_Fourier_coarse_fine_resolvent.md) | Coarse-fine certification on the circle: power norms and resolvents | bounds on the fine weak resolvent and on the distance between Riesz projectors | 243.0 s on nighthawk |
+| [4x_perturbed_Fourier_coarse_fine_resolvent](4x_perturbed_Fourier_coarse_fine_resolvent.md) | Coarse-fine certification on the circle: power norms and resolvents | bounds on the fine weak resolvent and on the distance between Riesz projectors | 250.3 s on nighthawk |
 
 The scripts of the numerical experiments of [GalatoloEtAl2023](@cite) are in
 [`examples/GMNP/`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/tree/main/examples/GMNP),
