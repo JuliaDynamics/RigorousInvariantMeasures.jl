@@ -16,8 +16,8 @@ export Dynamic,
     Dynamic
 
 Abstract supertype of the dynamics, maps given branch by branch on an interval; concrete
-subtypes include [`PwMap`](@ref) (returned, for instance, by [`mod1_dynamic`](@ref)),
-`ComposedDynamic` (returned by `∘`) and [`ApproxInducedLSV`](@ref).
+subtypes include [`PwMap`](@ref) (returned, for instance, by [`mod1_dynamic`](@ref)) and
+`ComposedDynamic` (returned by `∘`).
 """
 abstract type Dynamic end
 abstract type MarkovDynamic <: Dynamic end

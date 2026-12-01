@@ -17,7 +17,7 @@
 
     setprecision(BigFloat, 256) do
         Random.seed!(20260911)
-        for bc in (:periodic, :reflecting), k in (1, 7, 64, 1000), l in (0, 1, 3, 10, 40)
+        for bc in (:periodic, :reflecting), k in (1, 8, 64, 1024), l in (0, 1, 3, 10, 40)
             B = Ulam(k)
             Kb = UniformKernelUlam(Val(bc), B, l)
             n = 2l + 1

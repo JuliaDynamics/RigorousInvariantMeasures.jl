@@ -318,9 +318,6 @@ end
 
 import .RigorousInvariantMeasures: dfly, branches, derivative
 
-# Branch k, reparametrized so its domain is [-1,1]:  s ↦ x_k(s).
-_branch_chart(br) = s -> br.X[1] + (br.X[2] - br.X[1]) * (s + 1) / 2
-
 @doc raw"""
     dfly(norm::Aη, ::Type{L1}, D::PwMap; C₂, n = 1024) -> (A, 0.0)
     dfly(norm::Eρ, ::Type{L1}, D::PwMap; C₂, n = 1024) -> (A, 0.0)
@@ -359,18 +356,7 @@ explicitly to override it with a sharper estimate for your operator.
 """
 function dfly(norm::Aη, ::Type{L1}, D::PwMap; C₂::Union{Real,Nothing} = nothing,
               n::Integer = 1024)
-    η = interval(norm.η)
-    η′, C = Inf, 0.0
-    for br in branches(D)
-        lo_der = Inf
-        for j = 1:n, σ in (1, -1)
-            t = br.X[1] + (br.X[2] - br.X[1]) * interval((j - 1) / n, j / n)
-            x = complex(t, σ * η)
-            η′ = min(η′, inf(abs(imag(br.f(x)))))
-            lo_der = min(lo_der, inf(_cabs(derivative(br.f, x))))
-        end
-        C = C ⊕₊ (1.0 ⊘₊ lo_der)
-    end
+    η′, C = _strip_geometry(norm, D; n = n)
     C₂ = C₂ === nothing ? C : C₂
     η′ > norm.η ||
         error("the strip is not enlarged (η′ = $η′ ≤ η = $(norm.η)); try a smaller η")
@@ -379,32 +365,13 @@ end
 
 function dfly(norm::Eρ, ::Type{L1}, D::PwMap; C₂::Union{Real,Nothing} = nothing,
               n::Integer = 1024)
-    ρ = interval(norm.ρ)
-    ρ′, C = Inf, 0.0
-    for br in branches(D)
-        # The Bernstein ellipse lives around the GLOBAL interval, so the branch
-        # must be read in the global chart t = 2x - 1 (`to_symmetric_interval`),
-        # under which F_k maps the sub-arc [t₁,t₂] ONTO [-1,1].
-        #
-        # This used to use `_branch_chart`, rescaling each branch's own domain
-        # to [-1,1]. That makes F_k a bijection of [-1,1] with derivative
-        # f′(x)(X₂-X₁) — for the Lanford map 1.0961 → 1.0000 → 0.9039 across
-        # branch 1 — i.e. a near-isometry, never uniformly expanding, so the
-        # test failed for every ρ (ρ′/ρ ≈ 0.92, flat in ρ). The rescaling
-        # normalizes away exactly the contraction the argument needs: g_k
-        # carries all of [0,1] onto a subinterval, a factor ≈2 in the global
-        # coordinate. With the global chart the Lanford map expands for every
-        # ρ ≥ 1.2, with q = ρ/ρ′ minimal (0.8605) near ρ = 3.
-        F = to_symmetric_interval(br.f)
-        ρ′ = min(ρ′, bernstein_expansion(F, ρ; n = n))
-        lo_der = Inf
-        for j = 1:n
-            # global chart: t ∈ ∂E_ρ  ↦  x = (t+1)/2
-            x = (bernstein_point(ρ, interval((j - 1) / n, j / n)) + 1) / 2
-            lo_der = min(lo_der, inf(_cabs(derivative(br.f, x))))
-        end
-        C = C ⊕₊ (1.0 ⊘₊ lo_der)
-    end
+    # The Bernstein ellipse lives around the GLOBAL interval, so each branch is read in the
+    # global chart t = 2x - 1 (`to_symmetric_interval`), under which F_k maps its sub-arc
+    # ONTO [-1,1]; see `_bernstein_geometry`. (This used to rescale each branch's own domain
+    # to [-1,1], which normalizes away the contraction of the inverse branches: for the
+    # Lanford map ρ′/ρ ≈ 0.92 for every ρ. With the global chart the Lanford map expands for
+    # every ρ ≥ 1.2, with q = ρ/ρ′ minimal (0.8605) near ρ = 3.)
+    ρ′, C = _bernstein_geometry(norm, D; n = n)
     C₂ = C₂ === nothing ? C : C₂
     ρ′ > norm.ρ ||
         error("the ellipse is not enlarged (ρ′ = $ρ′ ≤ ρ = $(norm.ρ)); try a smaller ρ")
@@ -532,6 +499,13 @@ bounds ``L`` between sup norms, ``\sup_{S_{η'}}|Lf| \le C_2\sup_{S_η}|f|``; it
 ``\|L\|_{A_η → A_{η'}}``.
 """
 function strip_geometry(strong::Aη, D::PwMap; n::Integer = 1024)
+    η′, C = _strip_geometry(strong, D; n = n)
+    η′ > strong.η || error("the strip is not enlarged (η′ = $η′ ≤ η = $(strong.η))")
+    return (η′, C)
+end
+
+# The two numbers of `strip_geometry`, without the check η′ > η.
+function _strip_geometry(strong::Aη, D::PwMap; n::Integer = 1024)
     η′, C = Inf, 0.0
     for br in branches(D)
         lo_der = Inf
@@ -543,7 +517,6 @@ function strip_geometry(strong::Aη, D::PwMap; n::Integer = 1024)
         end
         C = C ⊕₊ (1.0 ⊘₊ lo_der)
     end
-    η′ > strong.η || error("the strip is not enlarged (η′ = $η′ ≤ η = $(strong.η))")
     return (η′, C)
 end
 

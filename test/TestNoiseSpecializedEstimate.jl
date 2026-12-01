@@ -156,7 +156,7 @@
             prep1, prep2, w, numeric_error, B, NK, α_est, sumCi,
         )
         @test_throws ArgumentError noise_error_aposteriori(
-            prepare_Wnorm_estimate(D, Ulam(24)), prep2, w, numeric_error, B, NK, α_est, sumCi)
+            prepare_Wnorm_estimate(D, Ulam(512)), prep2, w, numeric_error, B, NK, α_est, sumCi)
 
         @test L1err > 0
         @test isfinite(L1err)

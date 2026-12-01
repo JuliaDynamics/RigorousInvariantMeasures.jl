@@ -113,5 +113,45 @@ import RigorousInvariantMeasures: norms_of_powers_recursive_noise
         @test w == invariant_vector(B, QK; iter = 5)
         @test (@test_deprecated distance_from_invariant_noise(B, Q, K, w, old)) ==
               distance_from_invariant(B, QK, w, old)
+        @test (@test_deprecated RigorousInvariantMeasures.residualboundnoise(B, L1, Q, K, w)) ==
+              RigorousInvariantMeasures.residualbound(B, L1, QK, w)
+        Bf = Ulam(128)
+        Qf = DiscretizedOperator(Bf, D)
+        Kf = UniformKernelUlamPeriodic(Bf, 4)
+        @test (@test_deprecated finepowernormboundsnoise(B, Bf, old; Qfine = Qf, NKfine = Kf)) ==
+              finepowernormbounds(B, Bf, NoisyOperator(Qf, Kf), old)
+    end
+
+    @testset "abstract two-grid bounds; a given ‖Q‖ in norms_of_powers_noise" begin
+        D = mod1_dynamic(x -> 4x + RigorousInvariantMeasures.sinpi(8x) / 100)
+        Bc, Bf = Ulam(128), Ulam(256)
+        Kc = UlamProjectedUniformKernel(Val(:periodic), Bc, 9 // 128)
+        Kf = UlamProjectedUniformKernel(Val(:periodic), Bf, 9 // 128)
+        Qc = DiscretizedOperator(Bc, D)
+        m = 8
+        coarse = powernormbounds(Bc, NoisyOperator(Qc, Kc))[1:m]
+        abstract = abstractpowernormboundsnoise(Bc, Kc, coarse)
+        recursive = norms_of_powers_recursive_noise(Bc, Kc, coarse)
+        @test length(abstract) == m + 1
+        @test all(abstract .<= 1)
+        # the recursive form keeps the norms of the fine powers and is at least as tight
+        @test all(recursive[1:m+1] .<= abstract .* (1 + 1e-12))
+        # both bound ‖L_f^k v‖₁/‖v‖₁ from below on v = e₁ - e_{k/3+1}, in interval arithmetic
+        QKf = NoisyOperator(DiscretizedOperator(Bf, D), Kf)
+        k = length(Bf)
+        v = zeros(Interval{Float64}, k)
+        v[1], v[k÷3+1] = interval(1), interval(-1)
+        for n = 1:m
+            v = QKf * v
+            @test inf(sum(abs.(v))) / 2 <= abstract[n]
+        end
+
+        # passing ‖Q‖ as computed reproduces the computed bounds; a larger value gives
+        # larger ones
+        f = integral_covector(Bc)
+        base = norms_of_powers_noise(Bc, L1, m, Qc, Kc, f)
+        nQ = RigorousInvariantMeasures.NoiseStepBound(Bc, L1, Qc, Kc).map_norm
+        @test norms_of_powers_noise(Bc, L1, m, Qc, Kc, f; normQ = nQ) == base
+        @test all(norms_of_powers_noise(Bc, L1, m, Qc, Kc, f; normQ = 2nQ) .>= base)
     end
 end

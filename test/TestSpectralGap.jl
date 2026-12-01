@@ -36,7 +36,7 @@ end
     @test all(in_interval(i == j ? 1 : 0, RRi[i, j]) for i = 1:17, j = 1:17)
 
     # Hat: G = (h/6) circ(1, 4, 1)
-    for n in (5, 16)
+    for n in (8, 16)
         F = l2_gram_factor(Hat(n))
         R, Rinv = RIMg.gram_dense(F)
         RtR = _imul(permutedims(R), R)
@@ -49,7 +49,7 @@ end
         RRi = _imul(R, Rinv)
         @test all(in_interval(i == j ? 1 : 0, RRi[i, j]) for i = 1:n, j = 1:n)
     end
-    @test_throws ArgumentError l2_gram_factor(Hat([0.0, 0.3, 0.5, 1.0]))
+    @test_throws ArgumentError Hat([0.0, 0.3, 0.5, 1.0])
     @test l2_gram_factor(FourierAnalytic(4, 32)) === nothing
     @test_throws ArgumentError l2_gram_factor(Ulam(8))
 end
@@ -151,4 +151,41 @@ end
     c = certify_spectral_gap_discretized(B, Q; route = :dense)
     @test c.gram === nothing
     @test 0 < c.spectral_gap <= 1 - c.ρ
+end
+
+@testset "L²(μ) Gram factor; the Fourier linop; the DFLY rate" begin
+    # Chebyshev with weak norm L2μ: R'R ∋ the arcsine Gram matrix, R R⁻¹ ∋ I
+    B = Chebyshev(16, 3, L2μ)
+    R, Rinv = RIMg.gram_dense(l2_gram_factor(B))
+    G = gram_matrix(B; measure = :arcsine)
+    RtR = _imul(permutedims(R), R)
+    @test all(!isempty_interval(intersect_interval(RtR[i, j], G[i, j])) for i = 1:17, j = 1:17)
+    @test all(in_interval(i == j ? 1 : 0, _imul(R, Rinv)[i, j]) for i = 1:17, j = 1:17)
+
+    # Fourier: no Gram factor, so the linop is the operator itself, with complex entries; the
+    # rounding model holds against the product in BigFloat
+    import FFTW
+    D = mod1_dynamic(x -> 2 * x + 0.1 * RIMg.sinpi(2x))
+    BF = FourierAnalytic(8, 64)
+    Q = DiscretizedOperator(BF, D)
+    op, info = conjugated_linop(BF, Q)
+    @test info.gram === nothing
+    Lm = big.(RIMg._mid.(Matrix(Q.L)))
+    rng = Random.MersenneTwister(3)
+    for _ = 1:5
+        x = randn(rng, ComplexF64, length(BF))
+        @test norm(big.(info.Amul(x)) - Lm * big.(x)) <= info.E * norm(x) + info.Z
+    end
+    @test info.a_lo <= opnorm(Float64.(abs.(Lm)))
+    # an integral-preserving operator has no rank-one part
+    QU = DiscretizedOperator(Ulam(16), D)
+    _, _, em, er, wm, wr = RIMg._operator_parts(QU)
+    @test QU isa IntegralPreservingDiscretizedOperator && isempty(em) && isempty(wm)
+    # the radius of a complex entry bounds both parts of the distance to its midpoint
+    z = complex(interval(1, 2), interval(0, 4))
+    @test RIMg._mid(z) == complex(1.5, 2.0)
+    @test RIMg._rad_up(z) >= 0.5 + 2.0
+
+    # the rate of a one-step pair is its A, rounded up, as for the bare tuple
+    @test RIMg._dfly_rate(DFLYCoefficients(VarInterval, L1, 0.3, 2.0)) == RIMg._dfly_rate((0.3, 2.0)) == 0.3
 end

@@ -19,17 +19,22 @@ Hat{S,W}(p::T) where {S<:NormKind,W<:NormKind,T<:AbstractVector} = Hat{S,W,T}(p)
 	Hat(n::Integer; strong = Lipschitz, weak = Linf)
 	Hat(p::AbstractVector; strong = Lipschitz, weak = Linf)
 
-Hat basis on ``S^1`` on `n` equispaced points, or on the midpoints `p`, measured in
-the norms `strong` and `weak`.
+Hat basis on ``S^1`` on `n` equispaced points, or on the points `p`, measured in the norms
+`strong` and `weak`.
+
+`n` must be a power of two, and `p` the partition `0, 1/n, …, 1` with `n` a power of two:
+then every node ``k/n`` and the integral ``1/n`` of each hat are floating-point numbers, and
+[`integral_covector`](@ref), which stores ``1/n`` computed in `Float64`, is exact.  Anything else throws an
+`ArgumentError`.
 """
 Hat(n::Integer; strong::Type{<:NormKind} = Lipschitz, weak::Type{<:NormKind} = Linf) =
-    Hat{strong,weak}(LinRange(0.0, 1.0, n + 1))
+    Hat(LinRange(0.0, 1.0, n + 1); strong, weak)
 
 Hat(
     p::AbstractVector;
     strong::Type{<:NormKind} = Lipschitz,
     weak::Type{<:NormKind} = Linf,
-) = Hat{strong,weak}(p)
+) = Hat{strong,weak}(_check_dyadic_partition(p, "Hat"))
 
 """
 	Base.length(B::Hat)
@@ -228,7 +233,8 @@ strong_norm(B::Hat{S,W}) where {S,W} = S
 weak_norm(B::Hat{S,W}) where {S,W} = W
 aux_norm(B::Hat) = L1
 
-evaluate_integral(B::Hat, i, T) = T(i) / length(B)
+# ∫ φ_i = 1/n for every hat of the equispaced circle basis, as in integral_covector(B::Hat)
+evaluate_integral(B::Hat, i, T) = T(1) / length(B)
 
 function Base.iterate(S::AverageZero{<:Hat}, state = 1)
     n = length(S.basis)

@@ -115,12 +115,7 @@ aux_norm(B::FourierAnalytic) = L1
 # 3.4e-18 it should be). It went unnoticed because the placeholder Aη dfly
 # returned B = 0, making invariant_measure_strong_norm_bound zero and killing the
 # product it appears in.
-function _aeta_tail_bound(B::FourierAnalytic{Aη})
-    N = B.k
-    η = interval(B.strong.η)
-    q = exp(-2 * interval(pi) * η)
-    return sup(2 * q^(N + 1) / (1 - q))
-end
+_aeta_tail_bound(B::FourierAnalytic{Aη}) = _strip_tail_bound(B.k, interval(B.strong.η))
 
 weak_projection_error(B::FourierAnalytic{Aη}) = _aeta_tail_bound(B)
 aux_normalized_projection_error(B::FourierAnalytic{Aη}) = _aeta_tail_bound(B)
@@ -141,41 +136,20 @@ For Aη, by Cauchy-Schwarz:
 ``||v||_{Aη} = \sum |ĉ_k| e^{2πη|k|} \leq (\sum e^{4πη|k|})^{1/2} \cdot ||ĉ||_{ℓ²}``
 Geometric series: ``\sum_{|k|\leq N} e^{4πη|k|} = 1 + 2(e^{4πη} - e^{4πη(N+1)})/(1 - e^{4πη})``
 """
-function strong_weak_bound(B::FourierAnalytic{Aη})
-    k = B.k
-    η = interval(B.strong.η)
-    λ = 4 * interval(pi) * η
-
-    # Sum of geometric series: 1 + 2*(e^λ - e^{λ(N+1)})/(1 - e^λ)
-    # = 1 + 2*e^λ*(1 - e^{λN})/(1 - e^λ)
-    geo_sum = 1 + 2 * exp(λ) * (1 - exp(λ * k)) / (1 - exp(λ))
-    return sup(sqrt(geo_sum))
-end
+strong_weak_bound(B::FourierAnalytic{Aη}) = _strip_strong_weak_bound(B.k, interval(B.strong.η))
 
 @doc raw"""
 For W^{k,1}: Bernstein + Cauchy-Schwarz on [0,1]:
 ``||v^{(j)}||_{L¹} ≤ ||v^{(j)}||_{L²} ≤ (2πN)^j ||v||_{L²}``
 Sum: ``M₁n = \sum_{j=0}^{k} (2πN)^j``
 """
-function strong_weak_bound(B::FourierAnalytic{W{k,l}}) where {k,l}
-    N = B.k
-    M = interval(1.0)
-    for j = 1:k
-        M = M + (2 * interval(pi) * N)^j
-    end
-    return sup(M)
-end
+strong_weak_bound(B::FourierAnalytic{W{k,l}}) where {k,l} = _sobolev_strong_weak_bound(B.k, k)
 
 
 # WeightedSobolev: ||v||_a = Σ_{j>=1} a_j ||v^(j)||_1 <= Σ_{j>=1} a_j (2πK)^j ||v||_{L²}, from
 # ||v^(j)||_{L¹} <= ||v^(j)||_{L²} <= (2πK)^j ||v||_{L²} on trigonometric polynomials of degree K.
-function strong_weak_bound(B::FourierAnalytic{WeightedSobolev})
-    M = interval(0.0)
-    for (j, a) in enumerate(B.strong.a)
-        M = M + interval(a) * (2 * interval(pi) * B.k)^j
-    end
-    return sup(M)
-end
+strong_weak_bound(B::FourierAnalytic{WeightedSobolev}) =
+    _weighted_sobolev_strong_weak_bound(B.k, B.strong)
 
 ###############################################################################
 # Dual and assembly (unchanged)

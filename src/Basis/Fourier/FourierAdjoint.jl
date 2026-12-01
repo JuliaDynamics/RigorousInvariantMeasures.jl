@@ -77,20 +77,11 @@ aux_norm(B::FourierAdjoint) = L1
 # `_aeta_tail_bound` (FourierAnalytic.jl). Until 2026-11-25 this returned exp(+2πNη),
 # which grows with N: the sign error the comment above `_aeta_tail_bound` records as
 # fixed for Aη.
-function _comega_tail_bound(B::FourierAdjoint{Cω})
-    q = exp(-2 * interval(pi) * interval(0.1))
-    return sup(2 * q^(B.k + 1) / (1 - q))
-end
+_comega_tail_bound(B::FourierAdjoint{Cω}) = _strip_tail_bound(B.k, interval(0.1))
 weak_projection_error(B::FourierAdjoint{Cω}) = _comega_tail_bound(B)
 aux_normalized_projection_error(B::FourierAdjoint{Cω}) = _comega_tail_bound(B)
 
-function strong_weak_bound(B::FourierAdjoint{Cω})
-    k = B.k
-    η = interval(0.1)
-    λ = 4 * interval(pi) * η
-    geo_sum = 1 + 2 * exp(λ) * (1 - exp(λ * k)) / (1 - exp(λ))
-    return sup(sqrt(geo_sum))
-end
+strong_weak_bound(B::FourierAdjoint{Cω}) = _strip_strong_weak_bound(B.k, interval(0.1))
 
 # W^{k,1} strong norm: same polynomial Fourier-tail estimates as the
 # `FourierAnalytic` realization — the basis is the same, only the matrix
@@ -101,25 +92,13 @@ weak_projection_error(B::FourierAdjoint{<:Union{W,WeightedSobolev}}) =
 aux_normalized_projection_error(B::FourierAdjoint{<:Union{W,WeightedSobolev}}) =
     _fourier_sobolev_projection_error(B)
 
-function strong_weak_bound(B::FourierAdjoint{W{k,l}}) where {k,l}
-    N = B.k
-    M = interval(1.0)
-    for j = 1:k
-        M = M + (2 * interval(pi) * N)^j
-    end
-    return sup(M)
-end
+strong_weak_bound(B::FourierAdjoint{W{k,l}}) where {k,l} = _sobolev_strong_weak_bound(B.k, k)
 
 
 # WeightedSobolev: ||v||_a = Σ_{j>=1} a_j ||v^(j)||_1 <= Σ_{j>=1} a_j (2πK)^j ||v||_{L²}, from
 # ||v^(j)||_{L¹} <= ||v^(j)||_{L²} <= (2πK)^j ||v||_{L²} on trigonometric polynomials of degree K.
-function strong_weak_bound(B::FourierAdjoint{WeightedSobolev})
-    M = interval(0.0)
-    for (j, a) in enumerate(B.strong.a)
-        M = M + interval(a) * (2 * interval(pi) * B.k)^j
-    end
-    return sup(M)
-end
+strong_weak_bound(B::FourierAdjoint{WeightedSobolev}) =
+    _weighted_sobolev_strong_weak_bound(B.k, B.strong)
 
 ###############################################################################
 # Dual and assembly (unchanged)

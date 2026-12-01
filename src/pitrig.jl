@@ -31,7 +31,8 @@ function sinpi(a::Interval{T}) where {T}
     lo_quadrant = minimum(find_quadrantspi(inf(a)))
     hi_quadrant = maximum(find_quadrantspi(sup(a)))
 
-    if hi_quadrant - lo_quadrant > 4  # close to limits
+    # a guard: with diam(a) ≤ 2 the two floors of 2a differ by at most 4, so this is not reached
+    if hi_quadrant - lo_quadrant > 4
         return whole_range
     end
 
@@ -83,7 +84,8 @@ function cospi(a::Interval{T}) where {T}
     lo_quadrant = minimum(find_quadrantspi(inf(a)))
     hi_quadrant = maximum(find_quadrantspi(sup(a)))
 
-    if hi_quadrant - lo_quadrant > 4  # close to limits
+    # a guard: with diam(a) ≤ 2 the two floors of 2a differ by at most 4, so this is not reached
+    if hi_quadrant - lo_quadrant > 4
         return interval(-one(T), one(T))
     end
 

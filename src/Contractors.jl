@@ -166,7 +166,7 @@ function Jac(fprime, v::Vector{T}) where {T}
     return Bidiagonal{T}(dv, ev, :U)
 end
 
-# Used in InducedLSV; won't touch it to avoid breaking stuff --federico
+# Used by ShootingLSV in PwMapInducedLSV.jl
 function ShootingMethod(f, fprime, n, x, y, rigstep = 10)
     F = x -> (f.(x) - [x[2:end]; y])
 

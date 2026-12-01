@@ -22,7 +22,7 @@ Pages = ["PwDynamic.jl"]
 ```@autodocs
 Modules = [Base, 
         RigorousInvariantMeasures]
-Pages = ["InducedLSV.jl"]
+Pages = ["PwMapInducedLSV.jl"]
 ```
 
 ## Sample dynamics

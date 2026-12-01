@@ -85,3 +85,33 @@ end
                [i(0), i(2) / 3, i(5) / 6, i(1)])
     @test_throws DomainError dfly(VarInterval, L1, Dn)
 end
+
+@testset "DFLYCoefficients as a collection; norm kinds" begin
+    c = DFLYCoefficients(VarInterval, L1, 0.5, 3.0)
+    @test length(c) == 2
+    @test firstindex(c) == 1 && lastindex(c) == 2
+    @test c[begin] == 0.5 && c[end] == 3.0
+    @test collect(c) == [0.5, 3.0]
+    @test_throws BoundsError c[3]
+    t = RigorousInvariantMeasures.dfly_triple(VarInterval, L1, 2.0, 0.5, 3.0)
+    @test_throws ArgumentError collect(t)
+    @test_throws ArgumentError t[end]
+    @test_throws ArgumentError RigorousInvariantMeasures.dfly_triple(VarInterval, L1, 0.5, 0.5, 3.0)
+
+    @test RigorousInvariantMeasures.order(W{3,1}) == 3
+    @test RigorousInvariantMeasures.regularity(W{3,1}) == 1
+
+    # the weights define the norm and the target is a label: equal norms hash alike, so they
+    # are one key of a Dict
+    for N in (WeightedSobolev, RigorousInvariantMeasures.WeightedCk)
+        a = N(2, [0.5, 1.0]; A_target = 0.8)
+        b = N(2, [0.5, 1.0])
+        d = N(2, [0.25, 1.0])
+        @test a == b && hash(a) == hash(b)
+        @test a != d
+        @test length(Dict(a => 1, b => 2, d => 3)) == 2
+        @test_throws ArgumentError N(2, [1.0])
+        @test_throws ArgumentError N(2, [1.0, 2.0])
+        @test_throws ArgumentError N(2, [-1.0, 1.0])
+    end
+end

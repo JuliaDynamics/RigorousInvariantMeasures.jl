@@ -294,3 +294,47 @@ end
         @test_throws ArgumentError CircleMap(Dω, :analytic)
     end
 end
+
+@testset "PwMap: Taylor expansion, preimages, orientation, rescaled branches" begin
+    import TaylorSeries
+    D = PwMap([x -> 2x, x -> 2x - 1], [interval(0), interval(1) / 2, interval(1)])
+    @test sprint(show, D) == "Piecewise-defined dynamic with 2 branches"
+
+    # the Taylor expansion of a PwMap: on one branch the value and the derivative of that
+    # branch; across the discontinuity the hull of the two branches
+    t = D(TaylorSeries.Taylor1([interval(0.1, 0.2), interval(1)], 1))
+    @test isequal_interval(t[0], interval(0.2, 0.4)) && isequal_interval(t[1], interval(2))
+    t = D(TaylorSeries.Taylor1([interval(0.4, 0.6), interval(1)], 1))
+    @test issubset_interval(interval(0, 0.2), t[0]) && issubset_interval(interval(0.8, 1), t[0])
+    @test isequal_interval(t[1], interval(2))
+    # so the generic derivative interface works on a PwMap
+    @test isequal_interval(RigorousInvariantMeasures.derivative(D, interval(0.7)), interval(2))
+    # restrict intersects the constant term only
+    r = RigorousInvariantMeasures.restrict(interval(0, 0.15),
+                                           TaylorSeries.Taylor1([interval(0.1, 0.2), interval(1)], 1))
+    @test isequal_interval(r[0], interval(0.1, 0.15)) && isequal_interval(r[1], interval(1))
+    # branch(D, k) evaluates the k-th branch on the part of the argument in its domain
+    @test isequal_interval(RigorousInvariantMeasures.branch(D, 2)(interval(0.25, 0.75)), interval(0, 0.5))
+
+    # preim(D, k, y): the preimage of y in branch k
+    @test in_interval(0.15, (@test_deprecated RigorousInvariantMeasures.preim(D, 1, 0.3)))
+    @test in_interval(0.65, (@test_deprecated RigorousInvariantMeasures.preim(D, 2, 0.3)))
+
+    # a map with one increasing and one decreasing branch has no single orientation
+    Tent = PwMap([x -> 2x, x -> 2 - 2x], [interval(0), interval(1) / 2, interval(1)])
+    @test_throws ErrorException RigorousInvariantMeasures.is_increasing(Tent)
+
+    @test RigorousInvariantMeasures.plottable(D)(0.3) ≈ 0.6
+
+    # a rescaled branch y ↦ (f(a + wy) - a)/w has the derivative of f at a + wy
+    r = RigorousInvariantMeasures.RescaledBranch(x -> x^2, interval(0.5), interval(0.25))
+    dr = RigorousInvariantMeasures.derivative(r, interval(0.4))
+    @test in_interval(1.2, dr) && diam(dr) < 1e-14
+    ry = r(interval(0.4))
+    @test in_interval(-0.56, ry) && diam(ry) < 1e-14
+
+    # mod1_dynamic checks monotonicity: a non-monotone lift fails the check, a lift whose
+    # derivative cannot be evaluated by TaylorSeries fails with the MethodError
+    @test_throws AssertionError mod1_dynamic(x -> 2x + 0.5 * RigorousInvariantMeasures.sinpi(2x))
+    @test_throws MethodError mod1_dynamic(x -> 2x + Float64(0.1x))
+end

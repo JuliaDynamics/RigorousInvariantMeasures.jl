@@ -9,7 +9,7 @@ using IntervalArithmetic
     import Random
     Random.seed!(1) #ensures tests are deterministic
 
-    n = 9
+    n = 8
     m = 10
     M = 0.2 * randn(n, n)
     R = 1e-14 * rand(n, n)
@@ -20,10 +20,10 @@ using IntervalArithmetic
 
     U = [ones(1, n - 1); -Matrix(I, n - 1, n - 1)]
 
-    @test norms_of_powers(Hat(9), Linf, m, Q, zeros(Interval{Float64}, 1)) ≈
+    @test norms_of_powers(Hat(8), Linf, m, Q, zeros(Interval{Float64}, 1)) ≈
           [opnorm(M^k * U, Inf) for k = 1:m]
 
-    @test norms_of_powers(Ulam(9), L1, m, Q, zeros(Interval{Float64}, 1)) ≈
+    @test norms_of_powers(Ulam(8), L1, m, Q, zeros(Interval{Float64}, 1)) ≈
           [opnorm(M^k * U, 1) for k = 1:m]
 
     e = ones(n)
@@ -31,9 +31,9 @@ using IntervalArithmetic
     intf = map(interval, f)
     Q = NonIntegralPreservingDiscretizedOperator(LL, e, f)
 
-    @test norms_of_powers(Hat(9), Linf, m, Q, intf) ≈
+    @test norms_of_powers(Hat(8), Linf, m, Q, intf) ≈
           [opnorm((M + e * (f - f * M))^k * U, Inf) for k = 1:m]
-    @test norms_of_powers(Ulam(9), L1, m, Q, intf) ≈
+    @test norms_of_powers(Ulam(8), L1, m, Q, intf) ≈
           [opnorm((M + e * (f - f * M))^k * U, 1) for k = 1:m]
 
     @test refine_norms_of_powers([0.5, 1, 2, 0.001]) == [0.5, 0.25, 0.125, 0.001]
@@ -96,4 +96,35 @@ using IntervalArithmetic
         @test length(nf) >= length(norms) && nf[end] < 1e-8
     end
 
+end
+
+@testset "Norms of powers: given initial norm, BallMatrix powers, resolvent bound" begin
+    import Random
+    Random.seed!(2)
+    n, m = 8, 6
+    M = 0.2 * randn(n, n)
+    LL = sparse(interval.(M .- 1e-14, M .+ 1e-14))
+    Q = IntegralPreservingDiscretizedOperator(LL)
+    f0 = zeros(Interval{Float64}, 1)
+    # every average-zero vector of the Ulam basis has the same L¹ norm, so passing it as
+    # normv0 reproduces the computed bounds
+    nrm = [RigorousInvariantMeasures.opnormbound(Ulam(n), L1, v) for v in AverageZero(Ulam(n))]
+    @test all(==(nrm[1]), nrm)
+    @test norms_of_powers(Ulam(n), L1, m, Q, f0; normv0 = nrm[1]) ==
+          norms_of_powers(Ulam(n), L1, m, Q, f0)
+
+    # a dense matrix has every column in every row
+    @test RigorousInvariantMeasures.max_nonzeros_per_row(zeros(3, 5)) == 5
+    @test RigorousInvariantMeasures.max_nonzeros_per_row(sparse([1.0 0 0 2; 0 0 3 0])) == 2
+
+    # ‖A^k‖₂ of a normal matrix with eigenvalues 1/2, -1/4 is 2^-k
+    A = RigorousInvariantMeasures.BallArithmetic.BallMatrix([0.5 0.0; 0.0 -0.25])
+    np = RigorousInvariantMeasures.norms_of_powers(A, L2, 5)
+    @test all(np[k] >= 0.5^k && np[k] <= 0.5^k * (1 + 1e-10) for k = 1:5)
+
+    # ρ^{k+1} M bounds ‖Q^k‖ on the complement of the eigenvalue 1: for Q = diag(1/2) on that
+    # complement and |z| = 3/4, sup ‖(z - Q)^{-1}‖ = 4
+    nr = RigorousInvariantMeasures.norms_of_powers_resolvent(5, 0.75, 4.0)
+    @test all(nr[k] >= 0.75^(k + 1) * 4 && nr[k] <= 0.75^(k + 1) * 4 * (1 + 1e-14) for k = 1:5)
+    @test all(nr[k] >= 0.5^k for k = 1:5)
 end

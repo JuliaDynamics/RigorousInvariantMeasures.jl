@@ -26,17 +26,22 @@ Ulam{S,W}(p::T) where {S<:NormKind,W<:NormKind,T<:AbstractVector} = Ulam{S,W,T}(
 	Ulam(n::Integer; strong = VarInterval, weak = L1)
 	Ulam(p::AbstractVector; strong = VarInterval, weak = L1)
 
-Equispaced Ulam basis on [0,1] of size n, or the Ulam basis on the partition `p`,
-measured in the norms `strong` and `weak`.
+Ulam basis on the partition of [0,1] into `n` equal cells, or on the partition `p`, measured
+in the norms `strong` and `weak`.
+
+`n` must be a power of two, and `p` the partition `0, 1/n, …, 1` with `n` a power of two:
+then every point ``k/n`` and the width ``1/n`` are floating-point numbers, and
+[`integral_covector`](@ref), which stores ``1/n`` computed in `Float64`, is exact.  Anything else throws an
+`ArgumentError`.
 """
 Ulam(n::Integer; strong::Type{<:NormKind} = VarInterval, weak::Type{<:NormKind} = L1) =
-    Ulam{strong,weak}(LinRange(0.0, 1.0, n + 1))
+    Ulam(LinRange(0.0, 1.0, n + 1); strong, weak)
 
 Ulam(
     p::AbstractVector;
     strong::Type{<:NormKind} = VarInterval,
     weak::Type{<:NormKind} = L1,
-) = Ulam{strong,weak}(p)
+) = Ulam{strong,weak}(_check_dyadic_partition(p, "Ulam"))
 
 @doc raw"""
 	Base.length(B::Ulam)

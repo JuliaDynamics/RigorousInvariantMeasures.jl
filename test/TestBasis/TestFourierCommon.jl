@@ -74,3 +74,65 @@ end
     @test_throws ArgumentError FourierAnalytic(16, 64, WeightedSobolev(1, [1.0]))
     @test_throws ArgumentError FourierAdjoint(16, 64, WeightedSobolev(1, [1.0]))
 end
+
+@testset "Fourier: norm constants and products of projections" begin
+    K = 2
+    B = RigorousInvariantMeasures.FourierAnalytic(RigorousInvariantMeasures.FourierPoints(16, Float64), K)
+    n = length(B)
+    @test n == 5
+    @test sprint(show, B) == "FourierAnalytic on 16 points, freq 2, strong=Aη(0.1), weak=L2()"
+
+    # the average-zero subspace is spanned by the n - 1 non-constant modes
+    az = collect(RigorousInvariantMeasures.AverageZero(B))
+    @test length(az) == n - 1
+    @test all(v -> v[1] == 0 && sum(v) == 1, az)
+
+    # ‖v‖_{L¹} ≤ ‖v‖_{L²} on [0, 1]; ‖v‖_{L²} = ‖v̂‖_{ℓ²} ≤ ‖v̂‖_{ℓ¹}; ‖v̂‖_{ℓ¹} ≤ √n ‖v̂‖_{ℓ²};
+    # ‖v̂‖_{ℓ∞} ≤ ‖v̂‖_{ℓ²}: checked on random coefficient vectors
+    @test RigorousInvariantMeasures.aux_weak_bound(B) == 1
+    @test RigorousInvariantMeasures.bound_weak_norm_from_linalg_norm(B) == (1.0, 0.0)
+    @test RigorousInvariantMeasures.bound_linalg_norm_L∞_from_weak(B) == 1
+    s = RigorousInvariantMeasures.bound_linalg_norm_L1_from_weak(B)
+    @test s >= sqrt(n) && s <= sqrt(n) * (1 + 1e-15)
+    for _ = 1:20
+        c = randn(ComplexF64, n)
+        @test sum(abs, c) <= s * sqrt(sum(abs2, c))
+    end
+
+    # Aη(0.1): the same Cauchy-Schwarz constant as FourierAdjoint{Cω}, and the tail of the
+    # unit ball Σ_{|j|>K} e^{-2πη|j|}
+    λ = 4 * big(pi) * big"0.1"
+    exact = sqrt(1 + 2 * sum(exp(λ * j) for j = 1:K))
+    M = RigorousInvariantMeasures.strong_weak_bound(B)
+    @test M >= exact && M <= exact * (1 + 1e-12)
+    tail = 2 * sum(exp(-2 * big(pi) * big"0.1" * j) for j = K+1:2000)
+    e = RigorousInvariantMeasures.aux_normalized_projection_error(B)
+    @test e >= tail && e <= tail * (1 + 1e-12)
+    BW = RigorousInvariantMeasures.FourierAnalytic(B.p, K, W{2,1}(), L2())
+    MW = RigorousInvariantMeasures.strong_weak_bound(BW)
+    @test MW >= 1 + 2π * K + (2π * K)^2 && MW <= (1 + 2π * K + (2π * K)^2) * (1 + 1e-14)
+
+    # products, coefficients in FFT order (0, 1, …, K, -K, …, -1):
+    # cos(2πx)² = 1/2 + cos(4πx)/2 lies in the span, so nothing is discarded
+    c1 = interval.(ComplexF64[0, 0.5, 0, 0, 0.5])
+    c2 = interval.(ComplexF64[0, 0, 0.5, 0.5, 0])
+    f = RigorousInvariantMeasures.ProjectedFunction(B, c1, sqrt(interval(0.5)), 0.0)
+    g = RigorousInvariantMeasures.ProjectedFunction(B, c2, sqrt(interval(0.5)), 0.0)
+    ff = f * f
+    @test all(in_interval.(ComplexF64[0.5, 0, 0.25, 0.25, 0], ff.v))
+    @test in_interval(0, ff.proj_error)
+    # cos(2πx) cos(4πx) = (cos(2πx) + cos(6πx))/2: the modes ±3 are discarded, and their
+    # ℓ² norm √2/4 is the L² distance to the kept part
+    fg = f * g
+    @test all(in_interval.(ComplexF64[0, 0.25, 0, 0, 0.25], fg.v))
+    @test in_interval(sqrt(2) / 4, fg.proj_error)
+    # ‖fg‖_{L²} = 1/2 ≤ ‖f̂‖_{ℓ¹} ‖g‖_{L²} = 1/√2
+    @test sup(fg.weak_dual_bound) >= 0.5
+    @test in_interval(sqrt(0.5), fg.weak_dual_bound)
+    # an input error is carried: ‖f̂‖_{ℓ¹} times the other's projection error
+    g1 = RigorousInvariantMeasures.ProjectedFunction(B, c2, sqrt(interval(0.5)), 0.01)
+    @test inf((f * g1).proj_error) >= sqrt(2) / 4 + 0.01 - 1e-15
+    BK3 = RigorousInvariantMeasures.FourierAnalytic(B.p, 3)
+    h = RigorousInvariantMeasures.ProjectedFunction(BK3, interval.(zeros(ComplexF64, 7)), 0.0, 0.0)
+    @test_throws AssertionError f * h
+end

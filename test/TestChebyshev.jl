@@ -468,3 +468,294 @@ end
         @test C_n <= inf(bound)
     end
 end
+
+# ---------------------------------------------------------------------------------------------
+# Coverage of src/Basis/Chebyshev.jl, 2026-12-01. Helpers for exact references: T_k(2x - 1) as
+# a polynomial in x with Rational{BigInt} coefficients (ascending powers), so that integrals over
+# [0, 1] are exact and do not go through the Gram formula of the source.
+# ---------------------------------------------------------------------------------------------
+using LinearAlgebra
+using Random
+
+function _cheb01_monomials(d)
+    P = Vector{Vector{Rational{BigInt}}}(undef, d + 1)
+    P[1] = Rational{BigInt}[1]
+    d >= 1 && (P[2] = Rational{BigInt}[-1, 2])
+    for k = 2:d
+        a, b = P[k], P[k-1]
+        p = zeros(Rational{BigInt}, k + 1)
+        for (i, c) in enumerate(a)           # 2(2x - 1) a(x)
+            p[i] += -2c
+            p[i+1] += 4c
+        end
+        for (i, c) in enumerate(b)
+            p[i] -= c
+        end
+        P[k+1] = p
+    end
+    return P
+end
+# ∫_0^1 p q dx for ascending coefficient vectors
+_int01_product(p, q) =
+    sum(p[i] * q[j] // (i + j - 1) for i in eachindex(p), j in eachindex(q))
+
+@testset "Chebyshev(p, Eρ) and show" begin
+    p = RIM.ChebPoints(16, Float64)
+    B1, B2 = Chebyshev(p, Eρ(1.5)), Chebyshev(16, Eρ(1.5))
+    @test typeof(B1) == typeof(B2)
+    @test all(isequal_interval(a, b) for (a, b) in zip(B1.p, B2.p))
+    @test B1.strong.ρ == 1.5 && B1.k == 0 && weak_norm(B1) == L2
+    @test sprint(show, Chebyshev(16, 3)) == "Chebyshev basis on 17 points, highest degree 16"
+end
+
+@testset "eval_Clenshaw_BackwardFirst encloses the Chebyshev series" begin
+    # checked against T_k(cos θ) = cos kθ in BigFloat, at every point of the argument
+    setprecision(BigFloat, 256) do
+        c = [1 / (k + 1)^2 * (-1)^k for k = 0:12]
+        for (lo, hi) in ((0.31, 0.31), (0.2, 0.4), (-1.0, -0.9))
+            I = RIM.eval_Clenshaw_BackwardFirst(c, interval(lo, hi))
+            for t in range(big(lo), big(hi); length = 21)
+                val = sum(c[k+1] * cos(k * acos(t)) for k = 0:12)
+                @test inf(I) <= val <= sup(I)
+            end
+        end
+    end
+end
+
+@testset "weak_by_strong_and_aux_bound(::Chebyshev{S, C1})" begin
+    # k = 1: ‖f‖_{C¹} ≤ (1 + 2n²)‖f‖_{W^{1,1}}; f = T_d(2x - 1) attains Markov's ‖f'‖_∞ = 2d²‖f‖_∞,
+    # so ‖f‖_{C¹} = 1 + 2d², while ‖f‖_{W^{1,1}} = ‖f‖_{L¹} + Var f = ‖f‖_{L¹} + 2d ≥ 2d.
+    for n in (4, 16)
+        B = Chebyshev(n, 1, C1)
+        d = length(B) - 1
+        S₁, S₂ = RIM.weak_by_strong_and_aux_bound(B)
+        @test S₂ == 0.0
+        @test S₁ == 1 + 2d^2                       # exact in Float64 at these sizes
+        @test (1 + 2d^2) <= S₁ * (1 + 2d)          # ‖T_d‖_{L¹} ≤ 1
+    end
+    # k ≥ 2: S₁ = 2, from ‖f‖_∞ ≤ ‖f‖_{L¹} + ‖f'‖_{L¹} and ‖f'‖_∞ ≤ ‖f'‖_{L¹} + ‖f''‖_{L¹}
+    @test RIM.weak_by_strong_and_aux_bound(Chebyshev(16, 3, C1)) == (2.0, 0.0)
+end
+
+@testset "is_refinement(::Chebyshev, ::Chebyshev) is nesting of the points" begin
+    for nf in (8, 12, 16, 32), nc in (4, 6, 8, 16, 32)
+        Bf, Bc = Chebyshev(nf, 3), Chebyshev(nc, 3)
+        pf, pc = mid.(Bf.p), mid.(Bc.p)
+        nested = all(any(abs(x - y) < 1e-14 for y in pf) for x in pc)
+        @test RIM.is_refinement(Bf, Bc) == nested
+    end
+end
+
+@testset "AverageZero(::Chebyshev) and is_integral_preserving" begin
+    B = Chebyshev(16, 3)
+    n = length(B)
+    w = integral_covector(B)
+    # ∫_0^1 T_2(2x - 1) dx = -1/3: the integral covector is not e₁, so the basis is not
+    # integral preserving and the average-zero vectors carry a correction in the first entry.
+    @test in_interval(-1 // 3, w[3])
+    @test !is_integral_preserving(B)
+    S = collect(AverageZero(B))
+    @test length(AverageZero(B)) == n - 1 == length(S)
+    @test all(in_interval(0, sum(w[i] * v[i] for i = 1:n)) for v in S)
+    @test all(abs(mid(sum(w[i] * v[i] for i = 1:n))) < 1e-15 for v in S)
+    @test rank(reduce(hcat, S)) == n - 1
+end
+
+@testset "Dual(::Chebyshev, D): labels, preimages and derivatives" begin
+    # the tent map: two preimages of each of the n nodes, with |T'| = 2 on both branches
+    B = Chebyshev(8, 3)
+    x, lab, xp = RIM.Dual(B, PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1]); ϵ = 1e-13, max_iter = 100)
+    @test length(x) == length(lab) == length(xp) == 2 * length(B)
+    @test sort(lab) == sort(repeat(1:length(B), 2))
+    @test all(in_interval(2, abs(d)) for d in xp)
+    @test any(in_interval(-2, d) for d in xp)
+end
+
+@testset "C1 norm bounds: normbound, opnormbound, NormCacher{C1}" begin
+    B = Chebyshev(8, 3, C1)
+    n = length(B)
+    d = n - 1
+    # f = T_d(2x - 1): ‖f‖_∞ = 1 and ‖f'‖_∞ = 2d², at x = 1
+    v = zeros(n); v[end] = 1
+    nb = RIM.normbound(B, C1, v)
+    @test 1 + 2d^2 <= nb <= (1 + 2d^2) * 1.01
+    @test RIM.opnormbound(B, C1, v) == nb
+    # integral covector: its dual norm on (span B, C¹) is sup |∫f|/‖f‖_{C¹} = 1, at f = 1
+    w = integral_covector(B)
+    @test RIM.opnormbound(B, C1, w) >= 1
+
+    # the matrix bound rests on ‖c‖_{ℓ¹} ≤ log(n + 1)‖f‖_{C¹}; check it and the operator
+    # inequality on random coefficient vectors, with ‖Mc‖_{C¹} sampled on a grid (a lower estimate)
+    rng = Random.MersenneTwister(7)
+    M = randn(rng, n, n) ./ (1:n)'
+    opM = RIM.opnormbound(B, C1, M)
+    xs = range(0, 1; length = 401)
+    sampled_C1(c) = maximum(abs(sum(c[k] * cos((k - 1) * acos(2x - 1)) for k in eachindex(c))) for x in xs) +
+                    maximum(abs(mid(RIM.evalChebyshevDerivative(c, interval(x)))) for x in xs)
+    for _ = 1:3
+        c = randn(rng, n) ./ (1:n) .^ 2
+        nc = RIM.normbound(B, C1, c)
+        @test sum(abs, c) <= log(n + 1) * nc
+        @test sampled_C1(M * c) <= opM * nc
+    end
+    @test RIM.opnormbound(B, C1, Matrix(1.0I, n, n)) >= nb   # ‖T_d‖ / ‖T_d‖ with log factor ≥ 1
+
+    # NormCacher{C1} accumulates the same column maximum and applies the same log factor
+    C = RIM.NormCacher{C1}(B, n)
+    for j = 1:n
+        RIM.add_column!(C, M[:, j], 0.0)
+    end
+    @test RIM.get_norm(C) == opM
+    Cε = RIM.NormCacher{C1}(B, n)
+    for j = 1:n
+        RIM.add_column!(Cε, M[:, j], 1e-3)
+    end
+    @test RIM.get_norm(Cε) >= opM + 1e-3 * log(n + 1)
+end
+
+@testset "invalid measure and verification-flag errors" begin
+    B = Chebyshev(8, 3)
+    @test_throws ArgumentError gram_matrix(B; measure = :legendre)
+    @test_throws ArgumentError inv_gram_matrix(B; measure = :legendre)
+    @test RIM._verification_succeeded((certified = true,))
+    @test !RIM._verification_succeeded((success = false,))
+    @test_throws ErrorException RIM._verification_succeeded((ok = true,))
+end
+
+@testset "Eρ and L2μ constants against T_d" begin
+    for ρ in (1.5, 2.0), n in (8, 16)
+        p = RIM.ChebPoints(n, Float64)
+        BL, Bμ = Chebyshev(p, Eρ(ρ)), Chebyshev(p, 0, Eρ(ρ), L2μ())
+        d = length(BL) - 1
+        closed = 4 * ρ^(-d) / (ρ - 1)                 # Trefethen (8.3)
+        for e in (RIM.aux_normalized_projection_error(BL), RIM.weak_projection_error(Bμ),
+                  RIM.aux_normalized_projection_error(Bμ))
+            @test closed <= e <= closed * (1 + 1e-12)
+        end
+        # ‖T_m‖_{L²(μ)} = 1/√2 ≤ ‖T_m‖_∞ = 1 ≤ ‖T_m‖_{E_ρ} = ρ^m
+        @test RIM.weak_by_strong_and_aux_bound(Bμ) == (1.0, 0.0)
+        # ‖T_m‖_{E_ρ}/‖T_m‖_{L²(μ)} = √2 ρ^m for m ≤ d; closed form ρ^d √(2(d+1))
+        swb = RIM.strong_weak_bound(Bμ)
+        @test all(sqrt(2) * ρ^m <= swb for m = 0:d)
+        @test ρ^d * sqrt(2(d + 1)) <= swb <= ρ^d * sqrt(2(d + 1)) * (1 + 1e-12)
+    end
+    # W^{3,1} strong, L²(μ) weak: ‖T_d(2x-1)‖_{W^{3,1}} ≤ Σ_{j≤3} 2^j T_d^{(j)}(1), with
+    # T_d^{(j)}(1) = Π_{i<j}(d² - i²)/(2i + 1) the maximum of |T_d^{(j)}| on [-1, 1].
+    Bμ = Chebyshev(16, 3, L2μ)
+    swb = RIM.strong_weak_bound(Bμ)
+    for d = 1:16
+        Wd = sum(2^j * prod(big(d^2 - i^2) // (2i + 1) for i = 0:j-1; init = big(1) // 1)
+                 for j = 0:3)
+        @test sqrt(big(2)) * Wd <= swb
+    end
+end
+
+@testset "bound_weak_norm_abstract(::Chebyshev, D)" begin
+    B = Chebyshev(8, 3)
+    c = (0.5, 1.0)     # a bare tuple: no norm to check, and not used by this bound
+    # x ↦ 3x mod 1: three branches with |T'| = 3, Σ 1/3 = 1
+    r = RIM.bound_weak_norm_abstract(B, mod1_dynamic(x -> 3x); dfly_coefficients = c)
+    @test 1 <= r <= 1 + 1e-14
+    # x ↦ 2x + x(1-x)/2 mod 1: T' = 5/2 - x decreases, so the minima are at the right ends,
+    # x₁ = (5 - √17)/2 (where T = 1) and 1: (2/√17 + 2/3)^{1/2} ≈ 1.07319 (the docstring's 1.0732)
+    D = mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x))
+    r = RIM.bound_weak_norm_abstract(B, D; dfly_coefficients = c)
+    exact = sqrt(2 / sqrt(big(17)) + big(2) / 3)
+    @test exact <= r <= exact + 1e-3
+    @test round(r; digits = 4) == 1.0732
+    @test_throws ArgumentError RIM.bound_weak_norm_abstract(B; dfly_coefficients = c)
+    # x ↦ x² has T'(0) = 0
+    @test_throws DomainError RIM.bound_weak_norm_abstract(B, PwMap([x -> x^2], [0, 1]);
+                                                          dfly_coefficients = c)
+end
+
+@testset "_default_chol_bits tracks setprecision; BigFloat Gram factor" begin
+    @test RIM._default_chol_bits(Float64) == 256
+    n = 6
+    P = _cheb01_monomials(n - 1)
+    Gex = [_int01_product(P[i], P[j]) for i = 1:n, j = 1:n]
+    setprecision(BigFloat, 400) do
+        @test RIM._default_chol_bits(BigFloat) == 400
+        U, Uinv = RIM._cheb_gram_factor(n, BigFloat)
+        UtU = transpose(U) * U
+        @test all(in_interval(BigFloat(Gex[i, j]), UtU[i, j]) for i = 1:n, j = 1:n)
+        # 256 bits would cap the radii near 1e-75 (docstring of _cheb_gram_factor)
+        @test maximum(radius.(U)) < 1e-100
+        @test all(in_interval(i == j ? 1 : 0, (U*Uinv)[i, j]) for i = 1:n, j = 1:n)
+    end
+end
+
+@testset "L²(dx) normbound and opnormbound with the Lebesgue Gram matrix" begin
+    B = Chebyshev(8, 3)
+    n = length(B)
+    P = _cheb01_monomials(n - 1)
+    Gex = [_int01_product(P[i], P[j]) for i = 1:n, j = 1:n]      # exact, rational
+    rng = Random.MersenneTwister(11)
+
+    # vectors: ‖f‖²_{L²(0,1)} = cᵀ G c, exact for the Float64 coefficients
+    for c in ([1 / k for k = 1:n], randn(rng, n), ones(n))
+        cr = Rational{BigInt}.(c)
+        exact = sqrt(BigFloat(transpose(cr) * Gex * cr))
+        nb = RIM.normbound(B, L2, c)
+        @test exact <= nb <= exact * (1 + 1e-12)
+        @test RIM.opnormbound(B, L2, c) == nb
+    end
+    # the integral covector w: w·c = ⟨f, 1⟩, so its dual norm is ‖1‖_{L²} = 1
+    w = integral_covector(B)
+    for wv in (w, mid.(collect(w))')
+        r = RIM.opnormbound(B, L2, wv)
+        @test 1 <= r <= 1 + 1e-12
+    end
+
+    # matrices: ‖M‖_{L²} = ‖R M R⁻¹‖₂ with Gex = RᵀR, R from a BigFloat Cholesky of the exact
+    # Gram matrix; the Float64 opnorm of the conjugate is an estimate, compared with tolerances
+    R = cholesky(Symmetric(BigFloat.(Gex))).U
+    @test 1 <= RIM.opnormbound(B, L2, Matrix(1.0I, n, n)) <= 1 + 1e-10
+    for _ = 1:2
+        M = randn(rng, n, n)
+        est = opnorm(Float64.(R * BigFloat.(M) / R))
+        bnd = RIM.opnormbound(B, L2, M)
+        @test est * (1 - 1e-12) <= bnd <= est * (1 + 1e-8)
+        for _ = 1:5
+            c = randn(rng, n)
+            ratio = norm(R * BigFloat.(M * c)) / norm(R * BigFloat.(c))
+            @test ratio <= bnd
+        end
+    end
+end
+
+@testset "bernstein_l2_resolvent_bound and bernstein_l1_l2_equivalence" begin
+    using BallArithmetic: BallMatrix
+    ρ = 1.5
+    B = Chebyshev(8, Eρ(ρ))
+    n = length(B)
+    # for block = λI the resolvent at z is 1/(z - λ) in every norm
+    for (λ, z) in ((0.5, 1.0), (0.5, 2.0), (-0.25, 1.0))
+        blk = BallMatrix(λ * Matrix(1.0I, n - 1, n - 1))
+        r = RIM.bernstein_l2_resolvent_bound(B, blk, z)
+        @test 1 / abs(z - λ) <= r <= (1 / abs(z - λ)) * (1 + 1e-10)
+    end
+    # a general block: the norm of y is ‖D U⁻¹[0; y]‖₂, D = diag(ρ^k), Gram = UᵀU; here U is a
+    # BigFloat Cholesky of the exact rational Gram matrix and the Float64 opnorm of
+    # R X R⁻¹ (R from a QR of W = (D U⁻¹)[:, 2:end]) is an estimate of the true value
+    P = _cheb01_monomials(n - 1)
+    Gex = [_int01_product(P[i], P[j]) for i = 1:n, j = 1:n]
+    U = cholesky(Symmetric(BigFloat.(Gex))).U
+    W = (Diagonal([big(ρ)^(k - 1) for k = 1:n]) * inv(U))[:, 2:end]
+    Rw = qr(W).R
+    rng = Random.MersenneTwister(5)
+    A = 0.3 * randn(rng, n - 1, n - 1) / sqrt(n)
+    X = inv(I - BigFloat.(A))
+    est = opnorm(Float64.(Rw * X / Rw))
+    r = RIM.bernstein_l2_resolvent_bound(B, BallMatrix(A), 1.0)
+    @test est * (1 - 1e-10) <= r <= est * (1 + 1e-6)
+
+    # Cauchy–Schwarz: Σ|b_k|ρ^k ≤ √n (Σ b_k² ρ^{2k})^{1/2}, with equality at b_k = ρ^{-k}
+    c = RIM.bernstein_l1_l2_equivalence(B)
+    @test sqrt(n) <= c <= sqrt(n) * (1 + 1e-15)
+    b = [big(ρ)^(-k) for k = 0:n-1]
+    wl1(b) = sum(abs(b[k+1]) * big(ρ)^k for k = 0:n-1)
+    wl2(b) = sqrt(sum(b[k+1]^2 * big(ρ)^(2k) for k = 0:n-1))
+    @test wl1(b) <= c * wl2(b)
+    @test wl1(b) >= c * wl2(b) * (1 - 1e-14)
+end
