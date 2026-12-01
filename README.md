@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/logo-dark.svg">
+  <img alt="RigorousInvariantMeasures.jl logo" src="docs/src/assets/logo.svg" width="200">
+</picture>
+
 # RigorousInvariantMeasures
 
 [![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://juliadynamics.github.io/RigorousInvariantMeasures.jl/stable/)
