@@ -66,7 +66,7 @@ makedocs(;
             "Interval results" => "intervalarithmetic.md",
             "Examples" => ["Overview" => "examples.md",
                            ["generated/$(n).md" for n in [EXAMPLES; SHOWN]]...],
-            "Plotting" => "plotting.md",
+            "Plotting and appearance" => "appearance.md",
             "Optional packages" => "extensions.md",
             "Implement a new basis" => "implementingnewbasis.md",
         ],

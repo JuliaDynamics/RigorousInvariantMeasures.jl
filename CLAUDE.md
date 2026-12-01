@@ -34,7 +34,7 @@ julia --project=docs docs/make.jl
 
 To run a subset of tests, edit `test/runtests.jl` to comment out the `include(...)` lines you don't need — several tests are slow (minutes) because they run full rigorous pipelines.
 
-`ENV["PROGRESS_BARS"] = "false"` silences ProgressMeter output in long computations (checked once at module load in `src/RigorousInvariantMeasures.jl` as `SHOW_PROGRESS_BARS`).
+Progress bars (ProgressMeter) are on by default exactly in interactive sessions; `ENV["PROGRESS_BARS"]` (`1/true/yes/on` or `0/false/no/off`) overrides that when the package is loaded (`__init__` sets `SHOW_PROGRESS_BARS[]`), and `show_progress_bars!(flag)` changes it for the rest of the session. New progress bars use `@showprogress enabled = SHOW_PROGRESS_BARS[]`.
 
 ## `sinpi` and `cospi`
 
