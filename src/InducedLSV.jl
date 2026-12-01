@@ -6,7 +6,7 @@ using IntervalArithmetic
 
 """
 This class introduces an ApproximatedLSV
-the induced map for the Liverani-Saussol-Vaienti maps
+the induced map for the Liverani-Saussol-Vaienti maps [LiveraniEtAl1997](@cite)
 on the interval I = [0.5, 1].
 The interval I is then mapped to [0,1]
 """
@@ -223,36 +223,6 @@ function Base.iterate(
     x, der, derder = preimwithder_derder(S.dynamic, k, S.basis.p[i], S.ϵ)
     ret = x, abs(der)
 
-    if k == nbranches(S.dynamic)
-        return ((i, ret), (i + 1, 1))
-    else
-        return ((i, ret), (i, k + 1))
-    end
-end
-
-"""
-Return (in an iterator) the pairs (i, (x, |T'(x)|)) where x is a preimage of p[i], which
-describe the "dual" L* evaluation(p[i])
-"""
-function Base.iterate(
-    S::DualComposedWithDynamic{T,ApproxInducedLSV},
-    state = (1, 1),
-) where {T<:C2Basis}
-    i, k = state
-
-    if i == length(S.basis) + 1
-        return nothing
-    end
-
-    n = length(S.basis.p)
-
-    if i <= n
-        x, der, derder = preimwithder_derder(S.dynamic, k, S.basis.p[i], S.ϵ)
-        ret = x, (f, fprime) -> dual_val(f, fprime, x, der, derder)
-    else
-        x, der, derder = preimwithder_derder(S.dynamic, k, S.basis.p[i-n], S.ϵ)
-        ret = x, (f, fprime) -> dual_der(f, fprime, x, der, derder)
-    end
     if k == nbranches(S.dynamic)
         return ((i, ret), (i + 1, 1))
     else

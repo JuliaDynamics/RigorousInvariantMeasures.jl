@@ -86,8 +86,7 @@ in the strong space,
 ```
 
 Generic method, valid for every *compatible discretization* in the sense of
-[Galatolo–Monge–Nisoli–Poloni, Chaos Solitons & Fractals 170 (2023) 113329,
-Definition 2.7]: by Lemma 3.5 of that paper,
+[GalatoloEtAl2023; Definition 2.7](@cite): by Lemma 3.5 of that paper,
 ``\|(Q_h - L)f\|_w \le 2K_h(\|L\|_w \|f\|_s + \|Lf\|_s)``, and the one-step
 Lasota–Yorke inequality (5) gives ``\|Lf\|_s \le A\|f\|_s + B\|f\|_{L^1}``,
 whence
@@ -128,9 +127,8 @@ A posteriori (residual-based) rigorous upper bound for the weak-norm distance
 operator ``L`` of the dynamic `D` and a computed candidate `w` in the
 approximating space of `B`.
 
-This is the "exchanged" version of [Galatolo–Monge–Nisoli–Poloni, Chaos
-Solitons & Fractals 170 (2023) 113329, Theorem 3.4] anticipated in Remark 3.9
-of that paper: there, the error ``v = h - w`` is expanded in powers of the
+This is the "exchanged" version of [GalatoloEtAl2023; Theorem 3.4](@cite) anticipated in
+Remark 3.9 of that paper: there, the error ``v = h - w`` is expanded in powers of the
 *discretized* operator ``Q_h``, and one pays the a priori strong-norm bound
 ``\|h\|_s \le B/(1-A)`` (Corollary 2.6) for the unknown density — that is
 [`distance_from_invariant`](@ref).  Here the error is instead expanded in
@@ -160,7 +158,7 @@ branches) — the candidate's strong norm is *computed*, not estimated.
   identifies the Neumann series below with ``\bar w - h`` (any integral-zero
   fixed point of ``L`` vanishes by ergodic decomposition).  In practice this
   is certified from the same `norms` by the small-matrix method
-  ([`convergencerateabstract`](@ref), Galatolo–Nisoli–Saussol).
+  ([`convergencerateabstract`](@ref), [GalatoloEtAl2015](@cite)).
 * The strong and ``L^1`` norms of the candidate are bounded rigorously via
   `normbound(B, strong_norm(B), w)` and `normbound(B, aux_norm(B), w)`; the
   basis must provide these methods.

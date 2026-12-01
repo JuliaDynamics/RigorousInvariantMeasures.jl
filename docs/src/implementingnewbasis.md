@@ -89,4 +89,19 @@ that throws an error.
 In principle, it is possible to define a new basis by 
 starting with only the struct, running the code and looking at the error codes julia is throwing, that correspond to the non implemented functions.
 
+## The interface
 
+The functions a basis implements are declared in `src/Basis/BasisDefinition.jl`, each with its
+docstring in the reference page [Bases](Basis.md):
+
+- the norms: [`strong_norm`](@ref), [`weak_norm`](@ref), [`aux_norm`](@ref);
+- the elements and the integral: `evaluate`, `evaluate_integral`, [`integral_covector`](@ref),
+  `one_vector`, `is_integral_preserving`, `is_refinement`;
+- the assembly: `Dual`, `is_dual_element_empty`, `nonzero_on`, and the iterator on the
+  `Dual` described above;
+- the constants of the estimates: `weak_projection_error`, `aux_normalized_projection_error`,
+  `strong_weak_bound`, `aux_weak_bound`, `weak_by_strong_and_aux_bound`,
+  `bound_weak_norm_from_linalg_norm`, `bound_linalg_norm_L1_from_weak`,
+  `bound_linalg_norm_L∞_from_weak`, `invariant_measure_strong_norm_bound`,
+  `bound_weak_norm_abstract`;
+- the norms of vectors and matrices: `normbound` and `opnormbound` in the basis's norms.

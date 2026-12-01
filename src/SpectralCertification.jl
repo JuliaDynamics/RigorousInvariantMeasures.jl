@@ -33,8 +33,7 @@ Float64 upper bound on the Lasota–Yorke iteration constant
 b_N := b\sum_{j=0}^{N-1} a^{N-1-j} M^j,
 ```
 
-from Lemma A.4 of [Nisoli, "Certified spectral approximation of transfer
-operators and the Gauss map"]. With `a, b, M ≥ 0`, this is the same
+from [Nisoli2026; Lemma A.4](@cite). With `a, b, M ≥ 0`, this is the same
 ``b_N`` appearing in
 
 ```math
@@ -248,8 +247,7 @@ end
 
 Float64 upper bound on the *fine* weak resolvent
 ``\mathcal{R}_w(z, L_k)`` of the finite-rank discretization, from
-Proposition A.14 (DFLY appendix) of [Nisoli, "Certified spectral
-approximation of transfer operators and the Gauss map"]:
+[Nisoli2026; Proposition A.14](@cite):
 
 ```math
 \mathcal{R}_w(z, L_k) \;\le\;
