@@ -28,7 +28,7 @@ The error is drawn according to the weak norm of `B`:
 | ``L^1`` | `Ulam` | a filled square ``[0, \sqrt{ε}]^2`` at the origin, whose area is ``ε`` |
 | ``L^2`` | `Chebyshev` (default), `Legendre`, `FourierAnalytic`, `FourierAdjoint` | an entry in the legend only |
 | ``L^∞`` | `Hat`, `HatNP` | the band ``f_δ ± ε`` |
-| ``C^1`` | `Chebyshev(n, k, C1)` | the band ``f_δ ± ε``, since ``\|f\|_∞ \le \|f\|_{C^1}`` |
+| ``C^1`` | `Chebyshev(n, k, C1)` | the band ``f_δ ± ε``, since ``\Vert f\Vert _∞ \le \Vert f\Vert _{C^1}`` |
 
 Any other weak norm throws an `ArgumentError`. The bound in the label is rounded up to three
 significant digits. The curve itself is drawn from the midpoints of the coefficients and is

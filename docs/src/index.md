@@ -7,8 +7,8 @@ The package is under active development, with periodic releases.
 ## Where to start
 
 [Getting started](getting_started.md) installs the package and runs a first certified
-computation; the tutorials that follow it go through the hat basis and the coarse-fine
-scheme, the choice of a basis, and maps with noise.
+computation; the three tutorials that follow it go through the Ulam, the hat and the
+Fourier bases.
 
 ## Citing
 

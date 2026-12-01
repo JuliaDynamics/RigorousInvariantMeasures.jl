@@ -6,7 +6,9 @@ Install the package from the Julia REPL, in package mode (`]`):
 pkg> add RigorousInvariantMeasures
 ```
 
-## A first computation
+A first computation: an upper bound for the ``L^1`` distance between a computed density and
+the invariant density of ``f(x) = 4x + 0.01\sin(8\pi x) \bmod 1``, on the Ulam basis of 1024
+intervals.
 
 ```julia
 using RigorousInvariantMeasures
@@ -18,20 +20,10 @@ w = invariant_vector(B, Q)
 distance_from_invariant(B, D, Q, w, norms)
 ```
 
-The dynamic `D` is ``f(x) = 4x + 0.01\sin(8\pi x)`` reduced modulo 1, and `B` is the Ulam
-basis on a partition of ``[0, 1]`` into 1024 intervals of equal length. `Q` is the
-discretized transfer operator, [`powernormbounds`](@ref) computes upper bounds for the
-``L^1`` norms of the powers of `Q` restricted to the vectors of average zero,
-[`invariant_vector`](@ref) computes a non-rigorous approximation `w` of the invariant
-density, and [`distance_from_invariant`](@ref) returns an upper bound for the ``L^1``
-distance between `w` and the density of the absolutely continuous invariant measure of `D`.
-The term ``\sin(8\pi x)`` is written as `RigorousInvariantMeasures.sinpi(8x)` so that
-``f(1) = 4`` exactly; the name is qualified because `Base` also exports `sinpi`.
+The three tutorials go through this computation and its variants:
 
-## Where to go next
-
-- [The hat basis and the coarse-fine scheme](userguide.md) goes through the same steps
-  with another basis and carries the norms from a coarse partition to a fine one.
-- [Choosing a basis](choosing_basis.md) lists the bases and the norms they work in.
-- [Maps with noise](noise.md) does the same for a map with additive noise.
-- The [examples](examples.md) are longer scripts, one page each.
+- [The Ulam basis](tutorial_ulam.md): the steps above one by one, and the coarse-fine scheme;
+- [The hat basis and the coarse-fine scheme](userguide.md): the same with piecewise linear
+  functions;
+- [The Fourier basis](tutorial_fourier.md): an analytic map of the circle, with the
+  power-norm and the resolvent routes.
