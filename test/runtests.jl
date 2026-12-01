@@ -54,6 +54,8 @@ DocMeta.setdocmeta!(
     include("TestTransferJets.jl")
     include("TestHermiteSplines.jl")
     include("TestKoopmanTransferTM.jl")
+    include("TestBZConstants.jl")
+    include("TestDFLYRychlik.jl")
 
 
 

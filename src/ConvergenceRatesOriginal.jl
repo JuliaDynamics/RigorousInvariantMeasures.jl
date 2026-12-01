@@ -62,18 +62,20 @@ function eig_costants_small_matrix(A)
 end
 
 @doc raw"""
-    convergencerateabstract(Bas::Ulam, D::Dynamic, norms)
+    convergencerateabstract(Bas::Ulam, D::Dynamic, norms; dfly_coefficients = basis_dfly(Bas, D))
 
 Estimate the strong norm of ``||L^n|_{U_0}||_s`` from `norms`,
 the bounds on the weak norm of the discretized operator
 
 ``||L_{h}^n|_{U_0}||_w``
 
-This method was developed in [GalatoloEtAl2015](@cite).
+This method was developed in [GalatoloEtAl2015](@cite). `dfly_coefficients` is the one-step
+Lasota-Yorke pair of the operator whose discretization `norms` bounds; pass it when the
+default `basis_dfly(Bas, D)` does not apply (for instance `dfly_rychlik` for an iterate).
 """
-function convergencerateabstract(Bas::Ulam, D::Dynamic, norms)
+function convergencerateabstract(Bas::Ulam, D::Dynamic, norms; dfly_coefficients = basis_dfly(Bas, D))
     boundL = bound_weak_norm_abstract(Bas)
-    A, B = basis_dfly(Bas, D)
+    A, B = dfly_coefficients
     #@info A, B
     m = length(norms)
     Kh = weak_projection_error(Bas)

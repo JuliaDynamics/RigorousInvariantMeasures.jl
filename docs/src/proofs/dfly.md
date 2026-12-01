@@ -91,6 +91,40 @@ integral split over ``S`` and its complement; see the sources, and the docstring
 `dfly_inf_der` for the two hypotheses on ``1/T'`` near the singular endpoints that the code
 does not check.
 
+## Proof: variation on the interval, Rychlik
+
+*Statement* (`dfly_rychlik(VarInterval, L1, D)`). Let ``g = 1/|T'|`` on the interiors of the
+branches and ``g = 0`` at the branch points, and let ``Q`` be a finite partition of ``[0,1]`` into
+intervals, finer than the branches except that a ``K\in Q`` may contain one branch point ``p`` in
+its interior. Write ``V'_K g`` for the variation of ``g`` on ``K`` on each side of ``p`` plus
+``g(p^\pm)`` for each side of ``p`` whose image ``T(p^\pm)`` is not ``0`` or ``1`` (a *hanging*
+end), and the same at ``0`` and ``1``. Then
+```math
+\mathrm{Var}(Lf) \le \Bigl(\|g\|_\infty + \max_{K\in Q}V'_K g\Bigr)\mathrm{Var}(f)
++ \max_{K\in Q}\frac{V'_K g}{|K|}\,\|f\|_{L^1}.
+```
+With every branch end counted as hanging this is [BoyarskyGora1997; Lemmas 5.4.2 and 5.4.3](@cite),
+after Rychlik; counting only the hanging ends is our refinement, proved below. Only ``g`` and its
+variation enter: a branch may have an infinite derivative at an end.
+
+*Proof.* ``Lf = \sum_i\psi_i`` with ``\psi_i = (fg)\circ g_i`` on ``T(I_i)``, extended by ``0``.
+Variation is taken in the essential sense, so that values at ``0`` and ``1`` do not count. Since
+``g_i`` is monotone, ``\mathrm{Var}_{T(I_i)}\psi_i = \mathrm{Var}_{I_i}(fg)`` on the open interval,
+and the extension by ``0`` adds the jumps ``|f(p)|g(p)`` at the ends ``p`` of ``I_i`` whose image is
+inside ``(0,1)``; an end with image ``0`` or ``1`` adds nothing. For ``K\in Q``,
+``\mathrm{Var}_K(fg) \le \mathrm{Var}_K(f)\sup_K g + \|f\mathbb 1_K\|_\infty\mathrm{Var}_K g`` on each
+side of ``p``, and ``\|f\mathbb 1_K\|_\infty \le \mathrm{Var}_K f + |K|^{-1}\int_K|f|``, which also
+bounds the jump terms ``|f(p)|g(p)``. Summing over ``K``, with ``\sum_K\mathrm{Var}_Kf \le
+\mathrm{Var}f`` and ``\sum_K\int_K|f| = \|f\|_{L^1}``, gives the statement. ``\square``
+
+*Enclosures.* On a branch of an iterate, ``g = \prod_jf_j`` with ``f_j = |1/T'|\circ T^j``; on a piece
+``K = [u,v]`` the map ``T^j`` sends ``K`` monotonically onto the interval ``Y_j`` between ``T^j(u)``
+and ``T^j(v)``. If the derivative of ``1/T'`` has a certified sign on ``Y_j``, then
+``\sup_Kf_j = \max(f_j(u), f_j(v))`` and ``\mathrm{Var}_Kf_j = |f_j(v) - f_j(u)|``; otherwise
+``\sup_K f_j`` is the enclosure of ``|1/T'|`` on ``Y_j`` and ``\mathrm{Var}_Kf_j \le
+\sup_{Y_j}|(1/T')'|\,|Y_j|``. Then ``\sup_K g \le \prod_j\sup_Kf_j`` and
+``\mathrm{Var}_Kg \le \sum_j\mathrm{Var}_Kf_j\prod_{i\ne j}\sup_Kf_i``.
+
 ## Proof: variation on the circle
 
 `dfly(VarCircle, L1, D)` returns the better of two statements, for

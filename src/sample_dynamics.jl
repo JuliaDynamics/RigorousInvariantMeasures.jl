@@ -1,5 +1,22 @@
 export BZ, Lorenz, FastLorenz
 
+# The constants of BZ() as BigFloat intervals, from decimal expansions. A and C are the
+# expansions the package has always used; both lie in the enclosures of `bz_constants`.
+# B, until 2026-12-01 the interval between two expansions that did not contain the root of the
+# orbit equation (they agree with it to 17 significant digits only), is the enclosure of b that
+# `bz_constants()` certifies at 256 bits, with its ends rounded outward to 76 decimal places;
+# test/TestBZConstants.jl checks that it contains the certified enclosure.
+function bz_constants_stored()
+    A = Interval{BigFloat}(BigFloat(
+        "0.5060735690368223513195993710530479569801417368282037493809901142182256388277772"))
+    B = interval(BigFloat,
+        BigFloat("0.0232885283030703205447815804402391873566994364808885264612318273983102252818"),
+        BigFloat("0.0232885283030703205447815804402391873566994364808885264612318273983102252819"))
+    C = Interval{BigFloat}(BigFloat(
+        "0.121205692738975111744666848150620569782497212127938371936404761693002104361654"))
+    return (A = A, B = B, C = C)
+end
+
 """
     BZ()
 
@@ -12,8 +29,9 @@ T(x) = C (10 x e^(-10x/3))^19 + B,               3/10 ≤ x ≤ 1,
 ```
 
 on the partition `0 < 1/8 < 3/10 < 1`. The three constants are enclosed from the decimal
-expansions written in the source, `A` and `C` as thin `BigFloat` intervals rounded to `Float64`
-and `B` as the interval between the two expansions given for it, and the branch endpoints are
+expansions written in the source (`bz_constants_stored`), `A` and `C` as thin `BigFloat`
+intervals rounded to `Float64` and `B` as an interval that contains the enclosure certified by
+[`bz_constants`](@ref RigorousInvariantMeasures.bz_constants); the branch endpoints are
 the images of the partition points under the branch they belong to, so that the map is built
 from enclosures throughout.
 
@@ -22,28 +40,10 @@ takes the derivative through `Taylor1{Interval} ^ Interval`, where TaylorSeries 
 exponent to an integer and throws.
 """
 function BZ()
-    A_big = Interval{BigFloat}(
-        BigFloat(
-            "0.5060735690368223513195993710530479569801417368282037493809901142182256388277772",
-        ),
-    )
-    BZA = Interval{Float64}(A_big)
-    B_big = interval(
-        BigFloat,
-        BigFloat(
-            "0.02328852830307032296813220750095076307514120085284790788241725176646123060202265",
-        ),
-        BigFloat(
-            "0.02328852830307032296813220750095076307514120085284790788241849636951680283042265",
-        ),
-    )
-    BZB = Interval{Float64}(B_big)
-    C_big = Interval{BigFloat}(
-        BigFloat(
-            "0.121205692738975111744666848150620569782497212127938371936404761693002104361654",
-        ),
-    )
-    BZC = Interval{Float64}(C_big)
+    K = bz_constants_stored()
+    BZA = Interval{Float64}(K.A)
+    BZB = Interval{Float64}(K.B)
+    BZC = Interval{Float64}(K.C)
 
     # The cube root carries a rational exponent, not the interval one it used to have: the Newton
     # step for the preimages takes the derivative through `Taylor1{Interval} ^ Interval`, where
@@ -63,6 +63,73 @@ function BZ()
             T_right(interval(3) / 10) T_right(interval(1))
         ],
     )
+end
+
+@doc raw"""
+    bz_constants(; precision = 256, radius = big"1e-50") -> (A, C, b, certified)
+
+Enclosures, in `Interval{BigFloat}` at `precision` bits, of the three constants of [`BZ`](@ref):
+
+- ``A = u^{-2/3}/3 - u^{1/3}``, ``u = 3/10 - 1/8``, which makes the left branch flat at
+  ``x = 3/10``, where the right branch is flat (``\frac{d}{dx}\,10x e^{-10x/3} = 0`` there);
+- ``C = (A + u^{1/3}) e^{-3/10} / (3/e)^{19}``, which makes the map continuous at ``3/10``;
+- ``b`` such that the orbit of the critical point ``3/10`` lands, after five steps, on a fixed
+  point: ``(b, x_1, …, x_5)`` solves ``x_1 = T_b(3/10)``, ``x_{i+1} = T_b(x_i)``,
+  ``T_b(x_5) = x_5``.
+
+`b` is the first component of the Krawczyk operator ``K`` on the box ``V`` of the given `radius`
+around an approximate solution (Newton steps on midpoints, not rigorous, only choose the centre);
+`certified` is whether ``K \subset \operatorname{int} V``, in which case the box holds exactly one
+solution and it lies in ``K``. The derivatives of ``T_b`` are taken with TaylorSeries.
+"""
+function bz_constants(; precision = 256, radius = big"1e-50")
+    setprecision(BigFloat, precision) do
+        I(x) = interval(BigFloat, x)
+        x0, e8 = I(3) / 10, I(1) / 8
+        u = x0 - e8
+        A = u^(-2 // 3) / 3 - u^(1 // 3)
+        C = (A + u^(1 // 3)) * exp(-x0) / (I(3) * exp(-I(1)))^19
+        T1(x, b) = (A - (e8 - x)^(1 // 3)) * exp(-x) + b
+        T2(x, b) = (A + (x - e8)^(1 // 3)) * exp(-x) + b
+        T3(x, b) = C * (10x * exp(-I(10) / 3 * x))^19 + b
+        function T(x, b)
+            c = x isa Taylor1 ? x[0] : x
+            sup(c) <= inf(e8) && return T1(x, b)
+            inf(c) >= sup(e8) && sup(c) <= inf(x0) && return T2(x, b)
+            inf(c) >= inf(x0) && return T3(x, b)
+            throw(DomainError(c, "the point straddles a branch point of the BZ map"))
+        end
+        dT(x, b) = TaylorSeries.differentiate(T(Taylor1([x, one(x)], 1), b))[0]
+        F(v) = [T(x0, v[1]) - v[2]; [T(v[i], v[1]) - v[i+1] for i = 2:5]; T(v[6], v[1]) - v[6]]
+        function J(v)
+            M = zeros(eltype(v), 6, 6)
+            M[:, 1] .= one(v[1])
+            for i = 1:5
+                M[i, i+1] = -one(v[1])
+            end
+            for i = 2:6
+                M[i, i] += dT(v[i], v[1])
+            end
+            M[6, 6] -= one(v[1])
+            return M
+        end
+        v = [big"0.0232885283030703"]
+        let x = T(x0, I(v[1]))
+            for _ = 1:5
+                push!(v, mid(x))
+                x = T(x, I(v[1]))
+            end
+        end
+        for _ = 1:6
+            v = v .- mid.(J(I.(v))) \ mid.(F(I.(v)))
+        end
+        m = I.(v)
+        Y = I.(inv(mid.(J(m))))
+        V = [interval(c - radius, c + radius) for c in v]
+        Id = I.(Matrix{BigFloat}(LinearAlgebra.I, 6, 6))
+        K = m .- Y * F(m) .+ (Id .- Y * J(V)) * (V .- m)
+        return (A = A, C = C, b = K[1], certified = all(isinterior.(K, V)))
+    end
 end
 
 """

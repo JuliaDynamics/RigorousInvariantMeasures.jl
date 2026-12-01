@@ -69,7 +69,7 @@ error_fine = distance_from_invariant(B_fine, D, Q_fine, w_fine, norms_fine)
 
 `finepowernormbounds` raises an error where the two-grid bound does not contract on the pair
 of grids; its docstring says that a finer coarse grid is what changes that. The example
-[The two-grid estimate on four maps](generated/two_grid.md) runs this on four maps.
+[The two-grid estimate on four maps](examples/two_grid.md) runs this on four maps.
 
 ## Further
 

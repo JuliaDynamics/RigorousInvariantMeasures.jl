@@ -1,5 +1,6 @@
 [deps]
 BallArithmetic = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
+CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 FFTW = "7a1cc6ca-52ef-59f5-83cd-3a7055c09341"
 FastRounding = "fa42c844-2597-5d31-933b-ebd51ab2693f"
@@ -8,11 +9,11 @@ IntervalArithmetic = "d1acc4aa-44c8-5952-acd4-ba5d80a2a253"
 JLD = "4138dd39-2aa7-5051-a626-17a0bb65d9c8"
 LaTeXStrings = "b964fa9f-0449-5b57-a5c2-d3ea65f4040f"
 LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
+Literate = "98b081ad-f1c9-55d3-8b20-4c87d4299306"
 PGFPlotsX = "8314cec4-20b6-5062-9cdb-752b83310925"
 Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 RigorousInvariantMeasures = "6103b61f-200f-420b-b397-2cbeef157920"
-CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 Serialization = "9e88b42a-f829-5b0c-bbe9-9e923198166b"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
@@ -26,8 +27,8 @@ TaylorSeries = "6aa5eb33-94cf-58f4-a9d0-e4b2c4fc25ea"
 # v0.4.1, and CertifiedPseudospectra main at the merge of its rename (PR #5), the commit the
 # package's test and docs environments pin. RigorousInvariantMeasures is the checkout above.
 BallArithmetic = {rev = "617770a5ac4d4815eb023c14bb9259df3ec2d274", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"}
-RigorousInvariantMeasures = {path = ".."}
 CertifiedPseudospectra = {rev = "c7233e88108c882609346c88821fe90808636b17", url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git"}
+RigorousInvariantMeasures = {path = ".."}
 
 [compat]
 BallArithmetic = "0.4.1"
@@ -37,6 +38,7 @@ Glob = "1"
 IntervalArithmetic = "1"
 JLD = "0.13"
 LaTeXStrings = "1"
+Literate = "2"
 PGFPlotsX = "1"
 Plots = "1"
 StatsPlots = "0.15"

@@ -6,7 +6,7 @@ discretized observable `ϕ` against the density, from the computed density `w` a
 `error` that [`distance_from_invariant`](@ref) returns for it, as in the example below.
 The Lyapunov exponent ``\int \log|T'|\,f\,dx`` is the case ``ϕ = \log|T'|``, projected on the
 Ulam basis by `discretizationlogder` of the TaylorModels extension; see the example
-[The Lyapunov exponent of the Lanford map](generated/lyapunov_lanford.md).
+[The Lyapunov exponent of the Lanford map](examples/lyapunov_lanford.md).
 
 ```@autodocs
 Modules = [Base, 

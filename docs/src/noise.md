@@ -29,7 +29,7 @@ distance_from_invariant(B, QK, w, norms)
 `distance_from_invariant` bounds the ``L^1`` distance between `w` and the stationary density
 of `QK`. For the projected kernel with the reflecting boundary condition,
 [`noise_error_aposteriori`](@ref) gives a second bound, which uses the computed density; the
-example [A noisy map: the generic bound and the a posteriori bound](generated/noisy_system_finer_estimate.md)
+example [A noisy map: the generic bound and the a posteriori bound](examples/noisy_system_finer_estimate.md)
 computes both.
 
 The names `powernormboundsnoise`, `finepowernormboundsnoise`, `invariant_vector_noise` and

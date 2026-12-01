@@ -8,3 +8,4 @@ examples/*.jld
 /regressions_*.txt
 *.cov
 *.info
+!docs/src/examples/*.png
