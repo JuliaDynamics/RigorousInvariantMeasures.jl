@@ -460,11 +460,11 @@ and the geometry give:
 * ``\sup_{E_R}|Le_k| \le W\sup_{E_r}|e_k| \le W(2k+1)^{1/2}r^k =: M_k``
   (``|P_k| \le r^k`` on ``E_r``, as in [`galerkin_matrix`](@ref));
 * the Chebyshev coefficients of ``g = Le_k`` satisfy ``|c_0| \le M_k``,
-  ``|c_m| \le 2M_kR^{-m}`` (Trefethen, *ATAP*, Theorem 8.1);
+  ``|c_m| \le 2M_kR^{-m}`` ([Trefethen2019; Theorem 8.1](@cite));
 * the interpolant in the ``N'+1`` Chebyshev points has coefficients
   ``\tilde c_m = c_m + \sum_{l\ge1}(c_{2lN'-m} + c_{2lN'+m})`` for ``0 < m < N'``,
   ``\tilde c_0 = c_0 + \sum_{l\ge1}c_{2lN'}`` and
-  ``\tilde c_{N'} = c_{N'} + \sum_{l\ge1}c_{(2l+1)N'}`` (*ATAP*, Theorem 4.2), so for
+  ``\tilde c_{N'} = c_{N'} + \sum_{l\ge1}c_{(2l+1)N'}`` ([Trefethen2019; Theorem 4.2](@cite)), so for
   ``0 \le m \le N'``, ``|\tilde c_m - c_m| \le 2M_k(R^m + R^{-m})R^{-2N'}/(1 - R^{-2N'})``;
 * the tail ``g - \sum_{m\le N'}c_mT_m`` has ``L^2(dx)`` norm at most its sup norm, at most
   ``\sum_{m>N'}|c_m| \le 2M_kR^{-(N'+1)}/(1 - R^{-1})``, which bounds its pairing with
@@ -678,7 +678,7 @@ V(Lf) \le A_MV(f) + (A_M + B'_M)\|f\|_{L^1},\qquad A_M = τ_MC_2,\quad B'_M = \s
 ```
 as intervals, for the geometry of `B` and the `W` of `C` (checked as in [`legendre_dfly`](@ref)).
 
-This is cor:legendre-LY-L1 of the Diffusion paper (Lírio, Nisoli, Galatolo), the Legendre case of its
+This is cor:legendre-LY-L1 of [LirioEtAl2026](@cite), the Legendre case of its
 prop:analytic.  Write ``Lf - \ell(f)\one = (I - \Pi^{\mathrm L}_M)Lf + \sum_{1\le j\le M}b_j\tilde P_j``, with
 ``b_j = \langle Lf, \tilde P_j\rangle = \ell(f\cdot\tilde P_j\circ T)``; the ``j = 0`` coefficient is
 ``\ell(Lf) = \ell(f)`` and cancels.  The first term is at most ``τ_M\|Lf\|_R \le τ_MC_2\|f\|_ρ`` by

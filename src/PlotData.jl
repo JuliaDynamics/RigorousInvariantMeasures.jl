@@ -15,7 +15,7 @@ is a step function to be drawn constant on ``[x_i, x_{i+1})``.
 - `Ulam`: the cells, with the last value repeated at ``x = 1`` (`step = true`).
 - `Hat`: the nodes, closed periodically at ``x = 1`` with the value at ``x = 0``.
 - `HatNP`: the nodes.
-- Any other basis (Chebyshev, Legendre, Fourier, C2Basis): `npoints` equispaced points of
+- Any other basis (Chebyshev, Legendre, Fourier): `npoints` equispaced points of
   ``[0, 1]``, where ``\\sum_i w_i B[i](x)`` is evaluated with an interval argument (Legendre
   through [`evaluate`](@ref)) and its midpoint taken; for a complex basis the real part.
 

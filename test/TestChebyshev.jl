@@ -382,3 +382,17 @@ end
     @test_throws ArgumentError certify_spectral_gap(B, Q; radius = 0.2)
     @test_throws ArgumentError certify_spectral_gap(B, Q; radius = :median)
 end
+
+@testset "l2_measure_conversion_bounds below the closed form" begin
+    # Białas-Cieź and Sroka, Math. Inequal. Appl. 22 (2019) 261–274, Theorem 1, eq. (10), with
+    # q = 2, α = 0, β = -1/2, moved to [0, 1] by t = 2x - 1: for degree d,
+    # C_n ≤ √((4/π)(2d+1)(1 + 1/(2d))^{2d}). Evaluated in interval arithmetic and compared by sup.
+    for n in (4, 8, 16, 32)
+        B = RigorousInvariantMeasures.Chebyshev(n, 3)
+        d = length(B) - 1
+        _, C_n = RIM.l2_measure_conversion_bounds(B)
+        D = interval(d)
+        bound = sqrt(4 / interval(π) * (2D + 1) * (1 + 1 / (2D))^(2d))
+        @test C_n <= inf(bound)
+    end
+end

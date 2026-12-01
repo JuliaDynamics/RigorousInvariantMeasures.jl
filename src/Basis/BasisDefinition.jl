@@ -22,7 +22,7 @@ export Basis,
     Basis
 
 Abstract supertype of the finite-dimensional bases on which the transfer operator is
-discretized, such as [`Ulam`](@ref), [`Hat`](@ref), [`HatNP`](@ref), [`C2Basis`](@ref),
+discretized, such as [`Ulam`](@ref), [`Hat`](@ref), [`HatNP`](@ref),
 the [`Fourier`](@ref) bases and [`Chebyshev`](@ref). Each basis declares the norms it is
 used with through [`weak_norm`](@ref), [`strong_norm`](@ref) and [`aux_norm`](@ref).
 """

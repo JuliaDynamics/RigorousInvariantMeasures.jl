@@ -206,7 +206,7 @@ second, the line of integration is moved to ``\operatorname{Im} y = -\operatorna
 [`certify_compatibility`](@ref), ``t \mapsto \operatorname{Im}T(x - it)`` has derivative
 ``-\operatorname{Re}T'(x - it)``, of the sign of ``-d``, on ``[0, r]``, and vanishes at ``t = 0``, so
 ``\operatorname{Im}T(x \mp ir)`` has the sign of ``\mp d``; by check 3 its modulus exceeds ``R``.
-This is the estimate in the proof of [Blumenthal, Nisoli, Taylor-Crush 2025, Lemma 3.7]
+This is the estimate in the proof of [BlumenthalEtAl2025; Lemma 3.7](@cite)
 read in the variable ``y`` of the strip.  For ``f`` in the weighted ``\ell^1`` space of
 ``S_ρ``, ``\sup_{S_r}|f| \le \|f\|_{A_ρ}`` since ``r < ρ``.
 """

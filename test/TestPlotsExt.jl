@@ -52,14 +52,6 @@ const plot_cases = [
         end
     end
 
-    @testset "C2Basis: basis_curve" begin
-        # value coefficients 1 at every node and derivative ones 0: the constant 1
-        B = C2Basis(6)
-        m = length(B) ÷ 2
-        c = RIM_plot.basis_curve(B, [fill(1.0, m); zeros(m)])
-        @test all(isapprox.(c.y, 1.0; atol = 1e-12))
-    end
-
     @testset "error_display: $name" for (name, B, w, N) in plot_cases
         e = RIM_plot.error_display(B, plot_err, w)
         @test occursin(string(plot_err), e.label)

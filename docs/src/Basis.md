@@ -42,13 +42,6 @@ Modules = [Base,
 Pages = ["IntervalHatBasis.jl"]
 ```
 
-## The C2 basis
-```@autodocs
-Modules = [Base, 
-            RigorousInvariantMeasures]
-Pages = ["C2Basis.jl"]
-```
-
 ## Fourier and Chebyshev bases (require `using FFTW`)
 
 The Fourier (`Fourier`, `FourierAdjoint`, `FourierAnalytic`) and Chebyshev

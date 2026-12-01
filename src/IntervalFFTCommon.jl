@@ -19,8 +19,7 @@ by `BallArithmetic.ball_fft` with its default method `:brisebarreetal2023`, and 
 by `interval` of the same extension, which takes the rectangle around each disk with the lower
 ends rounded down and the upper ends rounded up. The division by `N` is in interval arithmetic.
 
-The enclosure is that of `ball_fft`: the radix-2 algorithm of Fig. 1 of Brisebarre, Muller and
-Picot (ARITH 2023), with the roots of unity rounded to nearest, and the radius
+The enclosure is that of `ball_fft`: the radix-2 algorithm of [BrisebarreEtAl2023; Fig. 1](@cite), with the roots of unity rounded to nearest, and the radius
 ``\sqrt 2\, b_n \|X\|_{\infty\perp} + \|r\|_1`` built from their equation (4). The algorithm and
 the bound are BallArithmetic's and are generic in the float type, so no FFT package is needed.
 """

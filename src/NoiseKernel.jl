@@ -22,7 +22,7 @@ which is not the operator of either kernel kept in the package. Use
 [`UniformKernelUlam`](@ref) (`UniformKernelUlamPeriodic(B, l)`,
 `UniformKernelUlamReflecting(B, l)`: the flat window of `2l+1` cells) or
 [`UlamProjectedUniformKernel`](@ref) (`π N_ξ π` for the uniform density of width `ξ`, the
-operator of Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237).
+operator of [GalatoloEtAl2020](@cite)).
 """
 UniformNoiseUlam(args...; kwargs...) = throw(ArgumentError(
     "UniformNoiseUlam has been removed; use UniformKernelUlamPeriodic(B, l) / " *
