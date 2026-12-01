@@ -19,8 +19,7 @@ blocks of length `n = 2l+1`, sums are accumulated inside each block from the rig
 the left, and every window, which meets at most two blocks, is the sum of one
 right-accumulated and one left-accumulated partial sum. No entry is subtracted, and each
 window sum is a floating-point sum of its own `n` terms, so the error of an entry is at most
-`γₙ` times the kernel applied to `|v|` at that entry [Higham, *Accuracy and Stability of
-Numerical Algorithms*, 2nd ed., (4.3)]. The cost is three additions per entry.
+`γₙ` times the kernel applied to `|v|` at that entry [Higham1996; (4.3)](@cite). The cost is three additions per entry.
 
 # Fields
 - `B::Ulam`                 : the Ulam partition
@@ -95,8 +94,7 @@ nonzero_per_row(M::UniformKernelUlam{BC}) where {BC} = 2*M.l + 1
 
 The coefficients `(0, 1/ξ)` of `Var(N f) ≤ 0·Var(f) + (1/ξ)‖f‖_{L¹}`: the window of
 `2l+1` of the `k` cells is the uniform density of half-width `ξ = (2l+1)/(2k)`, whose
-variation is `Var(ρ_ξ) = 1/ξ` (Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237,
-Lemma 47), so the constant is `2k/(2l+1)`, rounded upward.
+variation is `Var(ρ_ξ) = 1/ξ` ([GalatoloEtAl2020; Lemma 47](@cite)), so the constant is `2k/(2l+1)`, rounded upward.
 
 For the periodic kernel the constant also bounds the variation on the circle, the
 convolution being taken on the circle. For the reflecting kernel it bounds the variation on
@@ -251,8 +249,7 @@ end
 In-place application of the kernel with the block scheme. Every entry of the
 result is a window sum of `n = 2l+1` terms, formed with `n-1` additions and no
 subtraction, divided by `n`; by the bound for summation in any order
-[Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., (4.3)],
-together with the final division,
+[Higham1996; (4.3)](@cite), together with the final division,
 
     |fl((Kv)_i) - (Kv)_i| ≤ γₙ (K|v|)_i ,
 
@@ -327,8 +324,7 @@ end
 The operator `π N_ξ π` on the Ulam partition `B` of `k` intervals of width `δ = 1/k`:
 `N_ξ` is the convolution with the uniform density `ρ_ξ = ξ⁻¹ 1_{[-ξ/2, ξ/2]}` followed by
 the boundary condition `BC` (`:periodic` or `:reflecting`), and `π` the Ulam projection.
-It is the operator `π_δ N_ξ π_δ` of Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237,
-§2, for which the two-grid estimate of their Lemma 29 is written; in particular the same
+It is the operator `π_δ N_ξ π_δ` of [GalatoloEtAl2020; §2](@cite), for which the two-grid estimate of their Lemma 29 is written; in particular the same
 `ξ` can be used on a partition and on any refinement of it.
 
 The flat window [`UniformKernelUlam`](@ref) is a different operator: for `ξ = (2l+1)δ` its
@@ -353,7 +349,7 @@ input, each passing through at most `P = max(2m+3, 5)` roundings, so
 
     |fl((Kv)_i) - (Kv)_i| ≤ γ_P (K|v|)_i ,
 
-[Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., §3.1 and (4.3)]; the
+[Higham1996; §3.1 and (4.3)](@cite); the
 error is local, and at most `γ_P ‖v‖₁` in `L¹`.
 
 `ξ k` must be exactly representable in `T`, and so must `c₁` and `c₂`, which are then exact
@@ -417,7 +413,7 @@ nonzero_per_row(M::UlamProjectedUniformKernel) = 2M.m + 5
 
 `Var(π N_ξ π f) ≤ Var(N_ξ π f) ≤ ξ⁻¹ Var(ρ) ‖π f‖₁ ≤ (2/ξ) ‖f‖₁`, the projection not
 increasing the variation and `Var(ρ) = 2` for the uniform mother kernel on `[-1/2, 1/2]`
-(Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237, Lemma 47); `2/ξ = 2k/s`.
+([GalatoloEtAl2020; Lemma 47](@cite)); `2/ξ = 2k/s`.
 """
 dfly(::Type{TotalVariation}, ::Type{L1}, N::UlamProjectedUniformKernel) =
     (0.0, Float64(2 * length(N.B)) ⊘₊ Float64(N.s))  # N.s is exact (checked in the constructor)

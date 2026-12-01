@@ -176,7 +176,7 @@ headers = ["Experiment" "Ass.time" "max diam" "mean diam" "dfly time" "dfly A" "
 
 display([headers; experiments T])
 print(
-    "Commit: $(read(`git rev-parse HEAD`,String)[1:7]); Machine: $(Sys.cpu_info()[1].model); Date: $(now()).\n",
+    "Commit: $(read(`git -C $(@__DIR__) rev-parse HEAD`, String)[1:7]); Machine: $(Sys.cpu_info()[1].model); Date: $(now()).\n",
 )
 
 filename = "regressions_$(now()).txt"
@@ -186,7 +186,7 @@ open(filename, "w") do io
     show(
         io,
         "text/plain",
-        "\n\nCommit: $(read(`git rev-parse HEAD`,String)[1:7]); Machine: $(Sys.cpu_info()[1].model); Date: $(now())",
+        "\n\nCommit: $(read(`git -C $(@__DIR__) rev-parse HEAD`, String)[1:7]); Machine: $(Sys.cpu_info()[1].model); Date: $(now())",
     )
 end
 

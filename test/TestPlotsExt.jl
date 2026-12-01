@@ -1,7 +1,7 @@
 ENV["GKSwstype"] = "100"   # headless: GR writes no window
 
 using RigorousInvariantMeasures, IntervalArithmetic, Test
-import Plots, LaTeXStrings, RecipesBase
+import Plots
 import CairoMakie
 
 const RIM_plot = RigorousInvariantMeasures
@@ -50,14 +50,6 @@ const plot_cases = [
             @test c.y[1] ≈ 1.2 && c.y[end] ≈ 1.2
             @test minimum(c.y) ≈ 0.8 atol = 1e-4
         end
-    end
-
-    @testset "C2Basis: basis_curve" begin
-        # value coefficients 1 at every node and derivative ones 0: the constant 1
-        B = C2Basis(6)
-        m = length(B) ÷ 2
-        c = RIM_plot.basis_curve(B, [fill(1.0, m); zeros(m)])
-        @test all(isapprox.(c.y, 1.0; atol = 1e-12))
     end
 
     @testset "error_display: $name" for (name, B, w, N) in plot_cases

@@ -27,9 +27,7 @@ Base.:*(QK::NoisyOperator, v::AbstractVector) = QK.K * (QK.Q * v)
     NoiseStepBound(map_rounding, map_norm, noise_rounding, noise_norm)
 
 The four constants of the a priori rounding bound of one step `v ← MK(Mv)`, with `M` the
-midpoint of an integral-preserving `Q` (Galatolo, Nisoli, Numerical Remark 1 in §8.3 of
-"An elementary approach to rigorous approximation of invariant measures", SIAM J. Appl.
-Dyn. Syst. 13 (2014)): if `v` is within `ϵ` of the exact vector, the computed `M v` is within
+midpoint of an integral-preserving `Q` ([GalatoloNisoli2014; Numerical Remark 1 in §8.3](@cite)): if `v` is within `ϵ` of the exact vector, the computed `M v` is within
 `map_rounding ‖v‖ + map_norm ϵ` of the exact `Q v`, where `map_rounding = γ_z ‖M‖ + ‖rad Q‖`
 and `map_norm ≥ ‖Q‖`; the noise step likewise, with `noise_rounding = γ_k ‖MK‖ + δ_k` and
 `noise_norm ≥ ‖MK‖`. The norms are those `opnormbound` returns for the basis.
@@ -204,7 +202,7 @@ end
     norms_of_powers_from_coarser_grid_noise(fine_basis, coarse_basis, Q, NK, coarse_norms)
 
 Bounds on the norms of the powers of the fine noisy operator on `U⁰` from `coarse_norms`
-(Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237, Lemma 29), by [`_twogrid_norms`](@ref)
+([GalatoloEtAl2020; Lemma 29](@cite)), by [`_twogrid_norms`](@ref)
 with `BKh` the product of the `dfly` constant of `NK` on the fine basis and
 `weak_projection_error(coarse_basis)`, and the trivial bounds of the fine operator.
 """
@@ -309,7 +307,7 @@ F_{n+1} \le C_n F_1 + \frac{δ}{ξ}\Bigl(F_n + \sum_{i=0}^{n-1} C_i \bigl(F_{n-1
 
 with `first` ``≥ F_1`` and ``δ/ξ`` the product of `weak_projection_error(coarse_basis)` and the
 `dfly` constant of `NK`, i.e. ``\|(π_δ - 1)N_ξ\|_{L^1}`` and ``\|N_ξ(π_δ - 1)\|_{L^1}``
-(Galatolo, Monge, Nisoli, Nonlinearity 33 (2020) 4237, (17)-(18)).
+([GalatoloEtAl2020; (17)-(18)](@cite)).
 
 This is Lemma 29 with (36) there, keeping the norms of ``Λ^j`` where the proof bounds them
 by ``1``: ``L_c^n N_σ - Λ^n N_σ`` telescopes, with ``A = π_δ N_ξ π_δ L``, into

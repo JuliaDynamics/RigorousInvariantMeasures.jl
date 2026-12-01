@@ -58,7 +58,7 @@ Note that the obvious alternative — running the three-term recurrence
 **unusable** here. Interval arithmetic cannot see the cancellation between the
 two terms, so the radii obey ``r_{m+1} = 2|t|\,r_m + r_{m-1}``: Fibonacci-like
 growth, exponential in the degree even for ``|t| \le 1``. This is exactly
-Example 1 of Ledoux–Moroz; measured here, it reaches a radius of `4e77` at
+Example 1 of [LedouxMoroz2019](@cite); measured here, it reaches a radius of `4e77` at
 `n = 256`. Powers of a unit-modulus number have no such wrapping, and the
 `z^(2^p)` table is built by direct `exp` rather than by repeated squaring, so
 each factor stays at ~1 ulp and the accumulated radius grows like
@@ -68,7 +68,7 @@ Rigour here comes from the interval operations themselves — `acos`, `cos`,
 `sin` and complex multiplication are all outward rounded — not from a separate
 error analysis. In particular this path does **not** use
 `eval_Clenshaw_BackwardFirst`, which implements Algorithm 2 (backward error
-analysis, Lemma 3) of Ledoux–Moroz: that routine evaluates one polynomial in
+analysis, Lemma 3) of [LedouxMoroz2019](@cite): that routine evaluates one polynomial in
 `O(n)`, so reusing it would keep the assembly cubic. Both evaluate on the whole enclosure
 ``t = 2x - 1`` of each preimage ``x`` returned by `Dual`, intersected with
 ``[-1, 1]``, which contains the true node since the preimage lies in ``[0, 1]``;
@@ -78,12 +78,6 @@ assembled entries enclose those of the operator at the true preimages. (Before
 the preimage enclosure; on `4x + 0.01 sinpi(8x)` at `n = 512` that left 110849
 of 263169 entries outside the computed intervals, by up to `2.2e-12`.)
 
-# References
-
-* V. Ledoux, G. Moroz, *Evaluation of Chebyshev Polynomials on Intervals and
-  Application to Root Finding*, MACIS 2019, LNCS 11989, Springer, 2020.
-  [doi:10.1007/978-3-030-43120-4_4](https://doi.org/10.1007/978-3-030-43120-4_4),
-  [arXiv:1912.05843](https://arxiv.org/abs/1912.05843).
 """
 function RigorousInvariantMeasures.assemble(
     B::Chebyshev,

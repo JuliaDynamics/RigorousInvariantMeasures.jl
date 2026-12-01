@@ -1,7 +1,4 @@
 % Bibliography of the documentation, read by DocumenterCitations (docs/make.jl).
-% Entries are copied from Isaia's library (~/Library/Reviewed/general.bib and the summaries
-% ~/Library/Reviewed/<Key>.md), keys unchanged; the local `file` fields, and the issn, abstract,
-% keywords, language and zbmath fields, are dropped.
 % Cite in a docstring or a page as [Key] followed by (at-cite), see docs/make.jl.
 
 @Article{LasotaYorke1973,
@@ -47,6 +44,8 @@
   volume    = {170},
   doi       = {10.1016/j.chaos.2023.113329},
   publisher = {Elsevier},
+  eprint    = {2212.05017},
+  archiveprefix = {arXiv},
 }
 
 @Article{ButterleyEtAl2021,
@@ -86,10 +85,119 @@
   title     = {Existence of noise induced order, a computer aided proof},
   year      = {2020},
   number    = {9},
-  pages     = {4237},
+  pages     = {4237--4276},
   volume    = {33},
   doi       = {10.1088/1361-6544/ab86cd},
   publisher = {IOP Publishing},
+}
+
+@Misc{Nisoli2026,
+  author        = {Nisoli, Isaia},
+  title         = {Certified spectral approximation of transfer operators and the {G}auss map},
+  year          = {2026},
+  eprint        = {2602.19435},
+  archiveprefix = {arXiv},
+}
+
+@Article{GalatoloEtAl2015,
+  author    = {Galatolo, Stefano and Nisoli, Isaia and Saussol, Beno{\^{\i}}t},
+  journal   = {Journal of Computational Dynamics},
+  title     = {An elementary way to rigorously estimate convergence to equilibrium and escape rates},
+  year      = {2015},
+  number    = {1},
+  pages     = {51--64},
+  volume    = {2},
+  doi       = {10.3934/jcd.2015.2.51},
+  publisher = {American Institute of Mathematical Sciences (AIMS)},
+}
+
+@Article{NisoliTaylorCrush2023,
+  author  = {Nisoli, Isaia and Taylor-Crush, Toby},
+  journal = {Journal of Statistical Physics},
+  title   = {Rigorous computation of linear response for intermittent maps},
+  year    = {2023},
+  number  = {12},
+  note    = {Id/No 192},
+  volume  = {190},
+  doi     = {10.1007/s10955-023-03174-8},
+}
+
+@Book{Trefethen2019,
+  author    = {Trefethen, Lloyd N.},
+  publisher = {Society for Industrial and Applied Mathematics},
+  title     = {Approximation Theory and Approximation Practice, Extended Edition},
+  year      = {2019},
+  doi       = {10.1137/1.9781611975949},
+}
+
+@Book{Higham1996,
+  author    = {Higham, Nicholas J.},
+  publisher = {SIAM},
+  address   = {Philadelphia, PA},
+  title     = {Accuracy and Stability of Numerical Algorithms},
+  edition   = {Second},
+  year      = {1996},
+  doi       = {10.1137/1.9780898718027},
+}
+
+@InProceedings{LedouxMoroz2019,
+  author    = {Ledoux, Viviane and Moroz, Guillaume},
+  title     = {Evaluation of {C}hebyshev polynomials on intervals and application to root finding},
+  booktitle = {Mathematical Aspects of Computer and Information Sciences (MACIS 2019)},
+  series    = {Lecture Notes in Computer Science},
+  volume    = {11989},
+  publisher = {Springer},
+  year      = {2020},
+  doi       = {10.1007/978-3-030-43120-4_4},
+  eprint    = {1912.05843},
+  archiveprefix = {arXiv},
+}
+
+@InProceedings{BrisebarreEtAl2023,
+  author    = {Brisebarre, Nicolas and Muller, Jean-Michel and Picot, Joris},
+  title     = {Testing the sharpness of known error bounds on the fast {F}ourier transform},
+  booktitle = {2023 IEEE 30th Symposium on Computer Arithmetic (ARITH)},
+  pages     = {89--92},
+  year      = {2023},
+  doi       = {10.1109/ARITH58626.2023.00027},
+}
+
+@Article{BialasCiezSroka2019,
+  author  = {Bia{\l}as-Cie{\.z}, Leokadia and Sroka, Grzegorz},
+  journal = {Mathematical Inequalities \& Applications},
+  title   = {Polynomial inequalities in {$L^p$} norms with generalized {J}acobi weights},
+  year    = {2019},
+  number  = {1},
+  pages   = {261--274},
+  volume  = {22},
+  doi     = {10.7153/mia-2019-22-20},
+}
+
+@Article{LiveraniEtAl1997,
+  author    = {Liverani, Carlangelo and Saussol, Beno{\^{\i}}t and Vaienti, Sandro},
+  journal   = {Ergodic Theory and Dynamical Systems},
+  title     = {A probabilistic approach to intermittency},
+  year      = {1999},
+  volume    = {19},
+  pages     = {671--685},
+  doi       = {10.1017/s0143385799133856},
+  publisher = {Cambridge University Press},
+}
+
+@Book{VianaOliveira2016,
+  author    = {Viana, Marcelo and Oliveira, Krerley},
+  title     = {Foundations of Ergodic Theory},
+  series    = {Cambridge Studies in Advanced Mathematics},
+  publisher = {Cambridge University Press},
+  year      = {2016},
+  doi       = {10.1017/CBO9781316422601},
+}
+
+@Unpublished{LirioEtAl2026,
+  author = {L{\'i}rio, Jo{\~a}o and Nisoli, Isaia and Galatolo, Stefano},
+  title  = {High-accuracy certified computation of diffusion coefficients for deterministic and random dynamical systems},
+  note   = {In preparation},
+  year   = {2026},
 }
 
 @Article{BahsounEtAl2018,
@@ -109,7 +217,6 @@
   zbl       = {1395.37050},
   zbmath    = {6859780},
 }
-
 @Article{EslamiGora2013,
   author    = {Eslami, Peyman and Góra, Pawel},
   journal   = {Proceedings of the American Mathematical Society},
@@ -122,20 +229,4 @@
   volume    = {141},
   doi       = {10.1090/S0002-9939-2013-11676-X},
   publisher = {American Mathematical Society (AMS)},
-}
-
-@Article{NisoliTaylorCrush2023,
-  author        = {Nisoli, Isaia and Taylor-Crush, Toby},
-  journal       = {Journal of Statistical Physics},
-  title         = {Rigorous Computation of Linear Response for Intermittent Maps},
-  year          = {2023},
-  issn          = {0022-4715},
-  note          = {Id/No 192},
-  number        = {12},
-  pages         = {49},
-  volume        = {190},
-  doi           = {10.1007/s10955-023-03174-8},
-  keywords      = {37M21,37E05,37C30},
-  language      = {English},
-  zbmath        = {7782592},
 }

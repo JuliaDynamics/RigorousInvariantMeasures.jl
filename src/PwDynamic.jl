@@ -349,7 +349,7 @@ function CircleMap(D::PwMap, r::Union{Integer,Symbol})
 end
 
 """
-Deprecated, but still used in C2Basis
+Deprecated.
 """
 function preim(D::PwMap, k, y, ϵ = 1e-15)
     return preimage(y, D.branches[k]; ϵ = ϵ, max_iter = 100)

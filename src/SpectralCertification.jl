@@ -34,8 +34,7 @@ Float64 upper bound on the Lasota–Yorke iteration constant
 b_N := b\sum_{j=0}^{N-1} a^{N-1-j} M^j,
 ```
 
-from Lemma A.4 of [Nisoli, "Certified spectral approximation of transfer
-operators and the Gauss map"]. With `a, b, M ≥ 0`, this is the same
+from [Nisoli2026; Lemma A.4](@cite). With `a, b, M ≥ 0`, this is the same
 ``b_N`` appearing in
 
 ```math
@@ -219,7 +218,7 @@ end
 !!! warning "Experimental"
     With a vector of pairs for the iterates, or a triple, the bound is the generalization of
     Proposition A.7 to the iterates proved below. It is not published: it is Proposition A.8 of
-    the version of Nisoli (2026), arXiv:2602.19435, in preparation, checked by Isaia Nisoli on
+    the version of [Nisoli2026](@cite) in preparation, checked by Isaia Nisoli on
     2026-11-30 but not refereed. With one pair it is Proposition A.7 as published.
 
 Float64 upper bound on the *strong* resolvent ``\mathcal R_s(z, L)`` of the
@@ -244,8 +243,7 @@ if ``|z|^n > α_n + β_nM_k(z)δ_k`` then ``z \notin σ(L)`` and
 ```
 
 The smallest of these bounds over the ``n`` given is returned. For ``n = 1`` it is Proposition
-A.7 of Nisoli (2026), *Certified spectral approximation of transfer operators and the Gauss
-map*, arXiv:2602.19435: ``(bM_kE_{s\to w} + 1)/(|z| - a - bM_kδ_k)``.
+A.7 of [Nisoli2026](@cite): ``(bM_kE_{s\to w} + 1)/(|z| - a - bM_kδ_k)``.
 
 Proof (the generalization to ``n > 1``, checked by Isaia on 2026-11-30). For
 ``(zI - L)u = f``, ``u, f ∈ \mathcal B_s``: ``(z^n - L^n) = (zI - L)\sum_{j<n}z^{n-1-j}L^j``
@@ -256,7 +254,7 @@ Proposition A.14 there. Strong norms and the pairs, with ``\|f\|_w \le E_{s\to w
 and substituting gives the bound; ``f = 0`` gives injectivity. ``L^n`` has a one-step
 inequality with contraction ``α_n`` and the embedding is compact, so the essential spectral
 radius of ``L`` on ``\mathcal B_s`` is at most ``α_n^{1/n} < |z|`` (Hennion; Remark A.6 there,
-and Blumenthal, Nisoli and Taylor-Crush, arXiv:2507.09021, Proposition 2.5(b), applied to
+and [BlumenthalEtAl2025; Proposition 2.5(b)](@cite), applied to
 ``L^n``), and injectivity gives invertibility.
 
 The inequalities are used with the weak norm in the second term; for the pairs `basis_dfly`
@@ -362,8 +360,7 @@ end
 
 Float64 upper bound on the *fine* weak resolvent
 ``\mathcal{R}_w(z, L_k)`` of the finite-rank discretization, from
-Proposition A.14 (DFLY appendix) of [Nisoli, "Certified spectral
-approximation of transfer operators and the Gauss map"]:
+[Nisoli2026; Proposition A.14](@cite):
 
 ```math
 \mathcal{R}_w(z, L_k) \;\le\;

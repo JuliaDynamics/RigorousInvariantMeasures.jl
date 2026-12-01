@@ -5,21 +5,18 @@ Chebyshev basis ``φ_i(x) = T_{i-1}(2x-1)`` on ``[0,1]``, carrying its strong an
 weak norms as type parameters in the same style as
 [`FourierAnalytic`](@ref).
 
-Two weak norms are available:
+Three weak norms are available:
 
-- `C1` (the default, and what `Chebyshev(n, k)` builds) — the setting of
-  Nisoli & Taylor-Crush, *Rigorous Computation of Linear Response for
-  Intermittent Maps*, J. Stat. Phys. 190 (2023) 192, whose Theorems 3.13/3.14
-  supply the projection errors used below.
-- `L2`, selected by `Chebyshev(n, k, L2)`. **The `L2` here is
-  ``L^2(μ)`` for the arcsine measure ``dμ = dx/(π\sqrt{x(1-x)})``**, the one that
-  makes the ``T_m`` orthogonal, so Parseval holds on the coefficients and the
-  norm interface collapses to the Fourier-like one-liners. Use
-  [`l2_measure_conversion_bounds`](@ref) and
-  [`gram_restrict_to_average_zero`](@ref) to move between this and
-  ``L^2(dx)``.
+- [`L2`](@ref), ``L^2(dx)``: the default, what `Chebyshev(n, k)` builds;
+- `C1`, selected by `Chebyshev(n, k, C1)`: the setting of
+  [NisoliTaylorCrush2023](@cite), whose Theorems 3.13 and 3.14 supply the projection errors
+  used below;
+- [`L2μ`](@ref), selected by `Chebyshev(n, k, L2μ)`: ``L^2(μ)`` for the arcsine measure
+  ``dμ = dx/(π\sqrt{x(1-x)})``, against which the ``T_m`` are orthogonal, so that Parseval
+  holds on the coefficients. Use [`l2_measure_conversion_bounds`](@ref) and
+  [`gram_restrict_to_average_zero`](@ref) to move between ``L^2(μ)`` and ``L^2(dx)``.
 
-The strong norm is ``W^{k,1}`` in both cases.  For ``k \ge 2``, `dfly(W{k,1}, L1, D)`
+The strong norm is ``W^{k,1}`` in each case.  For ``k \ge 2``, `dfly(W{k,1}, L1, D)`
 states its constants in the weighted seminorm [`WeightedSobolev`](@ref)
 ``\sum_{j\ge1} a_j\|f^{(j)}\|_{L^1}``, not in the ``W^{k,1}`` norm the constants of this
 basis assume; a basis built as `Chebyshev(p, k, WeightedSobolev(k, a), weak)` carries that
@@ -149,9 +146,8 @@ end
 """ 
 	eval_Clenshaw_BackwardFirst
 
-Eval a polynomial in Chebyshev basis, ClenshawBackward, using ball arithmetic
-Following Viviane Ledoux, Guillaume Moroz 
-"Evaluation of Chebyshev polynomials on intervals andapplication to root finding"
+Eval a polynomial in Chebyshev basis, ClenshawBackward, using ball arithmetic,
+following [LedouxMoroz2019](@cite).
 """
 function eval_Clenshaw_BackwardFirst(coeff::Vector{Interval{S}}, x::Interval{T}) where {S,T}
     coeff_a = mid.(coeff)
@@ -594,9 +590,9 @@ end
 !!! warning "The discretized operator only"
     This certifies the spectral gap of the **discretized** operator ``L + e\,w`` of `Q`, a
     finite-rank matrix, and of nothing else. It is not the spectral gap of the transfer operator:
-    that needs the lift of Proposition A.7 of Nisoli (2026), arXiv:2602.19435, with a
+    that needs the lift of [Nisoli2026; Proposition A.7](@cite), with a
     Lasota-Yorke inequality and a bound on ``\|L - Q\|_{s\to w}``, and the routine that composes
-    them is a TODO for the next release (`src/TODO`).
+    them is planned for the next release (see the developer notes).
 
 Certify that the spectrum of the operator ``A = L + e\,w`` of `Q` (see
 [`operator_ballmatrix`](@ref); every operator in its ball), other than the eigenvalue 1, lies in
@@ -617,7 +613,7 @@ of the second largest modulus and ``a`` the contraction of the Lasota-Yorke ineq
 triple [`dfly_triple`](@ref), ``a = A``, the rates below which ``|z|^n > α_n`` cannot hold), as chosen by `radius`: `:geometric` (the default) ``\sqrt{ℓ}``, `:arithmetic`
 ``(ℓ + 1)/2``, or a number in ``(ℓ, 1)``; an `ArgumentError` is thrown otherwise. The
 estimate ``λ̃₂`` is in floating point and nothing below relies on it. The lift of
-[`strong_resolvent_lift`](@ref) (Prop A.7 of arXiv:2602.19435) needs ``|z| > a`` on the
+[`strong_resolvent_lift`](@ref) ([Nisoli2026; Proposition A.7](@cite)) needs ``|z| > a`` on the
 contour, so with `dfly_coefficients` it is also checked, after the certification, that a lower
 bound `min_abs_z` of ``\min_{z∈Γ}|z|`` exceeds ``a``, and an error is thrown otherwise.
 
@@ -634,14 +630,12 @@ CertifScripts of CertifiedPseudospectra on the ball matrix ``Â``:
    vertex) and of ``ℓ(Γ)/(2π)``; it is checked that the second does not exceed the first and that
    ``ρ < 1``.
 4. The projector error ``δ_P = ρM_∞^2ε_K/(1 - ε_KM_∞)``, ``ε_K`` the Schur defect `cert.errT`,
-   is the bound ``ℓ(Γ)/(2π)\cdot ε_KM^2/(1 - η)`` of Nisoli (2026), arXiv:2602.19435, Lemma 2.9,
+   is the bound ``ℓ(Γ)/(2π)\cdot ε_KM^2/(1 - η)`` of [Nisoli2026; Lemma 2.9](@cite),
    with ``η = ε_KM_∞ < 1`` (an error is thrown otherwise). It is in the coordinates of ``Â``.
 
 That the resolvent bound on ``Γ`` leaves one eigenvalue outside and the rest inside is the
-spectral enclosure theorem: Nisoli (2026), *Certified spectral approximation of transfer
-operators and the Gauss map*, arXiv:2602.19435, Propositions 2.4 and 2.6; Blumenthal, Nisoli and
-Taylor-Crush, *A pseudospectral approach to rigorous numerical estimation of resonances of
-transfer operators*, arXiv:2507.09021, Theorem 2.8.
+spectral enclosure theorem: [Nisoli2026; Propositions 2.4 and 2.6](@cite) and
+[BlumenthalEtAl2025; Theorem 2.8](@cite).
 
 # `:krylov`
 The splitting of CertifiedPseudospectra (Nisoli, *The reverse Ritz inclusion*,
@@ -935,6 +929,13 @@ needs no inverse — costs a factor tending to ``\sqrt2``, the extremal directio
 lying in the ``\tfrac12``-eigenspace of ``G_μ``. Measured growth of the sharp
 constant is ``C_n \approx 0.75\sqrt{n}``.
 
+A closed-form upper bound is [BialasCiezSroka2019; Theorem 1, eq. (10)](@cite), with
+``q = 2``, ``α = 0``, ``β = -1/2``:
+for ``p`` of degree ``\le d`` on ``[-1, 1]``,
+``\int p^2 (1-t^2)^{-1/2}\,dt \le 2(2d+1)(1 + 1/(2d))^{2d} \int p^2\,dt``, which on
+``[0, 1]`` with ``t = 2x - 1`` reads ``C_n \le \sqrt{(4/π)(2d+1)(1 + 1/(2d))^{2d}}``,
+``d = n - 1`` the degree. The test suite checks the computed ``C_n`` against it.
+
 Use these to carry a resolvent or spectral bound proved in ``L^2(μ)`` — where
 Parseval makes it an ``\ell^2`` statement about the coefficient matrix — back to
 the ``L^2(dx)`` setting the rest of the package works in.
@@ -1088,12 +1089,13 @@ end
 both strong norms of this basis control (``W^{k,1}``, and [`WeightedSobolev`](@ref) with
 ``a_k = 1``).
 
-It is the ``C^0`` interpolation bound of `_cheb_projection_C0`, from Trefethen, *ATAP*,
-Theorems 7.1 and 7.2 (7.5) (Nisoli & Taylor-Crush, Theorems 3.12 and 3.13), used at
+It is the ``C^0`` interpolation bound of `_cheb_projection_C0`, from
+[Trefethen2019; Theorems 7.1 and 7.2 (7.5)](@cite)
+([NisoliTaylorCrush2023; Theorems 3.12 and 3.13](@cite)), used at
 ``ν = k-1``: ``\|f^{(k)}\|_{L^1}`` is the variation of ``f^{(k-1)}``.  Moving from
 ``[0,1]`` to ``[-1,1]`` divides that variation by ``2^{ν}``, and for the interpolant the
 bound is ``4V/(π ν\, n(n-1)\cdots(n+1-ν))`` with ``n`` the degree, `length(B) - 1`;
-Theorem 3.13 of Nisoli & Taylor-Crush states it with ``2V``, the constant of the
+Theorem 3.13 of [NisoliTaylorCrush2023](@cite) states it with ``2V``, the constant of the
 truncated series.
 
 Both ``dx`` and ``dμ`` are *probability* measures on ``[0,1]``, so
@@ -1144,7 +1146,7 @@ _cheb_degree(B::Chebyshev) = Float64(length(B) - 1, RoundDown)
     weak_projection_error(B::Chebyshev{Eρ, L2})
 
 ``\|f - p_n\|_{L^2(dx)} \le 4ρ^{-n}/(ρ-1)`` on the unit ball of the
-[`Eρ`](@ref) norm, from Trefethen, *ATAP*, Thm 8.2 (8.3) — the interpolation
+[`Eρ`](@ref) norm, from [Trefethen2019; Theorem 8.2 (8.3)](@cite) — the interpolation
 form, since this basis interpolates at the Chebyshev points. `dx` is a
 probability measure on ``[0,1]``, so the sup-norm bound carries to ``L^2`` with
 constant 1.

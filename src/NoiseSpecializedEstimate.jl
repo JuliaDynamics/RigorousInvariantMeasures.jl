@@ -1,12 +1,12 @@
 """
-Specialized a posteriori noise error estimator: the bootstrap of Galatolo, Monge, Nisoli,
-Nonlinearity 33 (2020) 4237, §3.3 (Lemmas 24, 25, 27 and §3.3.5), with the bounds of their
+Specialized a posteriori noise error estimator: the bootstrap of
+[GalatoloEtAl2020; §3.3](@cite) (Lemmas 24, 25, 27 and §3.3.5), with the bounds of their
 Proposition 23 and Lemma 56.
 
 Ported from the Python `noise_specialized_measure_error.py` in the
 `compinvmeas-python-release-noise` package.  These routines produce
 significantly tighter error bounds than the generic DFLY-based approach
-in `distance_from_invariant_noise` by exploiting the *actual computed
+(`distance_from_invariant` on a `NoisyOperator`) by exploiting the *actual computed
 density vector* to obtain data-dependent bounds.
 
 The lemmas are written for the operator `π_δ N_ξ π_δ L π_δ`, so the kernel is the

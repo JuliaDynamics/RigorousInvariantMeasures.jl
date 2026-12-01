@@ -429,8 +429,7 @@ the second term even vanishes):
 ```
 
 This improves the generic compatible-discretization constants
-``(2(\|L\|_w+A), 2B)`` of Lemma 3.5 in [Galatolo–Monge–Nisoli–Poloni, Chaos
-Solitons & Fractals 170 (2023) 113329] by roughly a factor ``4``.
+``(2(\|L\|_w+A), 2B)`` of [GalatoloEtAl2023; Lemma 3.5](@cite) by roughly a factor ``4``.
 """
 function projection_defect_coefficients(
     B::Ulam,

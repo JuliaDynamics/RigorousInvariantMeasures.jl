@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `RigorousInvariantMeasures.jl` is a Julia package (module name `RigorousInvariantMeasures`, not `InvariantMeasures` as some older README snippets suggest) that computes **rigorously certified** approximations of absolutely continuous invariant measures for 1D dynamical systems. "Rigorous" here means every bound is a validated interval-arithmetic enclosure: the output is a numerical answer paired with a proven upper bound on its error. Any change that loses that guarantee (e.g. replacing `Interval`/`BallMatrix` math with `Float64` on a load-bearing path) is a correctness bug, not a performance choice.
 
-Julia compat is `julia = "1.10"`; CI runs on 1.10 (the declared floor) and `1` (current stable), Ubuntu x64. The IntervalArithmetic 1.0 / BallArithmetic 0.2 stack landed in commit `ad03dcd` — see "Interval API conventions" below; the bump to BallArithmetic 0.3 came with the 0.3.0 release.
+Julia compat is `julia = "1.12"` (the floor of BallArithmetic 0.4); CI runs on 1.12, `1` (current stable) and `pre` (allowed to fail), Ubuntu x64. BallArithmetic is at 0.4 (`[compat] BallArithmetic = "0.4"`, pinned in `[sources]` to the v0.4.0 commit `1d63b7c`), and CertifiedPseudospectra, not yet registered, comes from its repository through `[sources]`. The IntervalArithmetic 1.0 stack landed in commit `ad03dcd` — see "Interval API conventions" below.
 
 ## Commands
 
@@ -22,7 +22,7 @@ julia --project=.
 # Inside the REPL:
 #   ] test                            # full test suite
 #   include("test/TestUlam.jl")       # run a single test file (after `using RigorousInvariantMeasures, Test`)
-#   include("examples/175_ulam.jl")   # run an example (most require Plots)
+#   include("examples/two_grid.jl")   # run an example (in the examples env: julia --project=examples)
 
 # Format (CI enforces SciML style via .JuliaFormatter.Toml)
 julia -e 'using JuliaFormatter; format(".")'
@@ -36,9 +36,9 @@ To run a subset of tests, edit `test/runtests.jl` to comment out the `include(..
 
 `ENV["PROGRESS_BARS"] = "false"` silences ProgressMeter output in long computations (checked once at module load in `src/RigorousInvariantMeasures.jl` as `SHOW_PROGRESS_BARS`).
 
-## Platform caveat
+## `sinpi` and `cospi`
 
-`src/pitrig.jl` re-exports `sinpi`/`cospi` backed by `CRlibm.jl`, which is **Linux-only**. Any dynamic defined with trig (including most `mod1_dynamic` examples) will fail to load on macOS/Windows. Don't rewrite these to use `Base.sinpi`: the CRlibm version is load-bearing for correctness — it guarantees `f(1) == 4` exactly in the canonical `4x + 0.01 sinpi(8x)` example, which is required for the Markov property of the discretized operator.
+`src/pitrig.jl` defines the package's own `sinpi`/`cospi` on intervals, with `IntervalArithmetic.@round` (no CRlibm dependency). Don't rewrite these to use `Base.sinpi`: they return exactly `0` at the integers, which guarantees `f(1) == 4` exactly in the canonical `4x + 0.01 sinpi(8x)` example and is required for the Markov property of the discretized operator. The names must be qualified (`RigorousInvariantMeasures.sinpi`), since `Base` exports `sinpi` too.
 
 ## Architecture
 
@@ -51,7 +51,7 @@ Dynamic  ──►  Basis  ──►  DiscretizedOperator (Q)  ──►  powern
 ### Core abstractions (all defined as `abstract type` + multiple dispatch)
 
 - **`Dynamic`** (`src/AbstractDynamicDefinition.jl`) — a 1D map `T: [0,1] → [0,1]`. Concrete subtypes live in `src/PwDynamic.jl` (`PwMap`, `MonotonicBranch`, `mod1_dynamic`) and `src/InducedLSV.jl`. Each subtype must implement `branches`, `nbranches`, `preim`, `endpoints`, `max_inverse_derivative`, `max_distortion`, etc.
-- **`Basis`** (`src/Basis/BasisDefinition.jl`) — a finite-dimensional approximation space for densities. Concrete bases live in `src/Basis/`: `Ulam` (piecewise constant, `UlamBasis.jl`), `Hat`/`HatNP` (piecewise linear, `CircleHatBasis.jl`/`IntervalHatBasis.jl`), `C2Basis`, `Fourier`/`FourierAnalytic`/`FourierAdjoint` (`Basis/Fourier/`), `Chebyshev` (`Basis/Chebyshev.jl`). Each basis declares its `weak_norm`, `strong_norm`, `aux_norm` (subtypes of `NormKind` from `src/Norms.jl` — `L1`, `L2`, `Linf`, `TotalVariation`, `Lipschitz`, `C1`, `W{k,l}`, `Aη`, `Cω`).
+- **`Basis`** (`src/Basis/BasisDefinition.jl`) — a finite-dimensional approximation space for densities. Concrete bases live in `src/Basis/`: `Ulam` (piecewise constant, `UlamBasis.jl`), `Hat`/`HatNP` (piecewise linear, `CircleHatBasis.jl`/`IntervalHatBasis.jl`), `Fourier`/`FourierAnalytic`/`FourierAdjoint` (`Basis/Fourier/`), `Chebyshev` (`Basis/Chebyshev.jl`). Each basis declares its `weak_norm`, `strong_norm`, `aux_norm` (subtypes of `NormKind` from `src/Norms.jl` — `L1`, `L2`, `Linf`, `TotalVariation`, `Lipschitz`, `C1`, `W{k,l}`, `Aη`, `Cω`).
 - **`DiscretizedOperator`** (`src/GenericAssembler.jl`) — the finite-rank projection of the transfer operator. Comes in `IntegralPreservingDiscretizedOperator` (a matrix) and `NonIntegralPreservingDiscretizedOperator` (sparse + rank-1 correction `L + e*w`). Assembled via `DiscretizedOperator(B, D)`.
 - **`DFLY`** (`src/DFLY.jl`) — Doeblin-Fortet / Lasota-Yorke inequality. `dfly(strong_norm, aux_norm, D)` returns `(A, B)` with `‖Lf‖_s ≤ A‖f‖_s + B‖f‖_aux`. The method table is the main per-basis × per-dynamic dispatch surface; missing methods return `@error "Not implemented"` (note: this logs but doesn't throw — callers without coverage silently get `nothing`. Prefer the `function projection end` extension-hook pattern for new methods, see `src/Basis/BasisDefinition.jl`).
 

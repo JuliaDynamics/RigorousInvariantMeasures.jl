@@ -50,7 +50,7 @@ Source: [LasotaYorke1973](@cite), [GalatoloEtAl2023; Lemma 5.1, (23)](@cite), wh
 *Statement* (two or more branches, not all full) [EslamiGora2013; Proposition 3.1](@cite).
 Let the branches be monotone, ``C^1`` up to the endpoints, ``|T_i'| \ge s_i > 1``, ``T_i'``
 Lipschitz of constant ``M_i``; ``s = \min_is_i``, ``M = \max_iM_i``; ``δ_i^\pm = 1`` if
-``T(a_i^\pm) \notin \{0, 1\}`` and ``0`` otherwise; ``η_i`` as in the Bestiary. Then
+``T(a_i^\pm) \notin \{0, 1\}`` and ``0`` otherwise; ``η_i`` as in [A Bestiary of Banach Spaces](../lasota_yorke.md). Then
 ```math
 \mathrm{Var}(Lf) \le \max_i\Bigl(\frac1{s_i} + η_i\Bigr)\mathrm{Var}(f)
 + \Bigl(\frac{M}{s^2} + \frac{2\max_iη_i}{\min_i|I_i|}\Bigr)\|f\|_{L^1}.
@@ -218,6 +218,8 @@ the second term, the terms with ``f`` itself are bounded by ``c^{L^1}_{j,0}L|f|`
 *Uniform* (`uniform = true`). The bound of the proposition above, weighted by ``a``.
 
 ## Proof: the lift with the iterates (Experimental)
+
+For ``n = 1`` this is [The strong resolvent of L](nisoli_a7.md).
 
 *Statement* (`strong_resolvent_lift` with the pairs ``(α_j, β_j)`` of ``L^j``, ``j \le n``). Let
 ``M_k(z) = \|(zI - L_k)^{-1}\|_w``, ``δ_k = \|L - L_k\|_{s\to w}``, ``α_0 = 1``, ``β_0 = 0`` and

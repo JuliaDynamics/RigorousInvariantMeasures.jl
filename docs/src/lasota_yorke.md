@@ -16,7 +16,7 @@
 
 ## The three norms of a basis
 
-A basis carries three norms, declared as subtypes of `NormKind` (see the page on norms):
+A basis carries three norms, declared as subtypes of `NormKind` (see [Norms](Norms.md)):
 
 - the **strong** norm, `strong_norm(B)`, in which the Lasota-Yorke inequality contracts;
 - the **weak** norm, `weak_norm(B)`, in which the approximation error and the norms of the
@@ -45,7 +45,6 @@ is ``2.49`` for ``T`` and ``0.496`` for ``T^4``.
 |---|---|---|---|
 | `Ulam(n)` | `VarInterval` | `L1` | `L1` |
 | `Hat(n)` (circle), `HatNP(n)` (interval) | `Lipschitz` | `Linf` | `L1` |
-| `C2Basis(n)` | `C1` | `Linf` | `L1` |
 | `Chebyshev(n, k)` | `W{k,1}` | `L2` | `L1` |
 | `Chebyshev(n, k, D)` | `WeightedSobolev` chosen for `D` | `L2` | `L1` |
 | `Chebyshev(n, G::EllipseGeometry)` | `Eρ` | `L2` | `L1` |
@@ -54,7 +53,7 @@ is ``2.49`` for ``T`` and ``0.496`` for ``T^4``.
 | `FourierAnalytic(k, n, W{j,l})`, `FourierAdjoint(…)` | `W{j,l}` or `WeightedSobolev` | `L2` | `L1` |
 | `Legendre(N)` | (no assembly) | `L2` | |
 
-The strong and weak norms are type parameters of `Ulam`, `Hat`, `HatNP` and `C2Basis`, so
+The strong and weak norms are type parameters of `Ulam`, `Hat` and `HatNP`, so
 other combinations can be built, `Hat(n; strong = C1, weak = L2)` for instance; a combination
 is usable only where a `dfly` method and the norm bounds of the basis exist for it.
 
@@ -176,7 +175,7 @@ only. The transfer operator needs the lift of [Nisoli (2026), Proposition A.7], 
 on the whole contour, with ``|z| > a`` for the contraction ``a`` of the strong norm; with the
 pairs of the iterates, ``|z|^n > α_n + β_nM_kδ_k`` (Experimental: the iterate version is
 Proposition A.8 of the version in preparation; ([proof](@ref "Proof: the lift with the iterates (Experimental)"))). The routine that composes the two, with
-``δ_k`` bounded as in [GalatoloEtAl2023; Lemma 3.5](@cite), is a TODO for the next release.
+``δ_k`` bounded as in [GalatoloEtAl2023; Lemma 3.5](@cite), is planned for the next release ([Developer notes](developer.md)).
 
 ## Not covered
 

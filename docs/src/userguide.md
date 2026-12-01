@@ -1,4 +1,4 @@
-# User guide
+# The hat basis and the coarse-fine scheme
 
 The main objects involved in the approximation are the following:
 1. A dynamic object

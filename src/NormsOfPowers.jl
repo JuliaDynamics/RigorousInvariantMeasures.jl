@@ -35,7 +35,7 @@ end
 
 
 """
-γₙ constants for floating point error estimation, as in [Higham, Accuracy and Stability of Numerical Algorithms]
+γₙ constants for floating point error estimation, as in [Higham1996](@cite).
 """
 function gamma(T, n::Integer)
     u = eps(T)
@@ -338,7 +338,7 @@ end
 
 Bounds ``F_m ≥ \|Q_{h_F}^m|_{U^0}\|_{L^1}``, ``m = 1, …, `length(coarse_norms)```, for the
 Ulam discretisation on `fine_basis`, from bounds ``C_m ≥ \|Q_h^m|_{U^0}\|`` on the coarser one,
-by Theorem 4.5 of Galatolo, Monge, Nisoli, Poloni, Chaos Solitons Fractals 170 (2023) 113329,
+by [GalatoloEtAl2023; Theorem 4.5](@cite),
 
 ```math
 \|(Q_h^m - Q_{h_F}^m) f\| \le 2K_h \sum_{k=0}^{m-1} C_{m-1-k}

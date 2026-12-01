@@ -343,7 +343,7 @@ ellipse with foci ``\pm 1`` and semi-axes ``(ρ \pm ρ^{-1})/2``.
 convention of [`Aη`](@ref), which is likewise a weighted ``\ell^1`` norm on the
 Fourier coefficients. Since ``|T_k| \le (ρ^k + ρ^{-k})/2 \le ρ^k`` on ``E_ρ``,
 this dominates ``\sup_{E_ρ}|f|``, so bounds stated for the sup norm (such as the
-Trefethen projection estimates) remain valid. This is the Chebyshev counterpart of [`Aη`](@ref),
+[Trefethen2019](@cite) projection estimates) remain valid. This is the Chebyshev counterpart of [`Aη`](@ref),
 which measures analyticity on a strip for the Fourier bases: a strip is the
 natural neighbourhood of the circle, an ellipse the natural neighbourhood of
 ``[-1,1]``.

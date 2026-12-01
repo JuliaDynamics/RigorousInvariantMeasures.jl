@@ -18,15 +18,19 @@ Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
 StatsPlots = "f3b207a7-027a-5e70-b257-86293d7955fd"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
+TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
 TaylorSeries = "6aa5eb33-94cf-58f4-a9d0-e4b2c4fc25ea"
 
 [sources]
-BallArithmetic = {rev = "main", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"}
+# Pinned to commits, so that a run of the examples names the code it ran: BallArithmetic
+# v0.4.1, and CertifiedPseudospectra main at the merge of its rename (PR #5), the commit the
+# package's test and docs environments pin. RigorousInvariantMeasures is the checkout above.
+BallArithmetic = {rev = "617770a5ac4d4815eb023c14bb9259df3ec2d274", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl.git"}
 RigorousInvariantMeasures = {path = ".."}
-CertifiedPseudospectra = {rev = "main", url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git"}
+CertifiedPseudospectra = {rev = "c7233e88108c882609346c88821fe90808636b17", url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git"}
 
 [compat]
-BallArithmetic = "0.4"
+BallArithmetic = "0.4.1"
 FFTW = "1"
 FastRounding = "0.3"
 Glob = "1"
@@ -38,5 +42,6 @@ Plots = "1"
 StatsPlots = "0.15"
 SymbolicUtils = "3"
 Symbolics = "6"
+TaylorModels = "0.10"
 TaylorSeries = "0.21"
 julia = "1.12"

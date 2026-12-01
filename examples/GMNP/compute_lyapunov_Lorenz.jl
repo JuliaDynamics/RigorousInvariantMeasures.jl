@@ -1,6 +1,3 @@
-import Pkg
-Pkg.activate("../")
-
 using RigorousInvariantMeasures, IntervalArithmetic
 
 θ = 109 / 64
@@ -89,9 +86,9 @@ v = discretizationlogderLorenz(B_fine, θ, α)
 @info "integral small interval $(v[N÷2]/N)"
 @info "BoundObs $BoundObs"
 
-notLinf = (2 * (v[N÷2] / N) * Bound + BoundObs * error_fine).hi
+notLinf = sup(2 * (v[N÷2] / N) * Bound + BoundObs * error_fine)
 @info "notLinf $notLinf"
-lyap = (v' * w_fine) / N + Interval(-notLinf, notLinf)
+lyap = (v' * w_fine) / N + interval(-notLinf, notLinf)
 @info "lyap $lyap"
 
 

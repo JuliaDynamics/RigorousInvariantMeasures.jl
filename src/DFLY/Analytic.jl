@@ -288,8 +288,7 @@ the geometric sum converging because the neighbourhood is enlarged. For `Eρ` th
 `ρ^k`, the ratio is `ρ/ρ'`, and Cauchy's estimate on the ellipse is ``|\hat b_0| \le M``,
 ``|\hat b_k| \le 2Mρ'^{-k}``, which gives the same ``G``.
 
-This is the single-space setting of Nisoli, *Certified spectral approximation of
-transfer operators and the Gauss map*, arXiv:2602.19435, where the analytic
+This is the single-space setting of [Nisoli2026](@cite), where the analytic
 (Hardy-space) case needs only ``\|L\|_{B \to B} \le C`` together with the
 truncation bound coming from the domain enlargement — the strong–weak DFLY
 scale of that paper's Appendix A being a separate setting. Compactness, not a
