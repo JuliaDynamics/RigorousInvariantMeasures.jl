@@ -202,6 +202,20 @@ end
 @doc raw"""
     strong_resolvent_lift(B::Basis, D::Dynamic, abs_z, R_w_coarse; dfly_coefficients, δ, E_sw)
 
+!!! warning "The defaults are not the bounds of Proposition A.7"
+    Three defaults are not the quantities the statement asks for, so a bound computed with them is
+    not certified; pass them explicitly.
+    - ``δ`` (``Δ_k``) defaults to `weak_projection_error(B)` ``= K_h``, a bound on
+      ``\|P_h - I\|_{s\to w}``. The statement needs ``δ_k \ge \|L - L_k\|_{s\to w}``, which by
+      [GalatoloEtAl2023; Lemma 3.5](@cite) is at most ``2K_h(C_w\|L\|_{w\to w} + \|L\|_{s\to s})``,
+      ``C_w \ge \|P_h\|_w``.
+    - The ``b`` of `basis_dfly` multiplies the ``L^1`` norm, the statement has ``\|u\|_w``: with
+      the strong norm ``V(f) + \|f\|_w``, the constant is ``b + M_w``, ``M_w \ge \|L\|_{w\to w}``.
+    - ``E_{s\to w} = 1`` holds for the strong norm ``V(f) + \|f\|_w``; it is not computed from the
+      basis.
+    Making ``δ`` and ``E_{s\to w}`` required and correcting ``b`` is planned for the next release,
+    with the routine that lifts `certify_spectral_gap_discretized` to the transfer operator.
+
 !!! warning "Experimental"
     With a vector of pairs for the iterates, or a triple, the bound is the generalization of
     Proposition A.7 to the iterates proved below. It is not published: it is Proposition A.8 of
@@ -331,6 +345,20 @@ end
 @doc raw"""
     coarse_fine_weak_resolvent(B::Basis, D::Dynamic, abs_z, K_z;
                                N, M_k_weak=..., kwargs...)
+
+!!! warning "The defaults are not the bounds of Proposition A.7"
+    Three defaults are not the quantities the statement asks for, so a bound computed with them is
+    not certified; pass them explicitly.
+    - ``δ`` (``Δ_k``) defaults to `weak_projection_error(B)` ``= K_h``, a bound on
+      ``\|P_h - I\|_{s\to w}``. The statement needs ``δ_k \ge \|L - L_k\|_{s\to w}``, which by
+      [GalatoloEtAl2023; Lemma 3.5](@cite) is at most ``2K_h(C_w\|L\|_{w\to w} + \|L\|_{s\to s})``,
+      ``C_w \ge \|P_h\|_w``.
+    - The ``b`` of `basis_dfly` multiplies the ``L^1`` norm, the statement has ``\|u\|_w``: with
+      the strong norm ``V(f) + \|f\|_w``, the constant is ``b + M_w``, ``M_w \ge \|L\|_{w\to w}``.
+    - ``E_{s\to w} = 1`` holds for the strong norm ``V(f) + \|f\|_w``; it is not computed from the
+      basis.
+    Making ``δ`` and ``E_{s\to w}`` required and correcting ``b`` is planned for the next release,
+    with the routine that lifts `certify_spectral_gap_discretized` to the transfer operator.
 
 Float64 upper bound on the *fine* weak resolvent
 ``\mathcal{R}_w(z, L_k)`` of the finite-rank discretization, from
@@ -534,6 +562,20 @@ end
 @doc raw"""
     projector_distance_bound(B_coarse, B_fine, D, Q_coarse, Q_fine, radius;
                               eigenvalue = 1.0, samples = 256, N, kwargs...)
+
+!!! warning "The defaults are not the bounds of Proposition A.7"
+    Three defaults are not the quantities the statement asks for, so a bound computed with them is
+    not certified; pass them explicitly.
+    - ``δ`` (``Δ_k``) defaults to `weak_projection_error(B)` ``= K_h``, a bound on
+      ``\|P_h - I\|_{s\to w}``. The statement needs ``δ_k \ge \|L - L_k\|_{s\to w}``, which by
+      [GalatoloEtAl2023; Lemma 3.5](@cite) is at most ``2K_h(C_w\|L\|_{w\to w} + \|L\|_{s\to s})``,
+      ``C_w \ge \|P_h\|_w``.
+    - The ``b`` of `basis_dfly` multiplies the ``L^1`` norm, the statement has ``\|u\|_w``: with
+      the strong norm ``V(f) + \|f\|_w``, the constant is ``b + M_w``, ``M_w \ge \|L\|_{w\to w}``.
+    - ``E_{s\to w} = 1`` holds for the strong norm ``V(f) + \|f\|_w``; it is not computed from the
+      basis.
+    Making ``δ`` and ``E_{s\to w}`` required and correcting ``b`` is planned for the next release,
+    with the routine that lifts `certify_spectral_gap_discretized` to the transfer operator.
 
 Float64 upper bound on the *Riesz projector distance*
 ``\|P_L - P_{L_{\rm fine}}\|_{s \to w}`` for the spectral projector

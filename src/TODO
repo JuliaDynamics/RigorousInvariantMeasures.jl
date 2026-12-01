@@ -38,3 +38,7 @@ certified M, and return the bound on R_s(z, L) and the gap 1 - ρ of L. Open bef
 - C_w for the interpolating bases (Chebyshev, Hat): ‖P_h‖_{L²→L²} is infinite; GMNP applies P_h only
   to L(P_h - I)f, a strong function, where ‖P_h g‖_w ≤ ‖g‖_w + K_h‖g‖_s, which needs C_s ≥ ‖P_h‖_{s→s},
   not provided by these bases. Settled with Isaia on 2026-12-01 to leave this for the next release.
+- the defaults of strong_resolvent_lift, coarse_fine_weak_resolvent and projector_distance_bound:
+  δ = Δ_k = weak_projection_error(B) is K_h, not a bound on ‖L − L_k‖_{s→w}; b is the L¹ constant;
+  E_sw = 1 is not computed. Make δ and E_sw required and correct b (warning in the docstrings since
+  2026-12-01).
