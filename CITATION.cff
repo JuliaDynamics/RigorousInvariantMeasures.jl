@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "RigorousInvariantMeasures.jl"
+type: software
+version: 0.3.0
+license: MIT
+repository-code: "https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl"
+authors:
+  - family-names: Nisoli
+    given-names: Isaia
+    affiliation: "Instituto de Matemática, Universidade Federal do Rio de Janeiro"
+    orcid: "https://orcid.org/0000-0003-2474-594X"
+  - family-names: Poloni
+    given-names: Federico
+    affiliation: "Dipartimento di Informatica, Università di Pisa"
