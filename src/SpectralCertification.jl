@@ -202,6 +202,12 @@ end
 @doc raw"""
     strong_resolvent_lift(B::Basis, D::Dynamic, abs_z, R_w_coarse; dfly_coefficients, δ, E_sw)
 
+!!! warning "Experimental"
+    With a vector of pairs for the iterates, or a triple, the bound is the generalization of
+    Proposition A.7 to the iterates proved below. It is not published: it is Proposition A.8 of
+    the version of Nisoli (2026), arXiv:2602.19435, in preparation, checked by Isaia Nisoli on
+    2026-11-30 but not refereed. With one pair it is Proposition A.7 as published.
+
 Float64 upper bound on the *strong* resolvent ``\mathcal R_s(z, L)`` of the
 infinite-dimensional operator at ``|z|`` = `abs_z`, from a bound `R_w_coarse`
 ``\ge M_k(z) = \mathcal R_w(z, L_k)`` on the weak resolvent of a discretization ``L_k`` with
@@ -301,6 +307,10 @@ _is_pair(c) = false
 
 @doc raw"""
     dfly_iterates(B::Basis, D::PwMap, n) -> Vector
+
+!!! warning "Experimental"
+    Its output is the input of the unpublished iterate version of Proposition A.7 in
+    [`strong_resolvent_lift`](@ref); the pairs themselves are those of `basis_dfly`.
 
 The DFLY pairs ``(α_j, β_j)`` of the iterates ``L^j``, ``j = 1, …, n``,
 ``\|L^j u\|_s \le α_j\|u\|_s + β_j\|u\|_{\mathrm{aux}}``: `basis_dfly(B, D_j)` for the map

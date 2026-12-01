@@ -174,6 +174,12 @@ struct C1 <: NormKind end
 @doc raw"""
     Ck{k} <: NormKind
 
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+
 The norm ``\|f\|_{C^k} = \sum_{j=0}^{k}\|f^{(j)}\|_\infty`` of ``C^k([0,1])``; `Ck{0}` is the
 sup norm. The strong norm of the uniform triples `dfly(Ck{k}, Ck{k-1}, D)` and
 `dfly(Ck{k}, L1, D)` of the Symbolics extension.
@@ -230,6 +236,12 @@ Base.hash(n::WeightedSobolev, h::UInt) = hash(n.a, hash(n.k, hash(:WeightedSobol
 @doc raw"""
     WeightedCk(k, a; A_target = NaN) <: NormKind
     WeightedCk(D::PwMap, k; aux = Linf, uniform = false, …)
+
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
 
 The weighted ``C^k`` seminorm
 

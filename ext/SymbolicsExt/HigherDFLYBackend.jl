@@ -509,6 +509,12 @@ dfly(norm::WeightedSobolev, ::Type{L1}, D::PwMap; boxes::Int = 1024) =
 @doc raw"""
     distortion_polynomials(k) -> Vector{Num}
 
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+
 The polynomials ``P_r = (u\,\partial_y)^{r-1}u'``, ``r = 1, …, k``, in `U[i]` ``= u^{(i-1)}``,
 ``u = 1/T'``. For a one-step inverse branch ``φ`` and ``y = φ(x)``, ``dy/dx = \pm u(y)`` and
 ``\log|φ'(x)| = \log|u(y)|``, so ``(\log|φ'|)^{(r)}(x) = \pm P_r(y)``: ``d/dx`` of a function
@@ -562,6 +568,12 @@ end
 
 @doc raw"""
     uniform_distortion_constants(D::PwMap, k; boxes = 1024) -> NamedTuple
+
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
 
 The constants of the uniform triples in ``C^k``: ``λ \ge \sup|1/T'|``, the bounds ``e_r`` of
 [`distortion_polynomials`](@ref), ``E_m``, ``K_{j,r}`` and ``M``.
@@ -629,6 +641,12 @@ end
 @doc raw"""
     dfly(::Type{Ck{k}}, ::Type{Ck{k-1}}, D::PwMap; boxes = 1024) -> DFLYCoefficients
 
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+
 The uniform triple ``\|L^nf\|_{C^k} \le Mλ^{kn}\|f\|_{C^k} + B_k\|f\|_{C^{k-1}}`` for every
 ``n \ge 1``, ``B_k = M\max_{r<k}\sum_{j=r}^{k}K_{j,r}``, as [`dfly_triple`](@ref)
 `(Ck{k}, Ck{k-1}, M, λ^k, B_k)`; the constants and the proof are those of
@@ -648,6 +666,12 @@ end
 
 @doc raw"""
     dfly(::Type{Ck{k}}, ::Type{L1}, D::PwMap; boxes = 1024) -> DFLYCoefficients
+
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
 
 The uniform triple with the ``L^1`` norm in the second term, ``k \ge 1``:
 
@@ -678,6 +702,12 @@ end
 @doc raw"""
     dfly(::Type{Ck{k}}, ::Type{Linf}, D::PwMap; boxes = 1024) -> DFLYCoefficients
 
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+
 The uniform triple with the sup norm in the second term, ``k \ge 1``:
 ``\|L^nf\|_{C^k} \le C\,λ^n\|f\|_{C^k} + B\|f\|_\infty``, with ``C = M\max_{r\ge1}\sum_jK_{j,r}``
 and ``B = M\sum_jK_{j,0}``: in the bound of [`uniform_distortion_constants`](@ref) the terms
@@ -700,6 +730,12 @@ end
 
 @doc raw"""
     sup_dfly_coefficient_matrix(D::PwMap, k; boxes = 1024, ϵ = 1e-14, max_iter = 100)
+
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
 
 Upper bounds `C[j+1, i+1]` ``= c^\infty_{j,i}``, ``0 \le i \le j \le k``, with
 ``\|(Lf)^{(j)}\|_\infty \le \sum_{i\le j}c^\infty_{j,i}\|f^{(i)}\|_\infty`` for ``f \in C^k``.
@@ -758,6 +794,12 @@ end
     WeightedCk(D::PwMap, k; aux = Linf, uniform = false, A_target = nothing, theta = 2.0,
                boxes = 1024, grid = 256)
 
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+
 The weights `dfly(norm, aux, D)` would use: for the one-step pair (`uniform = false`) those of
 `WeightedSobolev(D, k)` applied to the matrix of the weighted ``C^k`` pair (see
 [`dfly`](@ref)`(::WeightedCk, …)`), for a target ``A^*`` (`A_target`, or the grid choice);
@@ -800,6 +842,12 @@ end
 
 @doc raw"""
     dfly(norm::WeightedCk, aux, D::PwMap; uniform = false, boxes = 1024) -> DFLYCoefficients
+
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
 
 For ``\|f\|_a = \sum_{j=1}^ka_j\|f^{(j)}\|_\infty`` and `aux` `Linf` or `L1`.
 
@@ -852,6 +900,12 @@ end
 
 @doc raw"""
     dfly(norm::WeightedCk, ::Type{Ck{l}}, D::PwMap; uniform = false, boxes = 1024)
+
+!!! warning "Experimental"
+    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
+    the statements and proofs are in these docstrings and in the coarse-fine notes
+    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
+    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
 
 The weighted ``C^k`` seminorm ``\|f\|_a = \sum_{j=1}^ka_j\|f^{(j)}\|_\infty`` (``a_k = 1``) with
 ``\|f\|_{C^{k-1}}`` in the second term, ``l = k - 1``. With ``S_i = \sum_{j\ge\max(i,1)}a_jc_{j,i}``
