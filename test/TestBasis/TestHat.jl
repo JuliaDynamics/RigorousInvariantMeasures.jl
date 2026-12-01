@@ -53,4 +53,40 @@
     @test RigorousInvariantMeasures.aux_weak_bound(B8) == 1.0
     @test RigorousInvariantMeasures.weak_by_strong_and_aux_bound(B8) == (1.0, 1.0)
 
+
+    # normbound in the strong (Lipschitz) and aux (L¹) norms of a piecewise-linear function
+    # on the torus, from its values at the nodes: the seminorm is the largest |Δv|·8 over the
+    # 8 pieces, the wrap-around piece included; the L¹ trapezoid sum is exact for a function
+    # of one sign.
+    v = [Base.cospi(2 * (i - 1) / 8) for i = 1:8]
+    lip = maximum(abs(v[mod1(i + 1, 8)] - v[i]) * 8 for i = 1:8)
+    @test normbound(B8, Lipschitz, v) >= lip
+    @test normbound(B8, Lipschitz, v) <= lip * (1 + 1e-14)
+    # a jump only across the wrap-around piece is seen
+    w = [0.0, 0, 0, 0, 0, 0, 0, 1]
+    @test normbound(B8, Lipschitz, w) == 8
+    @test normbound(B8, L1, ones(8)) >= 1 && normbound(B8, L1, ones(8)) <= 1 + 1e-15
+    @test normbound(B8, L1, w) >= 1 / 8 && normbound(B8, L1, w) <= 1 / 8 + 1e-15
+    # with a change of sign the trapezoid sum is an upper bound: alternating ±1 has L¹ norm 1/2
+    alt = [(-1.0)^i for i = 1:8]
+    @test normbound(B8, L1, alt) >= 0.5
+
+    # ∫ φ_i = 1/n for every hat of the circle, so the integral of the function 1 is 1 (until
+    # 2026-12-01 evaluate_integral(B::Hat, i, T) returned i/n, and this integral was 4.5)
+    @test all(RigorousInvariantMeasures.evaluate_integral(B8, i, Float64) == 1 / 8 for i = 1:8)
+    @test RigorousInvariantMeasures.integral(B8, ones(8)) == 1
+    @test [RigorousInvariantMeasures.evaluate_integral(B8, i, Float64) for i = 1:8] ==
+          mid.(vec(collect(integral_covector(B8))))
+
+    # the dual of the doubling map: two preimages of each of the 8 nodes, labelled by node,
+    # with |T'| = 2 at each
+    D2 = mod1_dynamic(x -> 2x)
+    dual = RigorousInvariantMeasures.Dual(B8, D2; ϵ = 1e-14, max_iter = 100)
+    @test length(dual) == 16
+    @test eltype(dual) == Tuple{Int,Tuple{Interval,Interval}}
+    items = collect(dual)
+    @test length(items) == 16
+    @test all(in_interval(2, d) for (_, (_, d)) in items)
+    @test sort([i for (i, _) in items]) == sort(repeat(1:8, 2))
+
 end

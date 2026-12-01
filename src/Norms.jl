@@ -287,7 +287,7 @@ end
     Aη(η) <: NormKind
 
 Analytic norm on the **strip** of half-width ``η`` around the real axis, i.e.
-``\|f\|_{A_η} = \sum_k |\hat f_k| e^{η|k|}`` on the Fourier coefficients.
+``\|f\|_{A_η} = \sum_k |\hat f_k| e^{2πη|k|}`` on the Fourier coefficients.
 
 Since ``|e^{2\pi i k z}| \le e^{2\pi |k| \operatorname{Im} z|}``, this weighted
 ``\ell^1`` norm dominates ``\sup |f|`` on the strip, so bounds stated for the

@@ -228,7 +228,8 @@ strong_norm(B::Hat{S,W}) where {S,W} = S
 weak_norm(B::Hat{S,W}) where {S,W} = W
 aux_norm(B::Hat) = L1
 
-evaluate_integral(B::Hat, i, T) = T(i) / length(B)
+# ∫ φ_i = 1/n for every hat of the equispaced circle basis, as in integral_covector(B::Hat)
+evaluate_integral(B::Hat, i, T) = T(1) / length(B)
 
 function Base.iterate(S::AverageZero{<:Hat}, state = 1)
     n = length(S.basis)

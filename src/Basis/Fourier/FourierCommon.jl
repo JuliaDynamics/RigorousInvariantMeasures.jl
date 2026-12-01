@@ -167,6 +167,41 @@ function weak_by_strong_and_aux_bound(B::Fourier)
     return (1.0 ⊘₊ a[1], 1.0)
 end
 
+# --- constants of the strip and Sobolev strong norms, shared by FourierAdjoint and
+# FourierAnalytic: they depend only on the truncation index K = B.k and on the norm ---
+
+# The strip norm Σ_{|k|≤K} |ĉ_k| e^{2πη|k|} (Aη, and Cω with η = 0.1): the tail
+# Σ_{|k|>K} e^{-2πη|k|} = 2q^{K+1}/(1-q), q = e^{-2πη}, of its unit ball, and the
+# Cauchy-Schwarz constant (Σ_{|k|≤K} e^{4πη|k|})^{1/2} = (1 + 2e^λ(1-e^{λK})/(1-e^λ))^{1/2},
+# λ = 4πη, of ‖v‖ ≤ M‖v‖_{L²}.
+function _strip_tail_bound(K, η::Interval)
+    q = exp(-2 * interval(pi) * η)
+    return sup(2 * q^(K + 1) / (1 - q))
+end
+function _strip_strong_weak_bound(K, η::Interval)
+    λ = 4 * interval(pi) * η
+    geo_sum = 1 + 2 * exp(λ) * (1 - exp(λ * K)) / (1 - exp(λ))
+    return sup(sqrt(geo_sum))
+end
+
+# W^{k,1}: ||v^(j)||_{L¹} <= ||v^(j)||_{L²} <= (2πK)^j ||v||_{L²} on trigonometric polynomials
+# of degree K, so ||v||_{W^{k,1}} <= Σ_{j=0}^{k} (2πK)^j ||v||_{L²}; the weighted seminorm
+# Σ_{j>=1} a_j ||v^(j)||_{L¹} has no zeroth-order term.
+function _sobolev_strong_weak_bound(K, k::Integer)
+    M = interval(1.0)
+    for j = 1:k
+        M = M + (2 * interval(pi) * K)^j
+    end
+    return sup(M)
+end
+function _weighted_sobolev_strong_weak_bound(K, a::WeightedSobolev)
+    M = interval(0.0)
+    for (j, aj) in enumerate(a.a)
+        M = M + interval(aj) * (2 * interval(pi) * K)^j
+    end
+    return sup(M)
+end
+
 # --- bound_weak_norm_from_linalg_norm: ||v||_{L²} ≤ W₁·||v̂||_{ℓ¹} + W₂·||v̂||_{ℓ∞} ---
 # Parseval: ||v||_{L²} = ||v̂||_{ℓ²} ≤ ||v̂||_{ℓ¹} → (1, 0)
 bound_weak_norm_from_linalg_norm(B::Fourier) = (1.0, 0.0)
@@ -395,9 +430,6 @@ function Base.:*(
     return ProjectedFunction(p1.B, v_new, weak_dual_new, proj_err_new)
 end
 
-abstract type FourierDual <: Dual end
-
-function eval_on_dual(B::Fourier, computed_dual::FourierDual, ϕ) end
 
 @doc raw"""
     dual_nodes(B::Fourier, computed_dual) -> (x, labels, weights)

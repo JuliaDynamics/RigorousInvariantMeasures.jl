@@ -36,21 +36,14 @@ since the latter are defined generically in terms of the former.
 
 Remark: tricky point that can cause subtle bugs: functions created in the same line-of-code
 will often have the same type; so for instance
-# ```jldoctest
-# julia> fs = [x -> k*x for k in 1:3];  # the three elements here have the same type
-
-# julia> typeof(fs[1]) == typeof(fs[3])
-# true
-
-# julia> RigorousInvariantMeasures.derivative(f::typeof(fs[1]), x) = 1;
-
-# julia> RigorousInvariantMeasures.derivative(f::typeof(fs[2]), x) = 2;
-
-# julia> RigorousInvariantMeasures.derivative(f::typeof(fs[3]), x) = 3;
-
-# julia> RigorousInvariantMeasures.derivative(fs[1], 0.5)  # this returns 3, not 1
-# 3
-# ```
+```julia
+fs = [x -> k*x for k in 1:3]   # the three elements here have the same type
+typeof(fs[1]) == typeof(fs[3]) # true
+RigorousInvariantMeasures.derivative(f::typeof(fs[1]), x) = 1
+RigorousInvariantMeasures.derivative(f::typeof(fs[2]), x) = 2
+RigorousInvariantMeasures.derivative(f::typeof(fs[3]), x) = 3
+RigorousInvariantMeasures.derivative(fs[1], 0.5)  # this returns 3, not 1
+```
 """
 function value_and_derivative(f, x)
     y = f(Taylor1([x, one(x)]))
@@ -117,31 +110,13 @@ distortion(f) = x -> distortion(f, x)
 
 Declares a new function f, and redefines the various functions related to derivatives
 so that its derivatives are computed with the given expressions.
-
-# ```jldoctest
-# julia> f = @define_with_derivatives x->x^2 x->2x x->2;
-# ERROR: LoadError: UndefVarError: `@define_with_derivatives` not defined
-# in expression starting at none:1
-
-# julia> value_and_derivative(f, 45)
-# ERROR: UndefVarError: `value_and_derivative` not defined
-# Stacktrace:
-#  [1] top-level scope
-#    @ none:1
-# ```
+```julia
+f = @define_with_derivatives x->x^2 x->2x x->2
+value_and_derivative(f, 45)                     # (2025, 90)
+g = @define_with_derivatives x->12 x->34 x->56
+value_derivative_and_second_derivative(g, -23.5)  # (12, 34, 56)
+```
 Note that the three macro parameters are separated just by spaces (no commas or parentheses)
-
-# ```jldoctest
-# julia> g = @define_with_derivatives x->12 x->34 x->56;
-# ERROR: LoadError: UndefVarError: `@define_with_derivatives` not defined
-# in expression starting at none:1
-
-# julia> value_derivative_and_second_derivative(g, -23.5)
-# ERROR: UndefVarError: `value_derivative_and_second_derivative` not defined
-# Stacktrace:
-#  [1] top-level scope
-#    @ none:1
-# ```
 
 This is provided for convenience, but note that in many cases one can find 
 common subexpressions in a function and its derivatives; hence
@@ -175,28 +150,12 @@ with those computed by TaylorSeries.
 This is a useful sanity check if you redefine derivatives.
     
 The derivative are checked in a point `x` (default: rand()), which should be in the domain of `f`.
-
-# ```jldoctest
-# julia> f = @define_with_derivatives x->x^2 x->2x x->2;
-# ERROR: LoadError: UndefVarError: `@define_with_derivatives` not defined
-# in expression starting at none:1
-
-# julia> check_derivatives(f, 0.2)
-# ERROR: UndefVarError: `check_derivatives` not defined
-# Stacktrace:
-#  [1] top-level scope
-#    @ none:1
-
-# julia> g = @define_with_derivatives x->x^2 x->2x x->3;
-# ERROR: LoadError: UndefVarError: `@define_with_derivatives` not defined
-# in expression starting at none:1
-
-# julia> check_derivatives(g, 0.2)
-# ERROR: UndefVarError: `check_derivatives` not defined
-# Stacktrace:
-#  [1] top-level scope
-#    @ none:1
-# ```
+```julia
+f = @define_with_derivatives x->x^2 x->2x x->2
+check_derivatives(f, 0.2)   # passes
+g = @define_with_derivatives x->x^2 x->2x x->3
+check_derivatives(g, 0.2)   # throws an AssertionError
+```
 """
 function check_derivatives(f, x = rand())
     y = f(Taylor1([x, one(x), zero(x)]))

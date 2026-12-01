@@ -30,7 +30,6 @@ DocMeta.setdocmeta!(
     include("TestBasis/TestBasisIndex.jl")
     include("TestInterface/TestInterfaceIndex.jl")
 
-    include("TestInducedLSV.jl")
     include("TestPwMapInducedLSV.jl")
 
     include("TestTrig.jl")
@@ -44,8 +43,6 @@ DocMeta.setdocmeta!(
     include("TestResidualEstimate.jl")
     include("TestNormsOfPowers.jl")
 
-    #include("TestSkewProductMap.jl")
-    #include("TestUlam2DSP.jl")
     include("TestHigherDFLY.jl")
     include("TestWeightedOperators.jl")
     include("TestSobolevFourier.jl")

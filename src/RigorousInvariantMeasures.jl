@@ -166,8 +166,6 @@ export convergencerateabstract
 
 
 # a special example, the induced map for the LSV map
-include("InducedLSV.jl")
-export ApproxInducedLSV
 include("PwMapInducedLSV.jl")
 
 include("NoiseKernel.jl")
@@ -201,14 +199,6 @@ export noise_error_aposteriori,
     prepare_Wnorm_estimate,
     prepare_derivative_bounds,
     total_variation
-
-
-
-#include("Lorenz2DUlam.jl")
-
-
-#include("SkewProductMapDefinition.jl")
-#include("Basis/BasisUlam2DSkewProduct.jl")
 
 include("sample_dynamics.jl")
 

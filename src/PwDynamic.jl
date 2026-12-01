@@ -3,7 +3,7 @@
 
 using ..RigorousInvariantMeasures:
     derivative, distortion, inverse_derivative, unique_increasing
-using TaylorSeries: Taylor1
+using TaylorSeries: Taylor1, get_order
 using IntervalArithmetic, IntervalOptimisation
 
 export PwMap, rescale, RescaledBranch,
@@ -420,9 +420,14 @@ function CircleMap(D::PwMap, r::Union{Integer,Symbol})
 end
 
 """
-Deprecated.
+    preim(D::PwMap, k, y, ϵ = 1e-15)
+
+Deprecated: the preimage of `y` in branch `k`, `preimage(y, D.branches[k]; ϵ, max_iter = 100)`;
+call `preimage` instead.
 """
 function preim(D::PwMap, k, y, ϵ = 1e-15)
+    Base.depwarn("preim(D::PwMap, k, y, ϵ) is deprecated, use preimage(y, D.branches[k]; ϵ)",
+                 :preim)
     return preimage(y, D.branches[k]; ϵ = ϵ, max_iter = 100)
 end
 
@@ -430,7 +435,7 @@ end
 Intersect an Interval or TaylorSeries with I
 """
 restrict(I, x) = intersect_interval(I, x)
-restrict(I, x::Taylor1) = Taylor1([intersect_interval(I, x[0]); x[1:end]], x.order)
+restrict(I, x::Taylor1) = Taylor1([intersect_interval(I, x[0]); x[1:end]], get_order(x))
 
 """
 function that evaluates the k-th branch of a dynamic on a point x
@@ -454,7 +459,7 @@ Note that this ignores discontinuities; users are free to shoot themselves
 in the foot and call this on a non-smooth piecewise map. No better solutions for now.
 """
 function (D::PwMap)(x::Taylor1)
-    fx = fill(emptyinterval(), x.order + 1)
+    fx = fill(emptyinterval(), get_order(x) + 1)
     x_restricted = deepcopy(x)
     for i = 1:length(D.branches)
         x_restricted[0] = intersect_interval(x[0], hull(D[i].X[1], D[i].X[2]))
@@ -463,8 +468,8 @@ function (D::PwMap)(x::Taylor1)
             fx = hull.(fx, fx_restricted.coeffs)
         end
     end
-    @debug "Piecewise f($(x)) = $(Taylor1(fx, x.order))"
-    return Taylor1(fx, x.order)
+    @debug "Piecewise f($(x)) = $(Taylor1(fx, get_order(x)))"
+    return Taylor1(fx, get_order(x))
 end
 
 """

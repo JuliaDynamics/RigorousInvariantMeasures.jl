@@ -237,8 +237,7 @@ function HatNPDualBranch(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_i
     end
 end
 
-# D::PwMap: the body needs `branches(D)`, and an untyped D made this method ambiguous with
-# Dual(::Union{Chebyshev,HatNP}, ::ApproxInducedLSV) of InducedLSV.jl (Aqua, 2026-11-30)
+# D::PwMap: the body needs `branches(D)`
 function Dual(B::HatNP, D::PwMap; ϵ = 0.0, max_iter = 100)
     is_full_branch(D) || throw(ArgumentError("Dual(::HatNP, D) needs a full-branch map"))
     results =

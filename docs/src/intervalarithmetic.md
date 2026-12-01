@@ -60,5 +60,5 @@ _ub(z::Interval) = sup(z)
 ```
 
 so the chained comparison `_ub(x) <= 0.5 ? branch_a(x) : branch_b(x)` resolves
-unambiguously for both kinds of argument. See `src/InducedLSV.jl` for an
+unambiguously for both kinds of argument. See `ShootingLSV` in `src/PwMapInducedLSV.jl` for an
 example.

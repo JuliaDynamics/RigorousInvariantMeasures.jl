@@ -50,7 +50,7 @@ Dynamic  ──►  Basis  ──►  DiscretizedOperator (Q)  ──►  powern
 
 ### Core abstractions (all defined as `abstract type` + multiple dispatch)
 
-- **`Dynamic`** (`src/AbstractDynamicDefinition.jl`) — a 1D map `T: [0,1] → [0,1]`. Concrete subtypes live in `src/PwDynamic.jl` (`PwMap`, `MonotonicBranch`, `mod1_dynamic`) and `src/InducedLSV.jl`. Each subtype must implement `branches`, `nbranches`, `preim`, `endpoints`, `max_inverse_derivative`, `max_distortion`, etc.
+- **`Dynamic`** (`src/AbstractDynamicDefinition.jl`) — a 1D map `T: [0,1] → [0,1]`. Concrete subtypes live in `src/PwDynamic.jl` (`PwMap`, `MonotonicBranch`, `mod1_dynamic`); `src/PwMapInducedLSV.jl` builds the induced LSV map as a `PwMap`. Each subtype must implement `branches`, `nbranches`, `preim`, `endpoints`, `max_inverse_derivative`, `max_distortion`, etc.
 - **`Basis`** (`src/Basis/BasisDefinition.jl`) — a finite-dimensional approximation space for densities. Concrete bases live in `src/Basis/`: `Ulam` (piecewise constant, `UlamBasis.jl`), `Hat`/`HatNP` (piecewise linear, `CircleHatBasis.jl`/`IntervalHatBasis.jl`), `Fourier`/`FourierAnalytic`/`FourierAdjoint` (`Basis/Fourier/`), `Chebyshev` (`Basis/Chebyshev.jl`). Each basis declares its `weak_norm`, `strong_norm`, `aux_norm` (subtypes of `NormKind` from `src/Norms.jl` — `L1`, `L2`, `Linf`, `TotalVariation`, `Lipschitz`, `C1`, `W{k,l}`, `Aη`, `Cω`).
 - **`DiscretizedOperator`** (`src/GenericAssembler.jl`) — the finite-rank projection of the transfer operator. Comes in `IntegralPreservingDiscretizedOperator` (a matrix) and `NonIntegralPreservingDiscretizedOperator` (sparse + rank-1 correction `L + e*w`). Assembled via `DiscretizedOperator(B, D)`.
 - **`DFLY`** (`src/DFLY.jl`) — Doeblin-Fortet / Lasota-Yorke inequality. `dfly(strong_norm, aux_norm, D)` returns `(A, B)` with `‖Lf‖_s ≤ A‖f‖_s + B‖f‖_aux`. The method table is the main per-basis × per-dynamic dispatch surface; missing methods return `@error "Not implemented"` (note: this logs but doesn't throw — callers without coverage silently get `nothing`. Prefer the `function projection end` extension-hook pattern for new methods, see `src/Basis/BasisDefinition.jl`).
@@ -85,7 +85,7 @@ Tests are organized by feature area, not mirroring `src/` one-to-one:
 - `test/TestRun/` — end-to-end rigorous pipeline runs (slow).
 - Top-level `test/Test*.jl` — noise, induced-LSV, Chebyshev, differentiation, trig, higher DFLY.
 
-A few `include(...)` lines in `test/runtests.jl` are commented out (Skew-product / Ulam2D); assume they are known-broken, not something to re-enable casually.
+The 2D skew-product code was removed; two-dimensional Ulam computations live in RigorousUlam2D.jl.
 
 ## Interval API conventions (IA 1.0)
 
@@ -109,7 +109,7 @@ The codebase is on `IntervalArithmetic = "1"`. Several IA 0.20 idioms were inten
 | `IntervalArithmetic.atomic(Interval{T}, x)` | `interval(T, x)` | `atomic` was removed. |
 | `interval_from_midpoint_radius(m, r)` | `interval(m - r, m + r)` | The named helper is gone. |
 | `IntervalArithmetic.SVector` | `using StaticArrays: SVector` | IA stopped re-exporting it. |
-| `<= / ==` between `Interval` and `Real` | extract the bound: `sup(x) <= 0.5` etc. | Mixed comparisons fall back to `==` and throw. The LSV branch dispatch in `src/InducedLSV.jl:48` shows the `_ub(::Real)/_ub(::Interval)` helper pattern. |
+| `<= / ==` between `Interval` and `Real` | extract the bound: `sup(x) <= 0.5` etc. | Mixed comparisons fall back to `==` and throw. `ShootingLSV` in `src/PwMapInducedLSV.jl` shows the `_ub(::Real)/_ub(::Interval)` helper pattern. |
 
 Also note: **`@round(T, ex1, ex2)`** (used in `src/pitrig.jl`) returns a `BareInterval{T}`, not a decorated `Interval{T}`. Wrap each call in `interval(...)` to upgrade.
 

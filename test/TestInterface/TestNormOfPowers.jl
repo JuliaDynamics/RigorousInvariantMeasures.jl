@@ -97,3 +97,34 @@ using IntervalArithmetic
     end
 
 end
+
+@testset "Norms of powers: given initial norm, BallMatrix powers, resolvent bound" begin
+    import Random
+    Random.seed!(2)
+    n, m = 9, 6
+    M = 0.2 * randn(n, n)
+    LL = sparse(interval.(M .- 1e-14, M .+ 1e-14))
+    Q = IntegralPreservingDiscretizedOperator(LL)
+    f0 = zeros(Interval{Float64}, 1)
+    # every average-zero vector of the Ulam basis has the same L¹ norm, so passing it as
+    # normv0 reproduces the computed bounds
+    nrm = [RigorousInvariantMeasures.opnormbound(Ulam(n), L1, v) for v in AverageZero(Ulam(n))]
+    @test all(==(nrm[1]), nrm)
+    @test norms_of_powers(Ulam(n), L1, m, Q, f0; normv0 = nrm[1]) ==
+          norms_of_powers(Ulam(n), L1, m, Q, f0)
+
+    # a dense matrix has every column in every row
+    @test RigorousInvariantMeasures.max_nonzeros_per_row(zeros(3, 5)) == 5
+    @test RigorousInvariantMeasures.max_nonzeros_per_row(sparse([1.0 0 0 2; 0 0 3 0])) == 2
+
+    # ‖A^k‖₂ of a normal matrix with eigenvalues 1/2, -1/4 is 2^-k
+    A = RigorousInvariantMeasures.BallArithmetic.BallMatrix([0.5 0.0; 0.0 -0.25])
+    np = RigorousInvariantMeasures.norms_of_powers(A, L2, 5)
+    @test all(np[k] >= 0.5^k && np[k] <= 0.5^k * (1 + 1e-10) for k = 1:5)
+
+    # ρ^{k+1} M bounds ‖Q^k‖ on the complement of the eigenvalue 1: for Q = diag(1/2) on that
+    # complement and |z| = 3/4, sup ‖(z - Q)^{-1}‖ = 4
+    nr = RigorousInvariantMeasures.norms_of_powers_resolvent(5, 0.75, 4.0)
+    @test all(nr[k] >= 0.75^(k + 1) * 4 && nr[k] <= 0.75^(k + 1) * 4 * (1 + 1e-14) for k = 1:5)
+    @test all(nr[k] >= 0.5^k for k = 1:5)
+end

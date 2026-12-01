@@ -123,26 +123,6 @@ Base.length(B::Chebyshev) = length(B.p)
 # These are the methods to rigorously enclose the image of a Chebyshev polynomial
 # they need refactoring, but not now
 #########################################################
-"""
-	_eval_T
-
-Eval the Chebyshev polynomial up to degree n on an array of 
-points in [-1, 1].
-
-Not satisfactory, the intervals explode
-
-"""
-function _eval_T(n, x::Array{T}) where {T}
-    k = length(x)
-    M = zeros(T, k, n + 1)
-    M[:, 1] = ones(k)
-    M[:, 2] = x
-    for i = 3:n+1
-        M[:, i] = (2 * x) .* M[:, i-1] - M[:, i-2]
-    end
-    return M
-end
-
 """ 
 	eval_Clenshaw_BackwardFirst
 
@@ -205,30 +185,6 @@ function eval_Clenshaw_BackwardSecond(
 end
 
 
-function Clenshaw(coeff, x)
-    n = length(coeff)
-    u = zeros(typeof(x), n + 1)
-    u[n] = coeff[n]
-    for k in reverse(2:n-1)
-        u[k] = coeff[k] + 2 * x * u[k+1] - u[k+2]
-    end
-    u[1] = coeff[1] + x * u[2] - u[3]
-    return u[1]
-end
-
-function ClenshawSecond(coeff, x::T) where {T<:Real}
-    n = length(coeff)
-    u = zeros(T, n + 1)
-    u[n] = coeff[n]
-    for k in reverse(2:n-1)
-        u[k] = coeff[k] + 2 * x * u[k+1] - u[k+2]
-    end
-    u[1] = coeff[1] + 2 * x * u[2] - u[3]
-    return u[1]
-end
-
-
-Clenshaw(coeff, x::Interval{T}) where {T} = eval_Clenshaw_BackwardFirst(coeff, x)
 function ChebyshevDerivative(coeff, x::Interval{T}) where {T}
     n = length(coeff)
     coeff_der = [(i - 1) * Interval{T}(coeff[i]) for i = 2:n]
@@ -486,8 +442,6 @@ integral_covector(B::Chebyshev; T = Float64) =
     [Interval{T}(1); 0; [0.5 * Interval{T}((-1)^n + 1) / (1 - n^2) for n = 2:length(B)-1]]'
 one_vector(B::Chebyshev) = [1; zeros(length(B) - 1)]
 
-Base.length(S::AverageZero{T}) where {T<:Chebyshev} = length(S.basis) - 1
-
 function Base.iterate(S::AverageZero{T}, state = 1) where {T<:Chebyshev}
     B = S.basis
     i = state
@@ -498,12 +452,6 @@ function Base.iterate(S::AverageZero{T}, state = 1) where {T<:Chebyshev}
     v[i+1] = 1
     v[1] = -mid.(integral_covector(B)[i+1])
     return v, state + 1
-end
-
-struct ChebyshevDual <: Dual
-    x::Vector{Interval} #TODO: a more generic type may be needed in future
-    xlabel::Vector{Int}
-    x′::Vector{Interval}
 end
 
 function ChebDualBranch(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_iter)
@@ -534,18 +482,6 @@ function Dual(B::Chebyshev, D::PwMap; ϵ, max_iter)
     x′ = vcat((result[3] for result in results)...)
     return x, xlabel, x′
 end
-
-Base.length(dual::ChebyshevDual) = length(dual.x)
-Base.eltype(dual::ChebyshevDual) =
-    Tuple{eltype(dual.xlabel),Tuple{eltype(dual.x),eltype(dual.x′)}}
-function Base.iterate(dual::ChebyshevDual, state = 1)
-    if state <= length(dual.x)
-        return ((dual.xlabel[state], (dual.x[state], abs(dual.x′[state]))), state + 1)
-    else
-        return nothing
-    end
-end
-
 
 # chebtransform and assemble(::Chebyshev, ::Dynamic; …) live in the FFTWExt
 # extension. Loading `using FFTW` provides them.
@@ -1360,8 +1296,8 @@ end
     invariant_measure_strong_norm_bound(B::Chebyshev{W{k,l}}, D; dfly_coefficients)
 
 The classical DFLY bound ``\|h\|_s \le B/(1-A)`` on the invariant density, as
-for `Ulam`, `Hat` and `Fourier`. The analytic (`Eρ`) strong norm is degenerate,
-`B = 0`, and is handled separately in `DFLY/Analytic.jl`, where the bound is `A`.
+for `Ulam`, `Hat` and `Fourier`. The analytic (`Eρ`) strong norm is handled in
+`DFLY/Analytic.jl`, where the degenerate pair (`B = 0`, `A ≥ 1`) is refused.
 
 Without this method `distance_from_invariant` fails with a `MethodError` on any
 `W^{k,1}` Chebyshev basis.

@@ -248,3 +248,54 @@ using FFTW  # FFTWExt: the doubling-map testset assembles a FourierAnalytic basi
     end
 
 end
+
+@testset "Analytic geometry, truncation and the single-space lift" begin
+    # the doubling map on the strip: Im(2x) = 2η, so η′ = 2η, and 1/|T′| = 1/2 on each of
+    # the two branches, C₂ = 1
+    D = mod1_dynamic(x -> 2 * x; circle_smoothness = :ω)
+    η′, C = strip_geometry(Aη(0.1), D; n = 64)
+    @test η′ >= 0.2 - 1e-12 && η′ <= 0.2
+    @test C >= 1 && C <= 1 + 1e-12
+    # dfly(Aη) is the degenerate pair at the same geometry
+    c = dfly(Aη(0.1), L1, D; n = 64)
+    @test c.B == 0
+    @test c.A == first(analytic_dfly_degenerate(Aη(0.1), η′, C))
+    @test dfly(Aη(0.1), L1, D; n = 64, C₂ = 2.0).A ==
+          first(analytic_dfly_degenerate(Aη(0.1), η′, 2.0))
+    # a map that does not enlarge the strip is refused
+    Id = PwMap([x -> x], [interval(0), interval(1)])
+    @test_throws ErrorException strip_geometry(Aη(0.1), Id; n = 16)
+    @test_throws ErrorException dfly(Aη(0.1), L1, Id; n = 16)
+
+    # the doubling map as two branches of [0, 1]: each inverse branch contracts the ellipse,
+    # 1/|T′| = 1/2 on each, C₂ = 1, and dfly(Eρ) is the degenerate pair of bernstein_geometry
+    D2 = PwMap([x -> 2x, x -> 2x - 1], [interval(0), interval(1) / 2, interval(1)])
+    ρ′, C2 = bernstein_geometry(Eρ(1.5), D2; n = 256)
+    @test ρ′ > 1.5
+    @test C2 >= 1 && C2 <= 1 + 1e-12
+    ce = dfly(Eρ(1.5), L1, D2; n = 256)
+    @test ce.B == 0 && ce.A == first(analytic_dfly_degenerate(Eρ(1.5), ρ′, C2))
+    @test_throws ErrorException dfly(Eρ(1.5), L1, PwMap([x -> x], [interval(0), interval(1)]); n = 16)
+
+    # ε_K = C₂ q^{K+1}, q = ρ/ρ′ or e^{-2π(η′-η)}
+    @test analytic_truncation_error(Eρ(2.0), 4.0, 1.0, 3) >= 1 / 16
+    @test analytic_truncation_error(Eρ(2.0), 4.0, 1.0, 3) <= 1 / 16 * (1 + 1e-15)
+    e = exp(-2 * big(pi) * big"0.1")^3
+    @test analytic_truncation_error(Aη(0.1), 0.2, 1.0, 2) >= e
+    @test analytic_truncation_error(Aη(0.1), 0.2, 1.0, 2) <= e * (1 + 1e-12)
+
+    # Corollary 2.3: R/(1 - εR) when εR < 1, Inf otherwise
+    @test single_space_resolvent_lift(2.0, 0.25) >= 4.0
+    @test single_space_resolvent_lift(2.0, 0.25) <= 4.0 * (1 + 1e-15)
+    @test single_space_resolvent_lift(2.0, 0.5) == Inf
+
+    # analytic_dfly_choose_K returns nothing when the target is out of reach
+    @test analytic_dfly_choose_K(Aη(0.1), 0.2, 1.0; target_A = 1e-30, max_K = 3) === nothing
+
+    # the Eρ Chebyshev basis: the degenerate pair is refused, a pair with A < 1 gives B/(1 - A)
+    B = Chebyshev(32, Eρ(1.5))
+    @test_throws ArgumentError RigorousInvariantMeasures.invariant_measure_strong_norm_bound(
+        B, D2; dfly_coefficients = ce)
+    @test RigorousInvariantMeasures.invariant_measure_strong_norm_bound(
+        B, D2; dfly_coefficients = DFLYCoefficients(Eρ(1.5), L1, 0.5, 3.0)) >= 6.0
+end

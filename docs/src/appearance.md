@@ -45,7 +45,7 @@ plotbasis!
 
 ## Plotting dynamics and noisy systems
 
-With Plots loaded, a `PwMap` or an `ApproxInducedLSV` can be passed to `plot` directly: the
+With Plots loaded, a `PwMap` can be passed to `plot` directly: the
 recipe draws the function ``x \mapsto`` `plottable(D, x)`, which for a `PwMap` is the midpoint of
 the enclosure of the branch whose domain contains ``x``, a number to draw and not a certified
 value.
