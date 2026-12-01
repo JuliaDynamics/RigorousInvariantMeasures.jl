@@ -4,6 +4,9 @@
 # (Schur factorisation of the ball matrix, CertifScripts of CertifiedPseudospectra) and a
 # matrix-free route (the splitting of CertifiedPseudospectra, arXiv:2610.30530).
 #
+# Both certify the spectral gap of the DISCRETIZED operator L + e w only, not of the transfer
+# operator; the lift to the transfer operator is a TODO for the next release (src/TODO).
+#
 # The operator is Q = L + e w (operator_ballmatrix), not Q.L. The L² norm of the span of a basis
 # that is not orthonormal is ‖c‖_G = (c*Gc)^{1/2}, G the Gram matrix; with any factor G = R*R,
 # ‖A‖_G = ‖R A R⁻¹‖₂, so both routes certify the ℓ² resolvent of Â = R A R⁻¹, which is the L²

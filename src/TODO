@@ -23,3 +23,18 @@ is one or two floats wide and gets a constant model.  Two options, which combine
 - a floating-point representable partition: round T(c') to a nearby float y*; between y*
   and the true T(c') the preimage lies just past c', so the neighbouring model must hold a
   few floats beyond its cell (the overlap above, with a margin of one or two floats).
+
+
+SpectralGap.jl / SpectralCertification.jl: the spectral gap of the abstract operator (next release).
+certify_spectral_gap_discretized certifies only the discretized L + e w, in L² of the span. A routine
+certify_spectral_gap_abstract(B, D, Q; route, dfly_coefficients, C_w, ...) should run either route,
+form δ_k ≥ ‖L − Q_h‖_{s→w} as in GalatoloEtAl2023 Lemma 3.5, δ_k ≤ 2K_h(C_w M_w + ‖L‖_{s→s}),
+K_h = weak_projection_error(B), C_w ≥ ‖P_h‖_w, M_w ≥ ‖L‖_{w→w}, check the condition of Prop A.7
+(or of the iterate version, strong_resolvent_lift with pairs) on the contour with min|z| and the
+certified M, and return the bound on R_s(z, L) and the gap 1 - ρ of L. Open before coding:
+- the norm convention of strong_resolvent_lift: A.7 is stated for a norm, ‖Lu‖_s ≤ a‖u‖_s + b‖u‖_w,
+  while basis_dfly gives a seminorm pair V(Lf) ≤ A V(f) + B‖f‖₁; with ‖f‖_s = V(f) + ‖f‖_w this is
+  a = A, b = B + M_w, and the lift currently takes b = B (also for the iterate pairs);
+- C_w for the interpolating bases (Chebyshev, Hat): ‖P_h‖_{L²→L²} is infinite; GMNP applies P_h only
+  to L(P_h - I)f, a strong function, where ‖P_h g‖_w ≤ ‖g‖_w + K_h‖g‖_s, which needs C_s ≥ ‖P_h‖_{s→s},
+  not provided by these bases. Settled with Isaia on 2026-12-01 to leave this for the next release.

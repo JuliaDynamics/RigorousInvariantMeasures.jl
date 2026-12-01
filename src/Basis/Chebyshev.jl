@@ -591,10 +591,17 @@ end
                                      ks = 20, Leig = 60, order = :auto,
                                      dfly_coefficients = nothing)
 
+!!! warning "The discretized operator only"
+    This certifies the spectral gap of the **discretized** operator ``L + e\,w`` of `Q`, a
+    finite-rank matrix, and of nothing else. It is not the spectral gap of the transfer operator:
+    that needs the lift of Proposition A.7 of Nisoli (2026), arXiv:2602.19435, with a
+    Lasota-Yorke inequality and a bound on ``\|L - Q\|_{s\to w}``, and the routine that composes
+    them is a TODO for the next release (`src/TODO`).
+
 Certify that the spectrum of the operator ``A = L + e\,w`` of `Q` (see
 [`operator_ballmatrix`](@ref); every operator in its ball), other than the eigenvalue 1, lies in
-the open disc ``|z| < ρ``, so that the spectral gap is at least ``1 - ρ``, and bound the
-resolvent on the contour in the ``L^2(dx)`` norm of the span of `B`: ``\|A\|_G = \|RAR^{-1}\|_2``
+the open disc ``|z| < ρ``, so that the spectral gap of ``A`` is at least ``1 - ρ``, and bound the
+resolvent of ``A`` on the contour in the ``L^2(dx)`` norm of the span of `B`: ``\|A\|_G = \|RAR^{-1}\|_2``
 with ``G = R^*R`` the Gram matrix, ``R`` = [`l2_gram_factor`](@ref)`(B)`. Both routes work with
 ``Â = RAR^{-1}``, which has the spectrum of ``A``. The routes are in `src/SpectralGap.jl`.
 
@@ -651,7 +658,8 @@ constant covers the radius of `Q` and of the Gram factor:
    thrown unless `ok`.
 Here ``ρ = r``: the contour is the circle itself.
 
-Returns a named tuple with `spectral_gap` (``1 - ρ`` rounded down), `ρ`, `min_abs_z`, `M_inf`,
+Returns a named tuple with `spectral_gap` (``1 - ρ`` rounded down, a bound for the discretized
+operator), `ρ`, `min_abs_z`, `M_inf`,
 `projector_error`, `second_largest_estimate` (not certified), `route`, `gram` (the factor) and
 the route's own data: `α`, `certification`, `schur_data`, `eigenvalue_index` for `:dense`;
 `split`, `gap`, `projector`, `linop` for `:krylov`.
