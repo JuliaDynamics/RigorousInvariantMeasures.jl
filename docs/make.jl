@@ -45,7 +45,12 @@ makedocs(;
             "The transfer operator at a point" => "TransferJets.md",
             "Matrix-free transfer and Koopman operators" => "MatrixFree.md",
             "The Fourier scheme in W^{k,1}" => "SobolevFourier.md",
+            "The spectral gap of the discretized operator" => "SpectralGap.md",
             "Accessories" => "api.md",
+        ],
+        "Theory" => [
+            "A Bestiary of Banach Spaces" => "bestiary.md",
+            "Lasota-Yorke inequalities: the proofs" => "dfly_proofs.md",
         ],
         "Examples" => "examples.md",
         "References" => "references.md",

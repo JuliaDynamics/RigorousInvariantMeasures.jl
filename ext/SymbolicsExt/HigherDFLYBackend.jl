@@ -456,8 +456,9 @@ Throws for ``l \ne 1``, unless the branches are full (see
 below 1.
 
 The expansion of ``(Lf)^{(j)}`` that gives ``c_{j,i}`` is [ButterleyEtAl2021; (3.2)](@cite) iterated
-([`dfly_monomials`](@ref)); the weights and the constants are proved above.  An inequality of this
-kind, for ``C^{n+1}`` expanding maps of the circle and with ``B`` not made explicit, is
+([`dfly_monomials`](@ref)); the weights and the constants are proved above.  The method was
+developed for [NisoliTaylorCrush2023](@cite) (Section 7.2.3 and Lemma 3.19 there). An inequality
+of this kind, for ``C^{n+1}`` expanding maps of the circle and with ``B`` not made explicit, is
 [Liverani2003; (1.5)](@cite).
 """
 function dfly(
@@ -509,11 +510,11 @@ dfly(norm::WeightedSobolev, ::Type{L1}, D::PwMap; boxes::Int = 1024) =
 @doc raw"""
     distortion_polynomials(k) -> Vector{Num}
 
-!!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+!!! note "Source"
+    The argument is that of [BahsounEtAl2018; Appendix B](@cite): Lemma B.1 (uniform distortion of
+    the iterates), Lemma B.3 (``\sup_n\|L^n1\|_\infty \le M``) and Propositions B.4 and B.6 (the
+    inequalities in ``C^1`` and ``C^2``). The bookkeeping for every ``k``, through the Bell
+    polynomials, is written out here and on the documentation page of the proofs.
 
 The polynomials ``P_r = (u\,\partial_y)^{r-1}u'``, ``r = 1, …, k``, in `U[i]` ``= u^{(i-1)}``,
 ``u = 1/T'``. For a one-step inverse branch ``φ`` and ``y = φ(x)``, ``dy/dx = \pm u(y)`` and
@@ -569,11 +570,11 @@ end
 @doc raw"""
     uniform_distortion_constants(D::PwMap, k; boxes = 1024) -> NamedTuple
 
-!!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+!!! note "Source"
+    The argument is that of [BahsounEtAl2018; Appendix B](@cite): Lemma B.1 (uniform distortion of
+    the iterates), Lemma B.3 (``\sup_n\|L^n1\|_\infty \le M``) and Propositions B.4 and B.6 (the
+    inequalities in ``C^1`` and ``C^2``). The bookkeeping for every ``k``, through the Bell
+    polynomials, is written out here and on the documentation page of the proofs.
 
 The constants of the uniform triples in ``C^k``: ``λ \ge \sup|1/T'|``, the bounds ``e_r`` of
 [`distortion_polynomials`](@ref), ``E_m``, ``K_{j,r}`` and ``M``.
@@ -641,11 +642,11 @@ end
 @doc raw"""
     dfly(::Type{Ck{k}}, ::Type{Ck{k-1}}, D::PwMap; boxes = 1024) -> DFLYCoefficients
 
-!!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+!!! note "Source"
+    The argument is that of [BahsounEtAl2018; Appendix B](@cite): Lemma B.1 (uniform distortion of
+    the iterates), Lemma B.3 (``\sup_n\|L^n1\|_\infty \le M``) and Propositions B.4 and B.6 (the
+    inequalities in ``C^1`` and ``C^2``). The bookkeeping for every ``k``, through the Bell
+    polynomials, is written out here and on the documentation page of the proofs.
 
 The uniform triple ``\|L^nf\|_{C^k} \le Mλ^{kn}\|f\|_{C^k} + B_k\|f\|_{C^{k-1}}`` for every
 ``n \ge 1``, ``B_k = M\max_{r<k}\sum_{j=r}^{k}K_{j,r}``, as [`dfly_triple`](@ref)
@@ -668,10 +669,10 @@ end
     dfly(::Type{Ck{k}}, ::Type{L1}, D::PwMap; boxes = 1024) -> DFLYCoefficients
 
 !!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+    Not published. The uniform inequalities in ``C^k`` follow [BahsounEtAl2018; Appendix B](@cite);
+    what is added here (the ``L^1`` second norm through the step of
+    [GalatoloEtAl2023; Theorem 7.2](@cite), the weighted ``C^k`` seminorms and the one-step
+    sup-norm matrix) is not in the paper; checked by Isaia Nisoli on 2026-11-30, not refereed.
 
 The uniform triple with the ``L^1`` norm in the second term, ``k \ge 1``:
 
@@ -702,11 +703,11 @@ end
 @doc raw"""
     dfly(::Type{Ck{k}}, ::Type{Linf}, D::PwMap; boxes = 1024) -> DFLYCoefficients
 
-!!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+!!! note "Source"
+    The argument is that of [BahsounEtAl2018; Appendix B](@cite): Lemma B.1 (uniform distortion of
+    the iterates), Lemma B.3 (``\sup_n\|L^n1\|_\infty \le M``) and Propositions B.4 and B.6 (the
+    inequalities in ``C^1`` and ``C^2``). The bookkeeping for every ``k``, through the Bell
+    polynomials, is written out here and on the documentation page of the proofs.
 
 The uniform triple with the sup norm in the second term, ``k \ge 1``:
 ``\|L^nf\|_{C^k} \le C\,λ^n\|f\|_{C^k} + B\|f\|_\infty``, with ``C = M\max_{r\ge1}\sum_jK_{j,r}``
@@ -732,10 +733,10 @@ end
     sup_dfly_coefficient_matrix(D::PwMap, k; boxes = 1024, ϵ = 1e-14, max_iter = 100)
 
 !!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+    Not published. The uniform inequalities in ``C^k`` follow [BahsounEtAl2018; Appendix B](@cite);
+    what is added here (the ``L^1`` second norm through the step of
+    [GalatoloEtAl2023; Theorem 7.2](@cite), the weighted ``C^k`` seminorms and the one-step
+    sup-norm matrix) is not in the paper; checked by Isaia Nisoli on 2026-11-30, not refereed.
 
 Upper bounds `C[j+1, i+1]` ``= c^\infty_{j,i}``, ``0 \le i \le j \le k``, with
 ``\|(Lf)^{(j)}\|_\infty \le \sum_{i\le j}c^\infty_{j,i}\|f^{(i)}\|_\infty`` for ``f \in C^k``.
@@ -795,10 +796,10 @@ end
                boxes = 1024, grid = 256)
 
 !!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+    Not published. The uniform inequalities in ``C^k`` follow [BahsounEtAl2018; Appendix B](@cite);
+    what is added here (the ``L^1`` second norm through the step of
+    [GalatoloEtAl2023; Theorem 7.2](@cite), the weighted ``C^k`` seminorms and the one-step
+    sup-norm matrix) is not in the paper; checked by Isaia Nisoli on 2026-11-30, not refereed.
 
 The weights `dfly(norm, aux, D)` would use: for the one-step pair (`uniform = false`) those of
 `WeightedSobolev(D, k)` applied to the matrix of the weighted ``C^k`` pair (see
@@ -844,10 +845,10 @@ end
     dfly(norm::WeightedCk, aux, D::PwMap; uniform = false, boxes = 1024) -> DFLYCoefficients
 
 !!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+    Not published. The uniform inequalities in ``C^k`` follow [BahsounEtAl2018; Appendix B](@cite);
+    what is added here (the ``L^1`` second norm through the step of
+    [GalatoloEtAl2023; Theorem 7.2](@cite), the weighted ``C^k`` seminorms and the one-step
+    sup-norm matrix) is not in the paper; checked by Isaia Nisoli on 2026-11-30, not refereed.
 
 For ``\|f\|_a = \sum_{j=1}^ka_j\|f^{(j)}\|_\infty`` and `aux` `Linf` or `L1`.
 
@@ -902,10 +903,10 @@ end
     dfly(norm::WeightedCk, ::Type{Ck{l}}, D::PwMap; uniform = false, boxes = 1024)
 
 !!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+    Not published. The uniform inequalities in ``C^k`` follow [BahsounEtAl2018; Appendix B](@cite);
+    what is added here (the ``L^1`` second norm through the step of
+    [GalatoloEtAl2023; Theorem 7.2](@cite), the weighted ``C^k`` seminorms and the one-step
+    sup-norm matrix) is not in the paper; checked by Isaia Nisoli on 2026-11-30, not refereed.
 
 The weighted ``C^k`` seminorm ``\|f\|_a = \sum_{j=1}^ka_j\|f^{(j)}\|_\infty`` (``a_k = 1``) with
 ``\|f\|_{C^{k-1}}`` in the second term, ``l = k - 1``. With ``S_i = \sum_{j\ge\max(i,1)}a_jc_{j,i}``

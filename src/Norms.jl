@@ -174,11 +174,11 @@ struct C1 <: NormKind end
 @doc raw"""
     Ck{k} <: NormKind
 
-!!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+!!! note "Source"
+    The argument is that of [BahsounEtAl2018; Appendix B](@cite): Lemma B.1 (uniform distortion of
+    the iterates), Lemma B.3 (``\sup_n\|L^n1\|_\infty \le M``) and Propositions B.4 and B.6 (the
+    inequalities in ``C^1`` and ``C^2``). The bookkeeping for every ``k``, through the Bell
+    polynomials, is written out here and on the documentation page of the proofs.
 
 The norm ``\|f\|_{C^k} = \sum_{j=0}^{k}\|f^{(j)}\|_\infty`` of ``C^k([0,1])``; `Ck{0}` is the
 sup norm. The strong norm of the uniform triples `dfly(Ck{k}, Ck{k-1}, D)` and
@@ -238,10 +238,10 @@ Base.hash(n::WeightedSobolev, h::UInt) = hash(n.a, hash(n.k, hash(:WeightedSobol
     WeightedCk(D::PwMap, k; aux = Linf, uniform = false, …)
 
 !!! warning "Experimental"
-    The norms ``C^k`` and weighted ``C^k`` and their Lasota-Yorke inequalities are not published:
-    the statements and proofs are in these docstrings and in the coarse-fine notes
-    (CoarseDenseFineSparse, `sections/resolvent.tex`), checked by Isaia Nisoli on 2026-11-30 but
-    not refereed. For ``k = 1`` the uniform triple is [BahsounEtAl2018; Proposition B.4](@cite).
+    Not published. The uniform inequalities in ``C^k`` follow [BahsounEtAl2018; Appendix B](@cite);
+    what is added here (the ``L^1`` second norm through the step of
+    [GalatoloEtAl2023; Theorem 7.2](@cite), the weighted ``C^k`` seminorms and the one-step
+    sup-norm matrix) is not in the paper; checked by Isaia Nisoli on 2026-11-30, not refereed.
 
 The weighted ``C^k`` seminorm
 
