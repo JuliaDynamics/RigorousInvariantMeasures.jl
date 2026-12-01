@@ -70,6 +70,100 @@ const RIM = RigorousInvariantMeasures
         @test got ≤ expected + 1e-10
     end
 
+    @testset "strong_resolvent_lift with the iterates (generalized Prop A.7)" begin
+        using RigorousInvariantMeasures: ⊕₊, ⊗₊, ⊖₋, ⊘₊
+        B = Ulam(64)
+        D = mod1_dynamic(x -> 2 * x + 0.1 * RIM.sinpi(2x))
+        z, R, δ, E = 0.95, 7.0, 1e-3, 1.0
+        # one pair: the formula of Prop A.7, bit for bit
+        a, b = 0.6, 2.0
+        old = ((b ⊗₊ R ⊗₊ E) ⊕₊ 1.0) ⊘₊ ((z ⊖₋ a) ⊖₋ (b ⊗₊ R ⊗₊ δ))
+        @test strong_resolvent_lift(B, D, z, R; dfly_coefficients = (a, b), δ, E_sw = E) == old
+        # two pairs, by hand: n = 1 fails (a₁ > |z|), n = 2 closes
+        p1, p2 = (1.2, 2.0), (0.5, 3.0)
+        S2 = z + (p1[1] + p1[2] * E)
+        hand = (p2[2] * R * E + S2) / (z^2 - p2[1] - p2[2] * R * δ)
+        got = strong_resolvent_lift(B, D, z, R; dfly_coefficients = [p1, p2], δ, E_sw = E)
+        @test hand <= got <= hand * (1 + 1e-12)
+        @test strong_resolvent_lift(B, D, z, R; dfly_coefficients = [p1], δ, E_sw = E) == Inf
+        # a triple is the pairs (C Aʲ, B), and is not a one-step pair
+        t = dfly_triple(VarInterval, L1, 3.0, 0.5, 2.0)
+        @test_throws ArgumentError ((x, y) = t)
+        @test_throws ArgumentError t[1]
+        pairs = [(3.0 * 0.5^j, 2.0) for j = 1:8]
+        @test strong_resolvent_lift(B, D, z, R; dfly_coefficients = t, δ, iterates = 8) ≈
+              strong_resolvent_lift(B, D, z, R; dfly_coefficients = pairs, δ) rtol = 1e-12
+        @test collect(dfly_triple(VarInterval, L1, 1.0, 0.5, 2.0)) == [0.5, 2.0]
+        @test_throws ArgumentError dfly_triple(VarInterval, L1, 0.5, 0.5, 2.0)
+    end
+
+    @testset "one-step consumers and the triple" begin
+        D = mod1_dynamic(x -> 2 * x + 0.1 * RIM.sinpi(2x))
+        B = Ulam(64)
+        pair = dfly(VarInterval, L1, D)
+        # the fixed-point bound: B/(1 - A) for a pair, B for a triple
+        @test RIM._fixed_point_strong_bound(pair) == pair.B ⊘₊ (1.0 ⊖₋ pair.A)
+        t = dfly_triple(VarInterval, L1, 2.0, 0.5, 3.0)
+        @test RIM.invariant_measure_strong_norm_bound(B, D; dfly_coefficients = t) == 3.0
+        @test_throws ArgumentError RIM._fixed_point_strong_bound(dfly_triple(VarInterval, L1, 2.0, 1.5, 3.0))
+        # a consumer of the one-step pair refuses a triple
+        @test_throws ArgumentError RIM.norms_of_powers_dfly(B, D, 3; dfly_coefficients = t)
+        # Prop A.14 with a triple: a^N -> C A^N, b_N -> B M₂
+        z, K, N, Mk = 0.9, 5.0, 4, 1.0
+        Δ, Esw, Ews, M2 = 1e-4, 1.0, 128.0, 1.0
+        aN, bN = 2.0 * 0.5^N, 3.0 * M2
+        SN = sum(Mk^l / z^(l + 1) for l = 0:N-1)
+        factor = aN * Ews + bN
+        β̃ = Δ * K * factor / z^N
+        hand = (SN + Esw * K * factor / z^N) / (1 - β̃)
+        got = coarse_fine_weak_resolvent(B, D, z, K; N, dfly_coefficients = t, Δ_k = Δ,
+                                         E_sw = Esw, E_k_ws = Ews, M_2 = M2, M_k_weak = Mk)
+        @test hand <= got <= hand * (1 + 1e-12)
+    end
+
+    @testset "Prop A.14 and projector_distance_bound with the pairs of the iterates" begin
+        # Regression, 2026-11-30: projector_distance_bound passes the same dfly_coefficients
+        # to strong_resolvent_lift and to coarse_fine_weak_resolvent, and a vector of pairs
+        # threw in the second. The constants below exercise the code path; they are not the
+        # DFLY constants of the map.
+        D = mod1_dynamic(x -> 2 * x + 0.1 * RIM.sinpi(2x))
+        B = Ulam(64)
+        pairs = [(1.5, 2.0), (0.9, 3.0), (0.5, 4.0)]
+        z, K, Mk = 0.9, 5.0, 1.0
+        Δ, Esw, Ews, M2 = 1e-4, 1.0, 128.0, 1.0
+        for N in (2, 3)
+            aN, bN = pairs[N][1], pairs[N][2] * M2
+            SN = sum(Mk^l / z^(l + 1) for l = 0:N-1)
+            factor = aN * Ews + bN
+            hand = (SN + Esw * K * factor / z^N) / (1 - Δ * K * factor / z^N)
+            got = coarse_fine_weak_resolvent(B, D, z, K; N, dfly_coefficients = pairs, Δ_k = Δ,
+                                             E_sw = Esw, E_k_ws = Ews, M_2 = M2, M_k_weak = Mk)
+            @test hand <= got <= hand * (1 + 1e-12)
+        end
+        @test_throws ArgumentError coarse_fine_weak_resolvent(B, D, z, K; N = 4,
+            dfly_coefficients = pairs, M_k_weak = Mk)
+        @test_throws ArgumentError coarse_fine_weak_resolvent(B, D, z, K; N = 2,
+            dfly_coefficients = pairs)          # the default M_k_weak needs a one-step pair
+        if Base.get_extension(RigorousInvariantMeasures, :FFTWExt) !== nothing
+            Dc = mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x))
+            Bc, Bf = Chebyshev(16, 3), Chebyshev(32, 3)
+            r = projector_distance_bound(Bc, Bf, Dc, DiscretizedOperator(Bc, Dc),
+                DiscretizedOperator(Bf, Dc), 0.1; N = 2, samples = 64,
+                dfly_coefficients = [(0.8366, 15.3), (0.7, 16.0)])
+            @test r.projector_distance >= 0
+        end
+    end
+
+    @testset "dfly_iterates (Lipschitz pairs of Lʲ from the iterates of T)" begin
+        D = mod1_dynamic(x -> 2 * x + 0.1 * RIM.sinpi(2x))
+        B = Hat(64; weak = L2)
+        it = dfly_iterates(B, D, 4)
+        @test length(it) == 4
+        @test it[1].A == dfly(Lipschitz, L1, D).A
+        @test it[2].A == dfly(Lipschitz, L1, D ∘ D).A
+        @test it[1].A > 1 && it[4].A < 1     # 2.49 and 0.50 on 2026-11-30
+    end
+
     @testset "two_norm_resolvent_lift (prop:bridge) and two_norm_fixed_point_bound" begin
         A, B, Rb, δ = 0.5, 10.0, 3.0, 1e-4
         E = 1.03

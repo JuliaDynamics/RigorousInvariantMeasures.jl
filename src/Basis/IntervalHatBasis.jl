@@ -102,10 +102,22 @@ end
 
 is_refinement(Bf::HatNP, Bc::HatNP) = Bc.p ⊆ Bf.p
 
-function integral_covector(B::HatNP)
-    n = length(B)
-    return 1 / n * ones(Interval{Float64}, n)'
+# ∫_0^1 of the hat on the nodes p: (p[i+1] - p[i-1])/2 inside, (p[2] - p[1])/2 and
+# (p[end] - p[end-1])/2 at the ends, whose hats are cut at 0 and 1. On the equispaced
+# basis `HatNP(n)` the nodes are k/n, so the weights are h = 1/n inside and h/2 at the ends,
+# enclosed in interval arithmetic. (Until 2026-11-30 every weight was 1/(n + 1).)
+function _hatnp_weights(B::HatNP, ::Type{T} = Float64) where {T}
+    m = length(B)
+    p = B.p
+    if p isa AbstractRange
+        h = interval(T, 1) / interval(T, m - 1)
+        return [i == 1 || i == m ? h / 2 : h for i = 1:m]
+    end
+    q = interval.(T, p)
+    return [(q[min(i + 1, m)] - q[max(i - 1, 1)]) / 2 for i = 1:m]
 end
+
+integral_covector(B::HatNP) = _hatnp_weights(B)'
 
 function one_vector(B::HatNP)
     return ones(length(B))
@@ -163,16 +175,25 @@ strong_norm(B::HatNP{S,W}) where {S,W} = S
 weak_norm(B::HatNP{S,W}) where {S,W} = W
 aux_norm(B::HatNP) = L1
 
-evaluate_integral(B::HatNP, i, T) = T(1) / (length(B) - 1)
+evaluate_integral(B::HatNP, i, T) = _hatnp_weights(B, T)[i]
 
+# A basis of the average-zero vectors: with weights h/2, h, …, h, h/2 the vectors
+# 2e₁ - eⱼ (1 < j < n) and e₁ - eₙ have integral exactly 0, and u = Σ cⱼ vⱼ has uⱼ = -cⱼ,
+# so ‖c‖_∞ ≤ ‖u‖_∞ and the Linf norm of the images of these vectors bounds the operator
+# norm on U⁰. (Until 2026-11-30 the vectors were e₁ - eⱼ, which are not average zero for
+# these weights.) On non-equispaced nodes the ratio of the weights is not exact in floating
+# point, and an ArgumentError is thrown.
 function Base.iterate(S::AverageZero{<:HatNP}, state = 1)
     n = length(S.basis)
+    S.basis.p isa AbstractRange || throw(ArgumentError(
+        "AverageZero(::HatNP) is implemented for equispaced nodes (HatNP(n)) only"))
     if state == n
         return nothing
     end
+    j = state + 1
     v = zeros(Float64, n)
-    v[1] = 1
-    v[state+1] = -1
+    v[1] = j == n ? 1.0 : 2.0
+    v[j] = -1
     return (v, state + 1)
 end
 
@@ -188,9 +209,7 @@ opnormbound(B::HatNP, N::Type{Linf}, A::AbstractVecOrMat{S}) where {S} =
 normbound(B::HatNP, N::Type{Linf}, v) = normbound(N, v)
 
 function invariant_measure_strong_norm_bound(B::HatNP, D::Dynamic)
-    A, B = basis_dfly(B, D)
-    @assert A < 1.0
-    return B ⊘₊ (1.0 ⊖₋ A)
+    return _fixed_point_strong_bound(basis_dfly(B, D))
 end
 
 struct HatNPDual <: Dual
@@ -218,8 +237,10 @@ function HatNPDualBranch(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_i
     end
 end
 
-function Dual(B::HatNP, D; ϵ = 0.0, max_iter = 100)
-    @assert is_full_branch(D)
+# D::PwMap: the body needs `branches(D)`, and an untyped D made this method ambiguous with
+# Dual(::Union{Chebyshev,HatNP}, ::ApproxInducedLSV) of InducedLSV.jl (Aqua, 2026-11-30)
+function Dual(B::HatNP, D::PwMap; ϵ = 0.0, max_iter = 100)
+    is_full_branch(D) || throw(ArgumentError("Dual(::HatNP, D) needs a full-branch map"))
     results =
         collect(HatNPDualBranch(B.p, b, 1:length(B.p)-1; ϵ, max_iter) for b in branches(D))
     x = vcat((result[1] for result in results)...)

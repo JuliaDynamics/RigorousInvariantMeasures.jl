@@ -49,11 +49,19 @@ Implemented by `strong_resolvent_lift(B, D, abs(z), R_w_coarse)`, with ``M_k(z)`
 [Proof](proofs/nisoli_a7.md).
 
 !!! warning "Experimental"
-    On the branch `spectral-gap-routes`, `strong_resolvent_lift` also accepts the Lasota-Yorke
-    pairs of the iterates ``L, L^2, \dots, L^n``. That bound is Prop. A.8 in the version of
-    [Nisoli2026](@cite) in preparation, not the Remark A.8 of arXiv v2; it will be stated here
-    when that branch merges, and its proof is the section "Proof: the lift with the iterates
-    (Experimental)" of `dfly_proofs.md` on that branch.
+    `strong_resolvent_lift` also accepts the Lasota-Yorke pairs ``(α_j, β_j)`` of the iterates
+    ``L, L^2, \dots, L^n``: if ``|z|^n > α_n + β_nM_k(z)δ_k``, then ``z \notin σ(L)`` and
+    ``\mathcal R_s(z, L) \le (β_nM_k(z)E_{s\to w} + S_n(z))/(|z|^n - α_n - β_nM_k(z)δ_k)``, with
+    ``S_n(z) = \sum_{j<n}|z|^{n-1-j}(α_j + β_jE_{s\to w})``, ``α_0 = 1``, ``β_0 = 0``. For
+    ``n = 1`` this is (27). It is Prop. A.8 in the version of [Nisoli2026](@cite) in
+    preparation, not published. [Proof](@ref "Proof: the lift with the iterates (Experimental)").
+
+!!! warning "The defaults are not the bounds of Proposition A.7"
+    `strong_resolvent_lift`, `coarse_fine_weak_resolvent` and `projector_distance_bound` default
+    ``δ`` (``Δ_k``) to `weak_projection_error(B)`, a bound on ``\|P_h - I\|_{s\to w}`` and not on
+    ``\|L - L_k\|_{s\to w}``, take the ``b`` of `basis_dfly` (which multiplies the ``L^1`` norm)
+    for the ``b`` of (21), and set ``E_{s\to w} = 1``. A bound computed with these defaults is not
+    certified; see the docstrings, and the [Developer notes](developer.md) for the fix planned.
 
 ## The weak resolvent of a finer discretization
 
@@ -93,9 +101,20 @@ fine discretization.
 
 ## The spectral gap of the discretized operator
 
-[`certify_spectral_gap`](@ref) certifies the resolvent of the discretized operator on a circle
-centred at ``0`` that separates the eigenvalue ``1`` from the rest of the spectrum; the count of
-eigenvalues inside and outside the circle is that of the enclosure theorems
-[Nisoli2026; Propositions 2.4 and 2.6](@cite) and [BlumenthalEtAl2025; Theorem 2.8](@cite).
+[`certify_spectral_gap_discretized`](@ref) certifies the spectral gap of the **discretized**
+operator ``L + e\,w`` only, not of ``L``: the resolvent of the matrix on a contour centred at
+``0`` that separates the eigenvalue ``1`` from the rest of its spectrum, in the ``L^2(dx)`` norm
+of the span of the basis, ``\|A\|_G = \|RAR^{-1}\|_2`` with ``G = R^*R`` the Gram matrix
+(`l2_gram_factor`). That the resolvent bound leaves one eigenvalue outside and the rest inside is
+the enclosure theorem [Nisoli2026; Propositions 2.4 and 2.6](@cite),
+[BlumenthalEtAl2025; Theorem 2.8](@cite). Two routes:
 
-The functions are documented in [Norms of powers](NormsOfPowers.md).
+- `route = :dense`: the Schur factorisation of the ball matrix ``RAR^{-1}`` and the contour
+  certification of CertifiedPseudospectra;
+- `route = :krylov`: the splitting of CertifiedPseudospectra on the matrix-free
+  ``RAR^{-1}`` (`conjugated_linop`), whose rounding constant covers the radius of the
+  operator and of the Gram factor.
+
+With `dfly_coefficients` the contour is placed above the contraction ``a``, as (27) needs. The
+lift to ``L`` is planned for the next release ([Developer notes](developer.md)). The functions
+are documented in [Norms of powers](NormsOfPowers.md).

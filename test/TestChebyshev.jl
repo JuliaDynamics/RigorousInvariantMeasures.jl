@@ -158,8 +158,10 @@ end
     # which merely warned and left the enclosure unjustified.
     for k in (16, 32)
         Bk = Chebyshev(k, 3)
-        Q = RigorousInvariantMeasures.assemble(Bk, D; ϵ = 1e-13, max_iter = 100)
-        blk, chol = gram_restrict_to_average_zero(Bk, BallMatrix(Q))
+        Q = DiscretizedOperator(Bk, D; ϵ = 1e-13, max_iter = 100)
+        # the restriction is of the full operator L + e w; Q.L is refused
+        @test_throws ArgumentError gram_restrict_to_average_zero(Bk, BallMatrix(Q.L))
+        blk, chol = gram_restrict_to_average_zero(Bk, operator_ballmatrix(Q))
         @test RIM._verification_succeeded(chol)
         @test size(blk.c) == (length(Bk) - 1, length(Bk) - 1)
         @test maximum(blk.r) < 1e-10
@@ -361,14 +363,14 @@ end
     @test in_interval(12.0, RIM.infnormofderivative(B, v))
 end
 
-@testset "certify_spectral_gap on the tent map" begin
+@testset "certify_spectral_gap_discretized on the tent map" begin
     # Spectrum of the Chebyshev discretization: 1, 1/4, 1/16, ... and zeros (testset above), so
     # the certified contour lies between 1/4 and 1 and the certified gap below 3/4.
     D = PwMap([x -> 2x, x -> 2 - 2x], [0, 0.5, 1])
     B = RigorousInvariantMeasures.Chebyshev(16, 3)
     Q = DiscretizedOperator(B, D)
     for radius in (:geometric, :arithmetic, 0.4)
-        c = certify_spectral_gap(B, Q; radius)
+        c = certify_spectral_gap_discretized(B, Q; radius)
         @test 1 / 4 < c.ρ < 1
         @test 0 < c.spectral_gap <= 1 - c.ρ
         @test c.spectral_gap < 3 / 4
@@ -377,10 +379,80 @@ end
         @test c.α < 1
     end
     # the default is the geometric mean of the estimate λ̃₂ ≈ 1/4 and 1, i.e. ρ ≈ 1/2
-    @test certify_spectral_gap(B, Q).ρ ≈ 1 / 2 atol = 1e-12
-    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = 1.5)
-    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = 0.2)
-    @test_throws ArgumentError certify_spectral_gap(B, Q; radius = :median)
+    @test certify_spectral_gap_discretized(B, Q).ρ ≈ 1 / 2 atol = 1e-12
+    @test_throws ArgumentError certify_spectral_gap_discretized(B, Q; radius = 1.5)
+    @test_throws ArgumentError certify_spectral_gap_discretized(B, Q; radius = 0.2)
+    @test_throws ArgumentError certify_spectral_gap_discretized(B, Q; radius = :median)
+end
+
+@testset "Chebyshev assemble encloses the operator at the true preimages" begin
+    # Regression, 2026-11-30: `assemble` evaluated the basis at interval(mid(2x - 1)),
+    # dropping the radius of each preimage enclosure x, and on this map at n = 512 left
+    # 110849 of 263169 entries outside their intervals, by up to 2.2e-12. The reference
+    # is computed independently in BigFloat: preimages by bisection, then the Chebyshev
+    # interpolation coefficients of L T_{i-1} from its values at the Chebyshev points.
+    f(x) = 4x + 0.01 * RIM.sinpi(8x)
+    setprecision(BigFloat, 128) do
+        c = big(0.01)   # the Float64 constant the map above uses
+        fb(x) = 4x + c * sin(big(pi) * mod(8x, 2))
+        fbp(x) = 4 + 8c * big(pi) * cos(big(pi) * mod(8x, 2))
+        function preimage(target)
+            lo, hi = big(0.0), big(1.0)
+            for _ = 1:130
+                m = (lo + hi) / 2
+                fb(m) < target ? (lo = m) : (hi = m)
+            end
+            return (lo + hi) / 2
+        end
+        for n in (64, 512)
+            B = Chebyshev(n, 3)
+            N = length(B.p)
+            Q = RIM.assemble(B, mod1_dynamic(f); ϵ = 1e-13, max_iter = 100)
+            p = [(1 - cos((l - 1) * big(pi) / n)) / 2 for l = 1:N]
+            W = zeros(BigFloat, N, N)
+            for l = 1:N, j = 0:3
+                y = preimage(j + p[l])
+                θ = acos(clamp(2y - 1, -1, 1))
+                for i = 1:N
+                    W[l, i] += cos((i - 1) * θ) / fbp(y)
+                end
+            end
+            Cm = [(2 / big(n)) * cos(m * k * big(pi) / n) *
+                  ((k == 0 || k == n) ? big(0.5) : big(1)) * ((m == 0 || m == n) ? big(0.5) : big(1))
+                  for m = 0:n, k = 0:n]
+            Qt = Cm * W[end:-1:1, :]   # row l = n - k + 1 holds the value at cos(kπ/n)
+            @test all(big(inf(Q[a, b])) <= Qt[a, b] <= big(sup(Q[a, b])) for a = 1:N, b = 1:N)
+        end
+    end
+end
+
+@testset "C1 norm from the ℓ¹ norm of the Chebyshev coefficients" begin
+    # f = T_d(2x - 1) has ‖ĉ‖_{ℓ¹} = 1 and ‖f‖_{C¹} = |f(1)| + |f'(1)| = 1 + 2d², since
+    # T_d(1) = 1 and T_d'(1) = d², the maximum of |T_d'| on [-1, 1]. Until 2026-11-30 the
+    # constant was 1 + 2(d - 1)², below this norm.
+    for n in (8, 16, 64)
+        B = Chebyshev(n, 3, C1)
+        d = length(B) - 1
+        cf = zeros(length(B)); cf[end] = 1
+        fp1 = RIM.evalChebyshevDerivative(cf, interval(1))   # f'(1), enclosed
+        @test in_interval(2d^2, fp1)
+        W₁, W₂ = RIM.bound_weak_norm_from_linalg_norm(B)
+        @test W₂ == 0.0
+        @test W₁ >= 1 + sup(fp1)
+    end
+end
+
+@testset "restrict_to_average_zero(::Chebyshev) refers to gram_restrict_to_average_zero" begin
+    # Until 2026-11-30 it returned (I - P₁)·BM with P₁ a Float64 Schur projector when no
+    # certification was passed, and `norms_of_powers(B, L2, m, Q, f)` took that path on
+    # `Q.L`, without the integral correction e·w of the operator. Then it required the
+    # projector error of certify_spectral_gap_discretized, which is now in the Gram coordinates; it throws.
+    using BallArithmetic: BallMatrix
+    B = Chebyshev(16, 3)
+    Q = DiscretizedOperator(B, mod1_dynamic(x -> 2 * x + 0.5 * x * (1 - x)))
+    BM = BallMatrix(Q.L)
+    @test_throws r"gram_restrict_to_average_zero" RIM.restrict_to_average_zero(B, BM, nothing)
+    @test_throws r"gram_restrict_to_average_zero" RIM.norms_of_powers(B, L2, 3, Q, Float64[])
 end
 
 @testset "l2_measure_conversion_bounds below the closed form" begin

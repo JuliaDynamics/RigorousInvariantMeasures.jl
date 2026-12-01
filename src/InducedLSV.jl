@@ -131,7 +131,7 @@ function preim(D::ApproxInducedLSV, k, y, ϵ)
         right = ShootingLSV(D.nbranches - 1, 0.5, D.α)[1]
         _x = (2 * _y - 1) * (right - 0.5) + 0.5
         return CoordinateChange(_x)
-    elseif k == nbranches
+    elseif k == D.nbranches   # was `k == nbranches`, the function, so never true (2026-11-30)
         _x = (_y + 1) / 2
         return CoordinateChange(_x)
     else

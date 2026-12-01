@@ -229,9 +229,7 @@ function invariant_measure_strong_norm_bound(
     _fourier_circle_check(B, D)
     dfly_coefficients === nothing && (dfly_coefficients = basis_dfly(B, D))
     check_dfly_coefficients(B, D, dfly_coefficients)
-    A, Bcoeff = dfly_coefficients
-    @assert A < 1.0
-    return Bcoeff ⊘₊ (1.0 ⊖₋ A)
+    return RigorousInvariantMeasures._fixed_point_strong_bound(dfly_coefficients)
 end
 
 # --- bound_weak_norm_abstract: bound ||L||_{L²→L²} ---

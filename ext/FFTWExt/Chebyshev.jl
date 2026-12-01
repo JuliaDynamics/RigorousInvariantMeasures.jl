@@ -69,11 +69,15 @@ Rigour here comes from the interval operations themselves — `acos`, `cos`,
 error analysis. In particular this path does **not** use
 `eval_Clenshaw_BackwardFirst`, which implements Algorithm 2 (backward error
 analysis, Lemma 3) of [LedouxMoroz2019](@cite): that routine evaluates one polynomial in
-`O(n)`, so reusing it would keep the assembly cubic. Its analysis targets
-evaluation on intervals of nonzero radius `r`; the nodes here reproduce
-`evalChebyshev`, which evaluates at the *midpoint* of `2x - 1`, so `r = 0` and
-the two approaches are directly comparable — measured, this one is tighter
-(`1.9e-16` against `4.2e-16` at `n = 512`).
+`O(n)`, so reusing it would keep the assembly cubic. Both evaluate on the whole enclosure
+``t = 2x - 1`` of each preimage ``x`` returned by `Dual`, intersected with
+``[-1, 1]``, which contains the true node since the preimage lies in ``[0, 1]``;
+`acos` of that interval encloses every ``θ`` the node can take, so the
+assembled entries enclose those of the operator at the true preimages. (Before
+2026-11-30 both evaluated at the midpoint of ``2x - 1`` and dropped the radius of
+the preimage enclosure; on `4x + 0.01 sinpi(8x)` at `n = 512` that left 110849
+of 263169 entries outside the computed intervals, by up to `2.2e-12`.)
+
 """
 function RigorousInvariantMeasures.assemble(
     B::Chebyshev,
@@ -86,12 +90,24 @@ function RigorousInvariantMeasures.assemble(
     x, labels, x′ = RigorousInvariantMeasures.Dual(B, D; ϵ, max_iter)
     return _assemble_chebyshev(
         T,
-        # evalChebyshev evaluates at mid(2x - 1); reproduce that exactly.
-        Interval{T}[interval(T, mid(2 * _to_interval(T, xj) - 1)) for xj in x],
+        # the whole enclosure 2x - 1 of each node, as evalChebyshev uses it
+        Interval{T}[_chebyshev_node(T, xj) for xj in x],
         collect(Int, labels),
         Interval{T}[1 / abs(_to_interval(T, d)) for d in x′],
         n,
     )
+end
+
+# The node t = 2x - 1 of a preimage enclosure x. The preimage lies in [0, 1], so t lies in
+# [-1, 1] and intersecting the enclosure with [-1, 1] keeps every value it can take; the
+# outward rounding of 2x - 1 can only push the enclosure past ±1, never miss them. An empty
+# intersection means the preimage enclosure is not in [0, 1], and that is an error.
+function _chebyshev_node(::Type{T}, xj) where {T}
+    t = 2 * _to_interval(T, xj) - 1
+    tt = intersect_interval(t, interval(T, -1, 1))
+    isempty_interval(tt) &&
+        throw(DomainError(xj, "preimage enclosure is not contained in [0, 1]"))
+    return tt
 end
 
 # Function barrier, as for the Fourier sweep: `T` is a runtime keyword value,

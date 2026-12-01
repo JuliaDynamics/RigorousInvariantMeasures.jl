@@ -122,6 +122,34 @@ function Base.:*(Q::NonIntegralPreservingDiscretizedOperator, v::Array)
 end
 
 is_integral_preserving(Q::NonIntegralPreservingDiscretizedOperator) = false
+
+@doc raw"""
+    operator_ballmatrix(Q::DiscretizedOperator) -> BallMatrix
+
+The matrix of the operator `Q` as a dense `BallMatrix`: ``L`` for an
+[`IntegralPreservingDiscretizedOperator`](@ref), and ``L + e\,w`` for a
+[`NonIntegralPreservingDiscretizedOperator`](@ref), each entry ``L_{ij} + e_i w_j`` formed
+in interval arithmetic with outward rounding. Every matrix enclosed in `Q` is enclosed in the
+result.
+
+This, not `Q.L`, is the operator whose spectrum and resolvent are certified: for a basis that is
+not integral preserving `Q.L` is the uncorrected assembly, and `f Q = f` (with `f` the integral
+covector) holds for ``L + e\,w`` only.
+"""
+operator_ballmatrix(Q::IntegralPreservingDiscretizedOperator) =
+    BallMatrix(_interval_matrix(Q.L))
+
+function operator_ballmatrix(Q::NonIntegralPreservingDiscretizedOperator)
+    L = _interval_matrix(Q.L)
+    e = _ivl.(vec(collect(Q.e)))
+    w = _ivl.(vec(collect(Q.w)))
+    return BallMatrix(L .+ e .* permutedims(w))
+end
+
+_interval_matrix(L::AbstractMatrix) = _ivl.(Matrix(L))
+# an entry as a Float64 interval, or a complex number of them (Fourier bases)
+_ivl(x::Union{Real,Interval}) = as_interval(Float64, x)
+_ivl(x::Complex) = complex(as_interval(Float64, real(x)), as_interval(Float64, imag(x)))
 is_integral_preserving(Q::IntegralPreservingDiscretizedOperator) = true
 
 # Variants of assemble and DiscretizedOperator; the code is repeated here for easier comparison with the older algorithm

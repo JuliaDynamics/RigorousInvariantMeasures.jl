@@ -77,3 +77,27 @@ with explicit `in_interval` enclosure checks or with bound-by-bound `≈`:
 ```julia
 inf(a) ≈ inf(b) && sup(a) ≈ sup(b)
 ```
+
+## Planned: the spectral gap of the transfer operator
+
+`certify_spectral_gap_discretized` certifies the spectral gap of the discretized operator only.
+A routine `certify_spectral_gap_abstract(B, D, Q; route, dfly_coefficients, C_w, ...)` should run
+either route, form ``δ_k \ge \|L - Q_h\|_{s\to w}`` as in [GalatoloEtAl2023; Lemma 3.5](@cite),
+``δ_k \le 2K_h(C_wM_w + \|L\|_{s\to s})`` with ``K_h`` = `weak_projection_error(B)`,
+``C_w \ge \|P_h\|_w`` and ``M_w \ge \|L\|_{w\to w}``, check the condition of
+[Nisoli2026; Proposition A.7](@cite) (or of its version with the iterates) on the contour with the
+certified bound on the discrete resolvent and a lower bound on ``|z|``, and return the bound on
+``\mathcal R_s(z, L)`` and the gap of ``L``. Open before writing it:
+
+- the norm convention of `strong_resolvent_lift`: (21) is stated for a norm,
+  ``\|Lu\|_s \le a\|u\|_s + b\|u\|_w``, while `basis_dfly` gives a seminorm pair
+  ``V(Lf) \le AV(f) + B\|f\|_{L^1}``; with ``\|f\|_s = V(f) + \|f\|_w`` this is ``a = A``,
+  ``b = B + M_w``, and the lift takes ``b = B``, also for the pairs of the iterates;
+- the defaults of `strong_resolvent_lift`, `coarse_fine_weak_resolvent` and
+  `projector_distance_bound`: ``δ = Δ_k = K_h`` is not a bound on ``\|L - L_k\|_{s\to w}``,
+  ``b`` is the ``L^1`` constant and ``E_{s\to w} = 1`` is not computed; ``δ`` and ``E_{s\to w}``
+  should become required and ``b`` be corrected (the docstrings warn of this since 2026-12-01);
+- ``C_w`` for the interpolating bases (Chebyshev, Hat): ``\|P_h\|_{L^2\to L^2}`` is infinite;
+  the step of the lemma applies ``P_h`` only to the strong function ``L(P_h - I)f``, where
+  ``\|P_hg\|_w \le \|g\|_w + K_h\|g\|_s``, which needs ``C_s \ge \|P_h\|_{s\to s}``, not
+  provided by these bases.

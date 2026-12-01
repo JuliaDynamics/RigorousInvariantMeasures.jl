@@ -317,6 +317,30 @@ Bounds ``||u||_s``, where ``u`` is the invariant measure normalized with
 """
 function invariant_measure_strong_norm_bound end
 
+@doc raw"""
+    _fixed_point_strong_bound(dfly_coefficients) -> Float64
+
+The bound on ``\|h\|_s`` for ``h = Lh`` with ``\|h\|_{\mathrm{aux}} = 1`` that the methods of
+[`invariant_measure_strong_norm_bound`](@ref) return.
+
+- A one-step pair ``(A, B)``, ``A < 1``: ``\|h\|_s = \|Lh\|_s \le A\|h\|_s + B``, so
+  ``\|h\|_s \le B/(1 - A)``.
+- A triple [`dfly_triple`](@ref), ``\|L^nh\|_s \le CA^n\|h\|_s + B\|h\|_{\mathrm{aux}}`` for
+  every ``n \ge 1``, ``A < 1``: ``h = L^nh`` gives ``\|h\|_s \le CA^n\|h\|_s + B`` for every
+  ``n``, and ``CA^n \to 0`` since ``h ∈ \mathcal B_s``, so ``\|h\|_s \le B``.
+
+Throws an `ArgumentError` if ``A \ge 1``.
+"""
+function _fixed_point_strong_bound(c)
+    if c isa DFLYCoefficients && !isone(c.C)
+        c.A < 1 || throw(ArgumentError("the DFLY contraction A = $(c.A) is not below 1"))
+        return Float64(c.B, RoundUp)
+    end
+    A, B = c
+    A < 1 || throw(ArgumentError("the DFLY contraction A = $A is not below 1"))
+    return B ⊘₊ (1.0 ⊖₋ A)
+end
+
 
 """
 	bound_weak_norm_abstract(B::Basis, D=nothing; dfly_coefficients=nothing)

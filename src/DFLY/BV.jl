@@ -7,8 +7,11 @@ for ``D`` with ``C^2`` branches ``T_i`` on ``I_i``, ``h_i = |I_i|``,
 ``\mathrm{dist} = \max_i\sup|T_i''/(T_i')^2|`` (`max_distortion`):
 ```math
 (A, B) = (λ, \mathrm{dist})\ \text{for full branches},\qquad
-(A, B) = \Bigl(2λ,\ \mathrm{dist} + \frac{2λ}{\min_ih_i}\Bigr)\ \text{otherwise}.
+(A, B) = \Bigl(2λ,\ \mathrm{dist} + \frac{2λ}{\min_ih_i}\Bigr)\ \text{for one non-full branch}.
 ```
+With two or more branches not all full, the pair is that of [EslamiGora2013; Proposition 3.1](@cite),
+[`_dfly_eslami_gora`](@ref), whose ``A`` counts only the endpoints whose image is not ``0`` or
+``1`` and is at most ``2λ``.
 
 Proof. ``Lf = \sum_i\psi_i``, ``\psi_i = (f\circ g_i)|g_i'|`` on ``J_i = T(I_i)``, extended by 0, and
 ``V_i = \mathrm{Var}_{I_i}(f)``. The product inequality and the change of variables ``y = T(x)``
@@ -40,16 +43,77 @@ function dfly(N1::Type{VarInterval}, N2::Type{L1}, D::PwMap)
     disc = maximum(2 / abs(vec[i] - vec[i+1]) for i = 1:nbranches(D))
 
     if is_full_branch(D)
-        if !(abs(lam) < 1) # these are intervals, so this is *not* equal to abs(lam) >= 1.
-            @error "The function is not expanding"
-        end
+        abs(lam) < 1 || # these are intervals, so this is *not* equal to abs(lam) >= 1.
+            throw(DomainError(lam, "the map is not expanding: no DFLY inequality"))
         return DFLYCoefficients(VarInterval, L1, sup(lam), sup(dist))
-    else
-        if !(abs(2 * lam) < 1)
-            @error "Expansivity is insufficient to prove a DFLY. Try with an iterate."
-        end
+    elseif nbranches(D) == 1
+        abs(2 * lam) < 1 || throw(DomainError(2 * lam,
+            "expansivity is insufficient to prove a DFLY (2λ ≥ 1); try an iterate"))
         return DFLYCoefficients(VarInterval, L1, sup(2 * lam), sup(dist + lam * disc))
+    else
+        return _dfly_eslami_gora(D)
     end
+end
+
+@doc raw"""
+    _dfly_eslami_gora(D::PwMap) -> DFLYCoefficients
+
+The pair of [EslamiGora2013; Proposition 3.1](@cite) for a map with ``q \ge 2`` branches
+``I_i = (a_{i-1}, a_i)`` of ``[0, 1]``, each monotone, ``C^2`` up to its endpoints, with
+``|T_i'| \ge s_i > 1``:
+
+```math
+\mathrm{Var}(Lf) \le \max_i\Bigl(\frac1{s_i} + η_i\Bigr)\mathrm{Var}(f)
++ \Bigl(\frac{M}{s^2} + \frac{2\max_iη_i}{\min_i|I_i|}\Bigr)\|f\|_{L^1},
+```
+
+``s = \min_is_i``, ``M = \max_iM_i`` with ``M_i`` a Lipschitz constant of ``T_i'``, and
+
+```math
+η_1 = \max\Bigl\{\frac{δ_0^+}{s_1}, \frac{δ_1^+}{s_2}\Bigr\},\quad
+η_q = \max\Bigl\{\frac{δ_{q-1}^-}{s_{q-1}}, \frac{δ_q^-}{s_q}\Bigr\},\quad
+η_i = \max\Bigl\{\frac{δ_{i-1}^-}{s_{i-1}}, \frac{δ_i^+}{s_{i+1}}\Bigr\}\ (1 < i < q),
+```
+
+where ``δ_i^\pm = 0`` if ``T(a_i^\pm) \in \{0, 1\}`` and ``1`` otherwise (a "hanging"
+endpoint). Here ``1/s_i`` is `branch_inverse_derivative`, ``M_i`` is
+[`bound_branch_second_derivative`](@ref) (``\sup|T_i''|``, a Lipschitz constant of ``T_i'``),
+and ``δ = 0`` only when the enclosure of the image of the endpoint is exactly ``0`` or ``1``;
+otherwise ``δ = 1``, which can only increase ``η``. All in interval arithmetic, upper
+endpoints. Since ``η_i \le λ``, ``A \le 2λ``: never worse than the classical constant, and
+below ``1`` whenever ``1/s_i + 1/s_{i+1} < 1`` around every hanging endpoint
+([EslamiGora2013; Theorem 3.2](@cite)), with no iterate. Throws a `DomainError` if ``A \ge 1``.
+"""
+function _dfly_eslami_gora(D::PwMap)
+    a, b = domain(D)
+    (isequal_interval(interval(a), interval(0)) && isequal_interval(interval(b), interval(1))) ||
+        throw(ArgumentError("the Eslami-Góra pair is stated on [0, 1]"))
+    br = branches(D)
+    q = length(br)
+    λ = [interval(sup(branch_inverse_derivative(x))) for x in br]       # ≥ 1/s_i
+    all(l -> sup(l) < 1, λ) ||
+        throw(DomainError(maximum(sup.(λ)), "a branch is not expanding: no DFLY inequality"))
+    Mi = [interval(sup(bound_branch_second_derivative(x))) for x in br]
+    hanging(y) = !(isequal_interval(interval(y), interval(0)) ||
+                   isequal_interval(interval(y), interval(1)))
+    δp = [hanging(x.Y[1]) for x in br]          # δp[i] = δ_{i-1}^+, left end of branch i
+    δm = [hanging(x.Y[2]) for x in br]          # δm[i] = δ_i^-, right end of branch i
+    z = interval(0)
+    w(δ, l) = δ ? l : z
+    η = Vector{Interval{Float64}}(undef, q)
+    η[1] = max(w(δp[1], λ[1]), w(δp[2], λ[2]))
+    η[q] = max(w(δm[q-1], λ[q-1]), w(δm[q], λ[q]))
+    for i = 2:q-1
+        η[i] = max(w(δm[i-1], λ[i-1]), w(δp[i+1], λ[i+1]))
+    end
+    A = maximum(sup(λ[i] + η[i]) for i = 1:q)
+    A < 1 || throw(DomainError(A,
+        "the Eslami-Góra constant max_i(1/s_i + η_i) is not below 1; try an iterate"))
+    ep = endpoints(D)
+    hmin = minimum(interval(ep[i+1]) - interval(ep[i]) for i = 1:q)
+    λmax = maximum(λ)
+    B = maximum(Mi) * λmax^2 + 2 * maximum(η) / hmin
+    return DFLYCoefficients(VarInterval, L1, A, sup(B))
 end
 
 # ---------------------------------------------------------------------------------------
@@ -152,9 +216,8 @@ function dfly(::Type{VarCircle}, ::Type{L1}, D::PwMap)
     if has_monotone_mod1_lift(D)
         c = _better_dfly_pair(_dfly_circle_from_lift(D), c)
     end
-    if !(c.A < 1.0)
-        @error "Expansivity is insufficient for a DFLY on the circle; try an iterate." c
-    end
+    c.A < 1.0 || throw(DomainError(c.A,
+        "expansivity is insufficient for a DFLY on the circle (A ≥ 1); try an iterate"))
     return c
 end
 
@@ -319,9 +382,8 @@ function _dfly_circle_from_lift(D::PwMap)
 
     lam = max_inverse_derivative(D)
     dist = max_distortion(D)
-    if !(abs(lam) < 1) # these are intervals, so this is *not* equal to abs(lam) >= 1.
-        @error "The function is not expanding"
-    end
+    abs(lam) < 1 || # these are intervals, so this is *not* equal to abs(lam) >= 1.
+        throw(DomainError(lam, "the map is not expanding: no DFLY inequality"))
 
     λ_L = abs(inverse_derivative(brs[1].f, brs[1].X[1]))
     λ_R = abs(inverse_derivative(brs[end].f, brs[end].X[2]))

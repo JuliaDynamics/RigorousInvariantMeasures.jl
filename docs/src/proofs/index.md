@@ -16,16 +16,4 @@ source; steps that could not be matched with the printed source are marked "To c
 | [The constants of the Ulam and the hat projections](gmnp_ulam_hat.md) | Lemmas 6.3 and 7.5 | [GalatoloEtAl2023](@cite) | `weak_projection_error`, `aux_normalized_projection_error`, `strong_weak_bound` for `Ulam`, `Hat`, `HatNP` |
 | [The strong resolvent of ``L``](nisoli_a7.md) | Lemma A.5, Remark A.6, Proposition A.7 | [Nisoli2026](@cite) | `strong_resolvent_lift` |
 | [The weak resolvent of a finer discretization](nisoli_a14.md) | Lemmas A.4 and A.13, Proposition A.14 | [Nisoli2026](@cite) | `bN_constant`, `coarse_fine_weak_resolvent`, `coarse_fine_weak_resolvent_auto_N` |
-
-## Pages to be added
-
-The branch `spectral-gap-routes` (commit `993b9dd`) carries `dfly_proofs.md`, "Lasota-Yorke
-inequalities: the proofs". It will be added here when that branch merges, with:
-
-- the proofs of the Lasota-Yorke inequalities, among them those for the variation and the
-  Lipschitz seminorm stated as [GalatoloEtAl2023; Lemma 5.1](@cite),
-  [GalatoloEtAl2023; Theorem 7.2](@cite) and [GalatoloEtAl2023; Lemma 9.1](@cite), which back the
-  `dfly` methods;
-- its section "Proof: the lift with the iterates (Experimental)", the proof of the iterate version
-  of Proposition A.7 (Prop. A.8 in the version of [Nisoli2026](@cite) in preparation), which backs
-  `strong_resolvent_lift` with the pairs of the iterates.
+| [Lasota-Yorke inequalities](dfly.md) | every `dfly` method; the lift with the iterates (Experimental) | the source cited in each section | `dfly`, `dfly_iterates`, `strong_resolvent_lift` with iterate pairs |

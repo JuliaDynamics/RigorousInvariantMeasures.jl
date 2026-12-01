@@ -112,11 +112,13 @@ function _assemble_fourier(
         end
 
         fill!(w, zero_CT)
+        # An empty value means an empty node enclosure; skipping it would drop that node's
+        # term from the column, so it is an error (until 2026-11-30 it was skipped).
         @inbounds for j = 1:nd
             v = acc[j]
-            if !isempty_interval(real(v)) && !isempty_interval(imag(v))
-                w[labels[j]] += v
-            end
+            (isempty_interval(real(v)) || isempty_interval(imag(v))) &&
+                throw(DomainError(j, "empty enclosure at dual node $j"))
+            w[labels[j]] += v
         end
 
         _store_column!(M, interval_fft(w), m + 1, k, n)

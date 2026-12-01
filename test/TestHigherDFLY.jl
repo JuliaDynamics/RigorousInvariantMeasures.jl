@@ -314,4 +314,77 @@ const HDF = Base.get_extension(RigorousInvariantMeasures, :SymbolicsExt)
         @test_throws ArgumentError WeightedSobolev(2, [-1.0, 1.0])
     end
 
+
+    # ──── Uniform C^k triples (uniform_distortion_constants) ────
+
+    @testset "uniform C^k triples" begin
+        using TaylorSeries: Taylor1
+        D2 = mod1_dynamic(x -> 2 * x)
+        # doubling: no distortion, ‖(Lⁿf)^(j)‖ = 2^{-jn}‖f^(j)‖
+        t = dfly(Ck{3}, Ck{2}, D2; boxes = 16)
+        @test (t.C, t.A, t.B) == (1.0, 0.125, 1.0)
+        @test dfly(Ck{2}, L1, D2; boxes = 16).A == 0.5
+        # C = 1 for the doubling map, so this triple is also a one-step pair
+        @test collect(t) == [0.125, 1.0]
+
+        T(x) = 2x + 0.1 * RigorousInvariantMeasures.sinpi(2x)
+        D = mod1_dynamic(T)
+        c = HDF.uniform_distortion_constants(D, 3; boxes = 512)
+        # k = 1 is BahsounEtAl2018 Proposition B.4: B = M(1 + E₁), E₁ = e₁/(1 - λ)
+        t1 = dfly(Ck{1}, Ck{0}, D; boxes = 512)
+        @test t1.C == c.M && t1.A == c.λ
+        @test_throws ArgumentError ((a, b) = t1)         # C > 1: not a one-step pair
+        tinf = dfly(Ck{1}, Linf, D; boxes = 512)
+        @test (tinf.C, tinf.A, tinf.B) == (t1.C, t1.A, t1.B)   # k = 1: the same triple
+        t3 = dfly(Ck{3}, Linf, D; boxes = 512)
+        @test t3.A == c.λ && t3.B == dfly(Ck{3}, L1, D; boxes = 512).B
+        @test t1.B ≈ c.M * (1 + c.E[1]) rtol = 1e-12
+        @test c.E[1] ≈ c.e[1] / (1 - c.λ) rtol = 1e-12
+        # the lemma, sampled: for the iterates Tⁿ, n ≤ 4, at a grid of points, the derivatives
+        # of log|ψ'| along inverse branches are P_r(u_n) with u_n = 1/(Tⁿ)', and stay below E_r
+        P, Us = HDF.distortion_polynomials(3)
+        fs = [Symbolics.build_function(P[r], Us; expression = Val{false}) for r = 1:3]
+        for n = 1:4, y in range(0.001, 0.999; length = 97)
+            s = Taylor1([y, 1.0], 4)
+            for _ = 1:n
+                s = T(s)
+            end
+            dT = Taylor1([(r + 1) * s[r+1] for r = 0:3], 3)
+            u = 1 / dT
+            vals = [factorial(m) * u[m] for m = 0:3]
+            for r = 1:3
+                @test abs(fs[r](vals)) <= c.E[r]
+            end
+        end
+    end
+
+    # ──── Weighted C^k: one-step pairs and uniform triples ────
+
+    @testset "weighted C^k" begin
+        D2 = mod1_dynamic(x -> 2 * x)
+        @test HDF.sup_dfly_coefficient_matrix(D2, 3; boxes = 16) == [1.0 0 0 0; 0 0.5 0 0; 0 0 0.25 0; 0 0 0 0.125]
+        D = mod1_dynamic(x -> 2 * x + 0.1 * RigorousInvariantMeasures.sinpi(2x))
+        Cs = HDF.sup_dfly_coefficient_matrix(D, 2; boxes = 256)
+        # one step, aux L∞, k = 1: the pair is the row j = 1 of the sup matrix
+        p1 = dfly(WeightedCk(1, [1.0]), Linf, D; boxes = 256)
+        @test p1.A == Cs[2, 2] && p1.B == Cs[2, 1]
+        n2 = WeightedCk(D, 2; boxes = 256)
+        @test dfly(n2, Linf, D; boxes = 256).A < 1
+        # with L¹ the first diagonal entry gains λ_V c_{1,0}, above 1 for this map
+        @test_throws ErrorException dfly(WeightedCk(1, [1.0]), L1, D; boxes = 256)
+        # uniform triples: C ≤ Mθ for L∞, A = λ
+        c = HDF.uniform_distortion_constants(D, 2; boxes = 256)
+        nu = WeightedCk(D, 2; uniform = true, theta = 2.0, boxes = 256)
+        t = dfly(nu, Linf, D; uniform = true, boxes = 256)
+        @test t.A == c.λ && t.C <= 2.0 * c.M * (1 + 1e-12)
+        @test dfly(nu, L1, D; uniform = true, boxes = 256).A == max(c.λ, c.λV)
+        # second norm C^{k-1}: A = c_{k,k} in one step, (M, λ^k, …) uniformly
+        p2 = dfly(WeightedCk(2, [0.0, 1.0]), Ck{1}, D; boxes = 256)
+        @test p2.A == Cs[3, 3] && p2.B == maximum(Cs[3, 1:2])
+        t2 = dfly(WeightedCk(2, [0.0, 1.0]), Ck{1}, D; uniform = true, boxes = 256)
+        @test t2.C == c.M
+        @test t2.A ≈ c.λ^2 rtol = 1e-12
+        @test t2.B ≈ c.M * maximum(c.K[3, 1:2]) rtol = 1e-12
+        @test_throws ArgumentError dfly(WeightedCk(2, [0.0, 1.0]), Ck{0}, D; boxes = 256)
+    end
 end

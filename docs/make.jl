@@ -95,6 +95,7 @@ makedocs(;
             "The constants of the Ulam and the hat projections" => "proofs/gmnp_ulam_hat.md",
             "The strong resolvent of L" => "proofs/nisoli_a7.md",
             "The weak resolvent of a finer discretization" => "proofs/nisoli_a14.md",
+            "Lasota-Yorke inequalities" => "proofs/dfly.md",
         ],
         "API reference" => [
             "Dynamics" => "Dynamic.md",

@@ -106,21 +106,52 @@ struct DFLYCoefficients{S,X,T<:Real}
     aux::X
     A::T
     B::T
+    # the constant of the iterated form ‖Lⁿf‖ ≤ C Aⁿ‖f‖ + B‖f‖_aux, n ≥ 1; 1 for a one-step pair
+    C::T
 end
 function DFLYCoefficients(strong, aux, A::Real, B::Real)
     a, b = promote(A, B)
-    return DFLYCoefficients{typeof(strong),typeof(aux),typeof(a)}(strong, aux, a, b)
+    return DFLYCoefficients{typeof(strong),typeof(aux),typeof(a)}(strong, aux, a, b, one(a))
+end
+
+@doc raw"""
+    dfly_triple(strong, aux, C, A, B) -> DFLYCoefficients
+
+The iterated form of a Lasota-Yorke inequality, for every ``n \ge 1``,
+
+```math
+\|L^nf\|_{\mathrm{strong}} \le C A^n\|f\|_{\mathrm{strong}} + B\|f\|_{\mathrm{aux}},
+```
+
+as a [`DFLYCoefficients`](@ref) with field `C`; `C = 1` is the one-step pair
+`DFLYCoefficients(strong, aux, A, B)`. A triple with `C ≠ 1` is not a one-step inequality, so
+it does not iterate or index as `(A, B)`: those throw, and a routine that accepts it reads
+the fields (as [`strong_resolvent_lift`](@ref) does).
+"""
+function dfly_triple(strong, aux, C::Real, A::Real, B::Real)
+    a, b, c = promote(A, B, C)
+    c >= 1 || throw(ArgumentError("C must be ≥ 1 (n = 0 gives ‖f‖ ≤ C‖f‖), got C = $c"))
+    return DFLYCoefficients{typeof(strong),typeof(aux),typeof(a)}(strong, aux, a, b, c)
+end
+
+# the one-step pair (A, B); a triple with C ≠ 1 is not one, and is refused
+function _one_step(c::DFLYCoefficients)
+    isone(c.C) || throw(ArgumentError(
+        "these DFLY coefficients are the iterated form ‖Lⁿf‖ ≤ C Aⁿ‖f‖ + B‖f‖ with " *
+        "C = $(c.C) ≠ 1, not a one-step pair (A, B); this routine needs a one-step pair"))
+    return c
 end
 
 Base.length(::DFLYCoefficients) = 2
 Base.iterate(c::DFLYCoefficients, i::Int = 1) =
-    i == 1 ? (c.A, 2) : i == 2 ? (c.B, 3) : nothing
+    (_one_step(c); i == 1 ? (c.A, 2) : i == 2 ? (c.B, 3) : nothing)
 Base.firstindex(::DFLYCoefficients) = 1
 Base.lastindex(::DFLYCoefficients) = 2
 Base.getindex(c::DFLYCoefficients, i::Integer) =
-    i == 1 ? c.A : i == 2 ? c.B : throw(BoundsError(c, i))
+    (_one_step(c); i == 1 ? c.A : i == 2 ? c.B : throw(BoundsError(c, i)))
 Base.show(io::IO, c::DFLYCoefficients) =
-    print(io, "DFLYCoefficients(", c.strong, " <- ", c.aux, ": A = ", c.A, ", B = ", c.B, ")")
+    print(io, "DFLYCoefficients(", c.strong, " <- ", c.aux, ": ",
+          isone(c.C) ? "" : "C = $(c.C), ", "A = ", c.A, ", B = ", c.B, ")")
 
 @doc raw"""
     strong_kind(coefficients)
@@ -140,6 +171,20 @@ struct ℓinf <: NormKind end
 
 # Sobolev W^{k,l} norm
 struct C1 <: NormKind end
+@doc raw"""
+    Ck{k} <: NormKind
+
+!!! note "Source"
+    The argument is that of [BahsounEtAl2018; Appendix B](@cite): Lemma B.1 (uniform distortion of
+    the iterates), Lemma B.3 (``\sup_n\|L^n1\|_\infty \le M``) and Propositions B.4 and B.6 (the
+    inequalities in ``C^1`` and ``C^2``). The bookkeeping for every ``k``, through the Bell
+    polynomials, is written out here and on the documentation page of the proofs.
+
+The norm ``\|f\|_{C^k} = \sum_{j=0}^{k}\|f^{(j)}\|_\infty`` of ``C^k([0,1])``; `Ck{0}` is the
+sup norm. The strong norm of the uniform triples `dfly(Ck{k}, Ck{k-1}, D)` and
+`dfly(Ck{k}, L1, D)` of the Symbolics extension.
+"""
+struct Ck{k} <: NormKind end
 @doc raw"""
     W{k,l} <: NormKind
 
@@ -187,6 +232,42 @@ end
 # The norm is defined by k and a; A_target is a label and does not enter the comparison.
 Base.:(==)(m::WeightedSobolev, n::WeightedSobolev) = m.k == n.k && m.a == n.a
 Base.hash(n::WeightedSobolev, h::UInt) = hash(n.a, hash(n.k, hash(:WeightedSobolev, h)))
+
+@doc raw"""
+    WeightedCk(k, a; A_target = NaN) <: NormKind
+    WeightedCk(D::PwMap, k; aux = Linf, uniform = false, …)
+
+!!! warning "Experimental"
+    Not published. The uniform inequalities in ``C^k`` follow [BahsounEtAl2018; Appendix B](@cite);
+    what is added here (the ``L^1`` second norm through the step of
+    [GalatoloEtAl2023; Theorem 7.2](@cite), the weighted ``C^k`` seminorms and the one-step
+    sup-norm matrix) is not in the paper; checked by Isaia Nisoli on 2026-11-30, not refereed.
+
+The weighted ``C^k`` seminorm
+
+```math
+\|f\|_a = \sum_{j=1}^{k} a_j\, \|f^{(j)}\|_\infty, \qquad a_k = 1,\ a_j \ge 0,
+```
+
+the sup-norm counterpart of [`WeightedSobolev`](@ref): the zeroth-order terms of an
+inequality stated in it go into the second norm. `A_target` is a label (the target the
+weights were chosen for, `NaN` when they were given); the second form, from the Symbolics
+extension, chooses the weights for the map `D`.
+"""
+struct WeightedCk <: NormKind
+    k::Int
+    a::Vector{Float64}
+    A_target::Float64
+    function WeightedCk(k::Integer, a::AbstractVector{<:Real}; A_target::Real = NaN)
+        length(a) == k ||
+            throw(ArgumentError("WeightedCk($k, a) needs $k weights, got $(length(a))"))
+        a[end] == 1 || throw(ArgumentError("the top weight a_k must be 1, got $(a[end])"))
+        all(>=(0), a) || throw(ArgumentError("the weights must be nonnegative, got $a"))
+        return new(k, Float64.(a), Float64(A_target))
+    end
+end
+Base.:(==)(m::WeightedCk, n::WeightedCk) = m.k == n.k && m.a == n.a
+Base.hash(n::WeightedCk, h::UInt) = hash(n.a, hash(n.k, hash(:WeightedCk, h)))
 
 # The bases built on a map call WeightedSobolev(D, k), which the Symbolics extension
 # provides; without it they say so instead of raising a MethodError.

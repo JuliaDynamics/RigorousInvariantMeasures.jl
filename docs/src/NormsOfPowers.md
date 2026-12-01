@@ -34,3 +34,12 @@ Modules = [Base,
             RigorousInvariantMeasures]
 Pages = ["SpectralCertification.jl"]
 ```
+
+The spectral gap of the discretized operator (`certify_spectral_gap_discretized` is documented
+with the Chebyshev basis):
+
+```@autodocs
+Modules = [Base, 
+            RigorousInvariantMeasures]
+Pages = ["SpectralGap.jl"]
+```

@@ -25,6 +25,7 @@ DocMeta.setdocmeta!(
     include("TestPlotsExt.jl")
     include("TestAnalyticDFLY.jl")
     include("TestSpectralCertification.jl")
+    include("TestSpectralGap.jl")
 
     include("TestBasis/TestBasisIndex.jl")
     include("TestInterface/TestInterfaceIndex.jl")

@@ -187,8 +187,10 @@ struct FourierAnalyticDual <: Dual
     xp::Vector{Interval}
 end
 
-using ..RigorousInvariantMeasures: preimages_and_derivatives
+using ..RigorousInvariantMeasures: preimages_and_derivatives, is_full_branch, is_increasing, branches
 
+# Each Fourier point y ∈ [0, 1) has exactly one preimage on a full increasing branch, so the
+# preimages of all the points, branch by branch, are the whole dual.
 function FourierAnalyticDualBranch(
     y,
     br::MonotonicBranch,
@@ -196,25 +198,19 @@ function FourierAnalyticDualBranch(
     ϵ,
     max_iter,
 )
-    if br.increasing
-        endpoint_X = br.X[2]
-        der = derivative(br.f, endpoint_X)
-        preim_der = preimages_and_derivatives(y, br, ylabel; ϵ, max_iter)
-        return [preim_der[1];],#endpoint_X is calculated in preimages
-        [preim_der[2];],
-        [preim_der[3];]#same as previous comment
-    else
-        endpoint_X = br.X[2]
-        der = derivative(br.f, endpoint_X)
-        preim_der = preimages_and_derivatives(y, br, 1:length(y)-1; ϵ, max_iter)
-        return [preim_der[1]; endpoint_X],
-        [preim_der[2]; length(preim_der[2]) + 1],
-        [preim_der[3]; der]
-    end
+    return preimages_and_derivatives(y, br, ylabel; ϵ, max_iter)
 end
 
+# Full, increasing branches only. On any other branch the collocation terms above are wrong:
+# a non-full branch leaves points without a preimage, and the decreasing case used to take the
+# preimages of all but the last point and append the endpoint of the branch, an Ulam-style
+# convention that does not fit the Fourier points. (Until 2026-11-30 the check was commented
+# out and the wrong terms were computed.)
 function Dual(B::FourierAnalytic, D::PwMap; ϵ, max_iter)
-    #@assert is_full_branch(D)
+    is_full_branch(D) ||
+        throw(ArgumentError("Dual(::FourierAnalytic, D) needs a full-branch map"))
+    all(is_increasing, branches(D)) ||
+        throw(ArgumentError("Dual(::FourierAnalytic, D) needs increasing branches"))
     results = collect(
         FourierAnalyticDualBranch(B.p, b, 1:length(B.p); ϵ, max_iter) for b in branches(D)
     )
