@@ -1,6 +1,6 @@
 name = "RigorousInvariantMeasures"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
-version = "0.3.0"
+version = "0.4.0"
 authors = ["Isaia Nisoli <nisoli@im.ufrj.br>, Federico Poloni <federico.poloni@unipi.it> and contributors"]
 
 [deps]
@@ -25,10 +25,6 @@ RecipesBase = "3cdcf5f2-1ef4-517c-9805-6587b60abb01"
 SymbolicUtils = "d1185830-fcd6-423d-90d6-eec64667417b"
 Symbolics = "0c5d862f-8b57-4792-8d23-62f2024744c7"
 TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
-
-[sources]
-BallArithmetic = {rev = "1d63b7c98b0335f2c92fb4f6625bd82b6cf9306f", url = "https://github.com/JuliaBallArithmetic/BallArithmetic.jl"}
-CertifiedPseudospectra = {rev = "c7233e88108c882609346c88821fe90808636b17", url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git"}
 
 [extensions]
 ArbNumericsExt = "ArbNumerics"

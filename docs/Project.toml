@@ -11,8 +11,6 @@ TaylorModels = "314ce334-5f6e-57ae-acf6-00b6e903104a"
 
 [sources]
 RigorousInvariantMeasures = {path = ".."}
-# CertifiedPseudospectra is not registered yet; remove once it is
-CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git", rev = "c7233e88108c882609346c88821fe90808636b17"}
 
 [compat]
 Documenter = "1"

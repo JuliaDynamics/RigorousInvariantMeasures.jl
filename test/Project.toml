@@ -30,11 +30,3 @@ Symbolics = "6"
 TaylorModels = "0.10"
 julia = "1.12"
 
-[sources]
-# CertifiedPseudospectra 0.1, which now holds `CertifScripts`, is not registered yet. `[sources]` is
-# read from the project that is active, and for `Pkg.test` that is this one, so the entry belongs
-# here and not in the top-level project, which must stay free of it to remain registrable. Remove it
-# once CertifiedPseudospectra is in the General registry. The entry names a commit, not a branch, so
-# that two runs of the same commit of this package test against the same CertifiedPseudospectra:
-# c7233e8 is CertifiedPseudospectra main, the merge of its rename (PR #5).
-CertifiedPseudospectra = {url = "https://github.com/JuliaBallArithmetic/CertifiedPseudospectra.jl.git", rev = "c7233e88108c882609346c88821fe90808636b17"}
