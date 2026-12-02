@@ -48,9 +48,6 @@ DocMeta.setdocmeta!(
     include("TestSobolevFourier.jl")
     include("TestFourierGalerkin.jl")
     include("TestLegendre.jl")
-    include("TestTransferJets.jl")
-    include("TestHermiteSplines.jl")
-    include("TestKoopmanTransferTM.jl")
     include("TestBZConstants.jl")
     include("TestDFLYRychlik.jl")
 

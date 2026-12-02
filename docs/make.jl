@@ -91,7 +91,6 @@ makedocs(;
             "Norms" => "Norms.md",
             "Norms of powers" => "NormsOfPowers.md",
             "Noise" => "NoiseKernel.md",
-            "Transfer operators at a point and matrix-free" => "jets_matrixfree.md",
             "Utilities" => "api.md",
         ],
         "References" => "references.md",
