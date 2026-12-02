@@ -1,0 +1,12 @@
+2DContractingLorenz	0.5 s on nighthawk
+4x_perturbed_Fourier_coarse_fine_resolvent	250.3 s on nighthawk
+BZMap	3.3 s on nighthawk
+Induced_LSV	8.1 s on nighthawk
+Pw_NonMarkov_Ulam	2.9 s on nighthawk
+W_map	4.3 s on nighthawk
+dfly_comparison	62.4 s on nighthawk
+drill_map	559.3 s on nighthawk
+lyapunov_lanford	3.4 s on nighthawk
+noisy_system_finer_estimate	2.0 s on nighthawk
+noisy_visualization	1.4 s on nighthawk
+two_grid	34.7 s on nighthawk
