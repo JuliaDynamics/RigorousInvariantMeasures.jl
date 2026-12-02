@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `RigorousInvariantMeasures.jl` is a Julia package (module name `RigorousInvariantMeasures`, not `InvariantMeasures` as some older README snippets suggest) that computes **rigorously certified** approximations of absolutely continuous invariant measures for 1D dynamical systems. "Rigorous" here means every bound is a validated interval-arithmetic enclosure: the output is a numerical answer paired with a proven upper bound on its error. Any change that loses that guarantee (e.g. replacing `Interval`/`BallMatrix` math with `Float64` on a load-bearing path) is a correctness bug, not a performance choice.
 
-Julia compat is `julia = "1.12"` (the floor of BallArithmetic 0.4); CI runs on 1.12, `1` (current stable) and `pre` (allowed to fail), Ubuntu x64. BallArithmetic is at 0.4 (`[compat] BallArithmetic = "0.4"`, pinned in `[sources]` to the v0.4.0 commit `1d63b7c`), and CertifiedPseudospectra, not yet registered, comes from its repository through `[sources]`. The IntervalArithmetic 1.0 stack landed in commit `ad03dcd` — see "Interval API conventions" below.
+Julia compat is `julia = "1.12"` (the floor of BallArithmetic 0.4); CI runs on 1.12, `1` (current stable) and `pre` (allowed to fail), Ubuntu x64. BallArithmetic (`[compat] "0.4"`) and CertifiedPseudospectra (`[compat] "0.1"`) both come from the General registry; no project in the repository pins either through `[sources]`. The IntervalArithmetic 1.0 stack landed in commit `ad03dcd` — see "Interval API conventions" below.
 
 ## Commands
 

@@ -2,7 +2,7 @@
   "upload_type": "software",
   "title": "RigorousInvariantMeasures.jl",
   "description": "This package provides methods for the rigorous approximation of absolutely continuous invariant measures of one-dimensional dynamical systems.",
-  "license": "MIT",
+  "license": "mit",
   "creators": [
     {
       "name": "Nisoli, Isaia",
@@ -11,7 +11,8 @@
     },
     {
       "name": "Poloni, Federico",
-      "affiliation": "Dipartimento di Informatica, Università di Pisa"
+      "affiliation": "Dipartimento di Informatica, Università di Pisa",
+      "orcid": "0000-0003-2291-990X"
     }
   ]
 }
