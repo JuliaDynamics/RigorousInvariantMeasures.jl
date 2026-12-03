@@ -1,8 +1,10 @@
 # The one-dimensional map of the contracting Lorenz flow
 
+```@raw html
 <!-- source: examples/2DContractingLorenz.jl sha256: a82784d595f5b2e0876d22dd2a9aa93484c84427aeed6f9d0069a5d1d668eca9 -->
+```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:33 UTC, in 0.5 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/2DContractingLorenz.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/2DContractingLorenz.jl), SHA-256 `a82784d595f5b2e0876d22dd2a9aa93484c84427aeed6f9d0069a5d1d668eca9`.
+    Run on nighthawk on 2026-12-01 10:33 UTC, in 0.5 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/2DContractingLorenz.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/2DContractingLorenz.jl), SHA-256 `a82784d595f5b2e0876d22dd2a9aa93484c84427aeed6f9d0069a5d1d668eca9`.
 
 
 The map

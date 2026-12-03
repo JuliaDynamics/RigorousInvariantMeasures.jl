@@ -1,8 +1,10 @@
 # The Lyapunov exponent of the Lanford map
 
+```@raw html
 <!-- source: examples/lyapunov_lanford.jl sha256: 24fa95244bb5ceded9701b416066fbc2cd2250b5f05895f328108d79a3e84a88 -->
+```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:13 UTC, in 3.4 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/lyapunov_lanford.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/lyapunov_lanford.jl), SHA-256 `24fa95244bb5ceded9701b416066fbc2cd2250b5f05895f328108d79a3e84a88`.
+    Run on nighthawk on 2026-12-01 10:13 UTC, in 3.4 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/lyapunov_lanford.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/lyapunov_lanford.jl), SHA-256 `24fa95244bb5ceded9701b416066fbc2cd2250b5f05895f328108d79a3e84a88`.
 
 
 For the Lanford map ``T(x) = 2x + x(1-x)/2 \bmod 1`` the Lyapunov exponent is

@@ -1,8 +1,10 @@
 # The Belousov-Zhabotinsky map
 
+```@raw html
 <!-- source: examples/BZMap.jl sha256: cc0774c2938032b973f325948cae1f37401127697fcd72e98db5200db24f2f59 -->
+```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:33 UTC, in 3.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/BZMap.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/BZMap.jl), SHA-256 `cc0774c2938032b973f325948cae1f37401127697fcd72e98db5200db24f2f59`.
+    Run on nighthawk on 2026-12-01 10:33 UTC, in 3.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/BZMap.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/BZMap.jl), SHA-256 `cc0774c2938032b973f325948cae1f37401127697fcd72e98db5200db24f2f59`.
 
 
 `BZ()` is the three-branch model of the Belousov-Zhabotinsky reaction, built from interval

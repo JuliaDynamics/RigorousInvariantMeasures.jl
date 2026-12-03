@@ -1,8 +1,10 @@
 # Lasota-Yorke inequalities for the variation, side by side
 
+```@raw html
 <!-- source: examples/dfly_comparison.jl sha256: f8f762c6fa78008f6a530d11ee3535281c899bebcfaa44b28c59ada244ee8546 -->
+```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:13 UTC, in 62.4 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/dfly_comparison.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/dfly_comparison.jl), SHA-256 `f8f762c6fa78008f6a530d11ee3535281c899bebcfaa44b28c59ada244ee8546`.
+    Run on nighthawk on 2026-12-01 10:13 UTC, in 62.4 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/dfly_comparison.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/dfly_comparison.jl), SHA-256 `f8f762c6fa78008f6a530d11ee3535281c899bebcfaa44b28c59ada244ee8546`.
 
 
 Each map below is given to every inequality of the package for ``\mathrm{Var}(Lf) \le

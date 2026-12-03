@@ -1,8 +1,10 @@
 # The W map
 
+```@raw html
 <!-- source: examples/W_map.jl sha256: ae5b5427142bf00754e186cb9b2121c73249f131c10cd81d7a5dca62752d9cc4 -->
+```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:13 UTC, in 4.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/W_map.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/W_map.jl), SHA-256 `ae5b5427142bf00754e186cb9b2121c73249f131c10cd81d7a5dca62752d9cc4`.
+    Run on nighthawk on 2026-12-01 10:13 UTC, in 4.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/W_map.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/W_map.jl), SHA-256 `ae5b5427142bf00754e186cb9b2121c73249f131c10cd81d7a5dca62752d9cc4`.
 
 
 A family of piecewise linear maps of `[0, 1]` with four branches, shaped like a W: the two outer

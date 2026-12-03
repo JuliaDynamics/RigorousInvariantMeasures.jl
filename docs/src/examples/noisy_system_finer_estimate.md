@@ -1,8 +1,10 @@
 # A noisy map: the generic bound and the a posteriori bound
 
+```@raw html
 <!-- source: examples/noisy_system_finer_estimate.jl sha256: 989021531b4d1ced68094a6f86868847fcd1c0798502c8ba35cb63a4bb19877c -->
+```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:13 UTC, in 2.0 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/noisy_system_finer_estimate.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/noisy_system_finer_estimate.jl), SHA-256 `989021531b4d1ced68094a6f86868847fcd1c0798502c8ba35cb63a4bb19877c`.
+    Run on nighthawk on 2026-12-01 10:13 UTC, in 2.0 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/noisy_system_finer_estimate.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/noisy_system_finer_estimate.jl), SHA-256 `989021531b4d1ced68094a6f86868847fcd1c0798502c8ba35cb63a4bb19877c`.
 
 
 For the map ``T(x) = 4x + \sin(8\pi x)/100 \bmod 1`` with additive uniform noise of width

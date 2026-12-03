@@ -1,8 +1,10 @@
 # Coarse-fine certification on the circle: power norms and resolvents
 
+```@raw html
 <!-- source: examples/4x_perturbed_Fourier_coarse_fine_resolvent.jl sha256: 526ec9ee55192e5a3fc7d935274efe6ea5734bdda836a762ff5e41a7c07a0dca -->
+```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 11:16 UTC, in 250.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit f1e0c41 (with uncommitted changes in examples/, src/, ext/ or Project.toml) of the repository. Source: [`examples/4x_perturbed_Fourier_coarse_fine_resolvent.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/4x_perturbed_Fourier_coarse_fine_resolvent.jl), SHA-256 `526ec9ee55192e5a3fc7d935274efe6ea5734bdda836a762ff5e41a7c07a0dca`.
+    Run on nighthawk on 2026-12-01 11:16 UTC, in 250.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit f1e0c41 (with uncommitted changes in examples/, src/, ext/ or Project.toml) of the repository. Source: [`examples/4x_perturbed_Fourier_coarse_fine_resolvent.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/4fb01bd27c626f5972979f2ba149fe80529a2cd9/examples/4x_perturbed_Fourier_coarse_fine_resolvent.jl), SHA-256 `526ec9ee55192e5a3fc7d935274efe6ea5734bdda836a762ff5e41a7c07a0dca`.
 
 
 Comparison of two coarse-fine certification strategies for the circle map

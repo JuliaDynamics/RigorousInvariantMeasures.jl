@@ -18,8 +18,8 @@
 #
 # The weak norm is ``L^2(dx)`` in both, and both bases are orthonormal in it, so the
 # Euclidean norm of a coefficient vector is the ``L^2`` norm of the function. At the end, the
-# ``L^2`` resolvent norm of the two matrices on the complex plane, from the verified block
-# diagonalisation of CertifiedPseudospectra.
+# ``L^2`` resolvent norm of the two matrices on a grid of the complex plane, by the verified
+# SVD of BallArithmetic.
 #
 #     julia --project=examples -t 16 examples/resolvent_lift.jl
 #
@@ -27,18 +27,15 @@
 #     The lift inequality in the form used here (Proposition prop:bridge), the Lasota-Yorke
 #     inequalities with the ``L^1`` norm in the second term (Corollaries cor:strip-LY-L1 and
 #     cor:legendre-LY-L1) and the bounds on ``δ_N`` are from [LirioEtAl2026](@cite), in
-#     preparation and not refereed. The resolvent bound of the last section is from I.
-#     Nisoli, *A certified resolvent bound via verified block diagonalization*, an
-#     unpublished draft. [Nisoli2026; Proposition A.7](@cite), of which prop:bridge is the
-#     case ``z = 1``, is published.
+#     preparation and not refereed. [Nisoli2026; Proposition A.7](@cite), of which
+#     prop:bridge is the case ``z = 1``, is published.
 
 using RigorousInvariantMeasures
 using IntervalArithmetic
-using BallArithmetic: BallMatrix, miyajima2014a_schurnewton
-using CertifiedPseudospectra: block_resolvent_floor, resolvent_bound
+using BallArithmetic: BallMatrix, svd_bound_L2_opnorm_inverse
 import ArbNumerics          # loads doubling_bessel_matrix (the ArbNumerics extension of RIM)
 using FFTW                  # loads the Chebyshev assembly behind galerkin_matrix_from_chebyshev
-using LinearAlgebra: BLAS, eigvals
+using LinearAlgebra: BLAS, I, eigvals
 using Plots
 
 println("host ", gethostname(), ", Julia threads ", Threads.nthreads(), ", BLAS threads ",
@@ -224,31 +221,29 @@ println("  matrix ", round(t_mat_L; digits = 2), " s, SVD ", round(t_res_L; digi
 #
 # ## The resolvent of the matrix on the complex plane
 #
-# `miyajima2014a_schurnewton` (BallArithmetic) computes a verified block diagonalisation
-# ``W^{-1}A_0W`` of the mean-zero block ``A_0``, valid for every matrix of the ball, and
-# `block_resolvent_floor` (CertifiedPseudospectra) prepares from it a lower bound of
-# ``σ_{\min}(A_0 - zI)``; `resolvent_bound(f, z)` is its reciprocal, an upper bound on
-# ``\|(zI - A_0)^{-1}\|_2``. With `near = false` each ``z`` costs a number of operations
-# proportional to the number of blocks; with `near = true` a verified smallest singular value
-# of each block of size larger than one is computed as well. The number of blocks is printed;
-# with one block, `near = false` returns `Inf` and `near = true` is one verified SVD of
-# ``A_0 - zI`` per point.
+# At each point ``z`` of the grid, `svd_bound_L2_opnorm_inverse` (BallArithmetic) bounds
+# ``\|(zI - A_0)^{-1}\|_2`` for every matrix of the ball ``A_0``, the mean-zero block, from a
+# verified smallest singular value of ``zI - A_0``; it is the computation that
+# `l2_resolvent_bound_average_zero` does at ``z = 1``, and it returns `Inf` where the smallest
+# singular value is not certified positive. One verified SVD per point.
 
 mean_zero(A) = BallMatrix(A.c[2:end, 2:end], A.r[2:end, 2:end])
 
+function resolvent_at(A0, z)
+    n = size(A0, 1)
+    return svd_bound_L2_opnorm_inverse(BallMatrix(Matrix{ComplexF64}(z * I, n, n)) - A0)
+end
+
 function resolvent_map(A0, xs, ys)
-    t_vbd = @elapsed f = block_resolvent_floor(miyajima2014a_schurnewton(A0))
-    println("  ", length(f.centres), " block(s), κ₂(W) <= ", f.kappa, "  (VBD ", round(t_vbd; digits = 2), " s)")
     R = fill(NaN, length(ys), length(xs))
     t = @elapsed Threads.@threads for i in eachindex(xs)
         for (j, y) in enumerate(ys)
-            b = resolvent_bound(f, complex(xs[i], y); near = true)
+            b = resolvent_at(A0, complex(xs[i], y))
             R[j, i] = isfinite(b) ? log10(b) : NaN
         end
     end
-    println("  ", length(xs) * length(ys), " points in ", round(t; digits = 1), " s")
-    println("  at z = 1: ", resolvent_bound(f, 1.0; near = false), " (near = false), ",
-            resolvent_bound(f, 1.0; near = true), " (near = true)")
+    println("  ", length(xs) * length(ys), " points in ", round(t; digits = 1), " s; at z = 1: ",
+            resolvent_at(A0, 1.0 + 0im))
     return R
 end
 
