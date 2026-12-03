@@ -258,6 +258,7 @@ println("Fourier, mean-zero block of size ", size(Q_F, 1) - 1)
 R_F = resolvent_map(mean_zero(Q_F), xs, ys)
 println("Legendre, mean-zero block of size ", size(Q_L, 1) - 1)
 R_L = resolvent_map(mean_zero(Q_L), xs, ys)
+nothing #hide
 
 # The heat maps show ``\log_{10}`` of the certified upper bound on ``\|(zI - A_0)^{-1}\|_2``;
 # a blank pixel is a point where no bound was certified. The dots are the eigenvalues of the
