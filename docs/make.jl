@@ -10,7 +10,8 @@ const EXAMPLE_PAGES = let dir = joinpath(@__DIR__, "src", "examples")
     order = ["two_grid", "W_map", "Pw_NonMarkov_Ulam", "Induced_LSV", "lyapunov_lanford",
              "noisy_system_finer_estimate", "noisy_visualization", "dfly_comparison",
              "drill_map", "BZMap",
-             "2DContractingLorenz", "4x_perturbed_Fourier_coarse_fine_resolvent"]
+             "2DContractingLorenz", "4x_perturbed_Fourier_coarse_fine_resolvent",
+             "resolvent_lift"]
     ["examples/$(n).md" for n in order if isfile(joinpath(dir, n * ".md"))]
 end
 

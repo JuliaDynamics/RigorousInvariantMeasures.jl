@@ -1,4 +1,5 @@
 [deps]
+ArbNumerics = "7e558dbc-694d-5a72-987c-6f4ebed21442"
 BallArithmetic = "77e4f72b-b5a4-4fb0-ac2a-dcc32095a072"
 CertifiedPseudospectra = "63762aec-5db2-4bf6-a1b0-d46a1c2dd8e0"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
@@ -27,6 +28,7 @@ TaylorSeries = "6aa5eb33-94cf-58f4-a9d0-e4b2c4fc25ea"
 RigorousInvariantMeasures = {path = ".."}
 
 [compat]
+ArbNumerics = "1.6"
 BallArithmetic = "0.4.1"
 FFTW = "1"
 FastRounding = "0.3"
