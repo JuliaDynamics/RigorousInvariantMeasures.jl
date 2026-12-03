@@ -4,7 +4,7 @@
 <!-- source: examples/Induced_LSV.jl sha256: 467fb3c9da7e92a9f84b08aaf4b85b0513878593c0812b2fb35650a877475759 -->
 ```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:13 UTC, in 8.1 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/Induced_LSV.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/Induced_LSV.jl), SHA-256 `467fb3c9da7e92a9f84b08aaf4b85b0513878593c0812b2fb35650a877475759`.
+    Run on nighthawk on 2026-12-01 10:13 UTC, in 8.1 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/Induced_LSV.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/Induced_LSV.jl), SHA-256 `467fb3c9da7e92a9f84b08aaf4b85b0513878593c0812b2fb35650a877475759`.
 
 
 The Liverani-Saussol-Vaienti map ``x \mapsto x(1 + (2x)^\alpha)`` on ``[0, 1/2]``,

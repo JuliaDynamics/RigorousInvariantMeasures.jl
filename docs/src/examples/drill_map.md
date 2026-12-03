@@ -4,7 +4,7 @@
 <!-- source: examples/drill_map.jl sha256: 519f324d298c35c5246a29eb69b3339b54ff3cf5b6a9fc69fc7a4f037ac96126 -->
 ```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:14 UTC, in 559.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/drill_map.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/drill_map.jl), SHA-256 `519f324d298c35c5246a29eb69b3339b54ff3cf5b6a9fc69fc7a4f037ac96126`.
+    Run on nighthawk on 2026-12-01 10:14 UTC, in 559.3 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/drill_map.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/drill_map.jl), SHA-256 `519f324d298c35c5246a29eb69b3339b54ff3cf5b6a9fc69fc7a4f037ac96126`.
 
 
 The map of the impacts of a rotary drill [BoyarskyGora1997; Section 13.3](@cite), after Lasota

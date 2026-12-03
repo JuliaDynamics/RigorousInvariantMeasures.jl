@@ -4,7 +4,7 @@
 <!-- source: examples/Pw_NonMarkov_Ulam.jl sha256: 4f452aef3df3d914ffc075daebdc538cbdb5205485ccf4cfba03e822f053505c -->
 ```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:13 UTC, in 2.9 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/Pw_NonMarkov_Ulam.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/Pw_NonMarkov_Ulam.jl), SHA-256 `4f452aef3df3d914ffc075daebdc538cbdb5205485ccf4cfba03e822f053505c`.
+    Run on nighthawk on 2026-12-01 10:13 UTC, in 2.9 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/Pw_NonMarkov_Ulam.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/Pw_NonMarkov_Ulam.jl), SHA-256 `4f452aef3df3d914ffc075daebdc538cbdb5205485ccf4cfba03e822f053505c`.
 
 
 The map is the nonlinear modification of ``17x/5 \bmod 1`` of [GalatoloEtAl2023](@cite),

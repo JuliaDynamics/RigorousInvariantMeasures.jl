@@ -4,7 +4,7 @@
 <!-- source: examples/two_grid.jl sha256: adb913ffc7ffbd0e827165ceec46eb12d17e1b1b848d6c614e58b9f446c3ef79 -->
 ```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-01 10:11 UTC, in 34.7 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/two_grid.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/two_grid.jl), SHA-256 `adb913ffc7ffbd0e827165ceec46eb12d17e1b1b848d6c614e58b9f446c3ef79`.
+    Run on nighthawk on 2026-12-01 10:11 UTC, in 34.7 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/two_grid.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/7fde82b1024f279453253b7a84b6be4cb8a6f295/examples/two_grid.jl), SHA-256 `adb913ffc7ffbd0e827165ceec46eb12d17e1b1b848d6c614e58b9f446c3ef79`.
 
 
 For a map ``T`` and a projection on `n` elements, `powernormbounds` bounds the norms of the

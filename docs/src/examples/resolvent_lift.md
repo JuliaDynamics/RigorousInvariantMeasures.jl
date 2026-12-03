@@ -4,7 +4,7 @@
 <!-- source: examples/resolvent_lift.jl sha256: 61a16a845e82bf00aa20b938ccd97c29c43382c92be59bbd775ce00f8da7634b -->
 ```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-03 06:55 UTC, in 148.5 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit c5f9221 of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `61a16a845e82bf00aa20b938ccd97c29c43382c92be59bbd775ce00f8da7634b`.
+    Run on nighthawk on 2026-12-03 06:55 UTC, in 148.5 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit c5f9221 of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/c5f92216bd9685e91c0338ac778045edd9cb92b2/examples/resolvent_lift.jl), SHA-256 `61a16a845e82bf00aa20b938ccd97c29c43382c92be59bbd775ce00f8da7634b`.
 
 
 For a transfer operator ``L`` we bound ``R_s \ge \|(I - L)^{-1}\|_{\mathcal B_s}`` on the
