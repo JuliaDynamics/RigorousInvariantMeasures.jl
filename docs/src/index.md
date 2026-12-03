@@ -14,6 +14,10 @@ Fourier bases.
 
 If you find this package useful, please cite the papers
 [GalatoloEtAl2023](@cite) and [GalatoloNisoli2014](@cite).
+The software itself is archived on Zenodo, all versions under
+[doi:10.5281/zenodo.24764929](https://doi.org/10.5281/zenodo.24764929) and version 0.4.0
+under [doi:10.5281/zenodo.24764930](https://doi.org/10.5281/zenodo.24764930); `CITATION.cff` and
+`CITATION.bib` in the repository carry the reference.
 
 ## License
 

@@ -9,6 +9,7 @@
 [![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://juliadynamics.github.io/RigorousInvariantMeasures.jl/dev/)
 [![Build Status](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/actions/workflows/CI.yml?query=branch%3Amain)
 [![Coverage](https://codecov.io/gh/JuliaDynamics/RigorousInvariantMeasures.jl/branch/main/graph/badge.svg)](https://codecov.io/gh/JuliaDynamics/RigorousInvariantMeasures.jl)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24764929.svg)](https://doi.org/10.5281/zenodo.24764929)
 
 This package provides methods for the rigorous approximation of absolutely continuous invariant measures of one-dimensional dynamical systems,
 using the results in [[2]](#2) and the subsequent [[1]](#1).
