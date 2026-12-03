@@ -2,7 +2,7 @@
 
 <!-- source: examples/resolvent_lift.jl sha256: dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680 -->
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-03 03:07 UTC, in 153.7 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit df83709 (with uncommitted changes in examples/, src/, ext/ or Project.toml) of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680`.
+    Run on nighthawk on 2026-12-03 03:51 UTC, in 151.3 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit b05db3f of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680`.
 
 
 For a transfer operator ``L`` we bound ``R_s \ge \|(I - L)^{-1}\|_{\mathcal B_s}`` on the
@@ -154,7 +154,7 @@ println("geometry (r, η, R) = ", (C_F.G.r, C_F.G.ρ, C_F.G.R), ", W <= ", C_F.W
 ````
 
 ````
-geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.21 s)
+geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.31 s)
 
 ````
 
@@ -202,7 +202,7 @@ Fourier, perturbed doubling map, N = 64
   R_N <= 4.448211405940573,  Rbar = 4.448211405940573,  delta_N <= 9.290526626650741e-38
   M = 10:  A <= 0.8040284910260669,  B <= 1.4671361322660816e6
   D_N >= 0.19597150897393306,  R_s <= 3.330144051809311e7
-  matrix 0.27 s, SVD 9.9 s
+  matrix 0.27 s, SVD 10.34 s
 
 ````
 
@@ -259,12 +259,12 @@ println("  matrix ", round(t_mat_L; digits = 2), " s, SVD ", round(t_res_L; digi
 ````
 
 ````
-geometry (r, ρ, R) = (3.5, 3.75, 4.0), W <= 1.8983050847457636  (0.38 s)
+geometry (r, ρ, R) = (3.5, 3.75, 4.0), W <= 1.8983050847457636  (0.37 s)
 Legendre, Lanford's map, N = 128
   R_N <= 5.588347318960622,  Rbar = 5.588347318960622,  delta_N <= 1.276352700826554e-74
   M = 62:  A <= 0.9339793325665278,  B <= 6.591936306731743e37
   D_N >= 0.06602066743347221,  R_s <= 5.789413878080421e39
-  matrix 4.0 s, SVD 0.13 s
+  matrix 3.72 s, SVD 0.03 s
 
 ````
 
@@ -322,12 +322,12 @@ R_L = resolvent_map(mean_zero(Q_L), xs, ys)
 
 ````
 Fourier, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005487  (VBD 2.31 s)
-  9409 points in 60.3 s
+  1 block(s), κ₂(W) <= 1.0000000000005487  (VBD 2.11 s)
+  9409 points in 59.9 s
   at z = 1: Inf (near = false), 4.448211405958324 (near = true)
 Legendre, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005567  (VBD 0.52 s)
-  9409 points in 60.1 s
+  1 block(s), κ₂(W) <= 1.0000000000005567  (VBD 0.51 s)
+  9409 points in 58.8 s
   at z = 1: Inf (near = false), 5.58835720836231 (near = true)
 
 ````
