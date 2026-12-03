@@ -9,4 +9,5 @@ drill_map	559.3 s on nighthawk
 lyapunov_lanford	3.4 s on nighthawk
 noisy_system_finer_estimate	2.0 s on nighthawk
 noisy_visualization	1.4 s on nighthawk
+resolvent_lift	151.3 s on nighthawk
 two_grid	34.7 s on nighthawk
