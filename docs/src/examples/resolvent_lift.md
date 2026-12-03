@@ -1,10 +1,10 @@
 # The resolvent at 1: Galerkin matrix in L², lifted to the transfer operator
 
 ```@raw html
-<!-- source: examples/resolvent_lift.jl sha256: dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680 -->
+<!-- source: examples/resolvent_lift.jl sha256: 61a16a845e82bf00aa20b938ccd97c29c43382c92be59bbd775ce00f8da7634b -->
 ```
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-03 03:51 UTC, in 151.3 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit b05db3f of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680`.
+    Run on nighthawk on 2026-12-03 06:55 UTC, in 148.5 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit c5f9221 of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `61a16a845e82bf00aa20b938ccd97c29c43382c92be59bbd775ce00f8da7634b`.
 
 
 For a transfer operator ``L`` we bound ``R_s \ge \|(I - L)^{-1}\|_{\mathcal B_s}`` on the
@@ -25,8 +25,8 @@ It is done twice, with the two schemes of that paper:
 
 The weak norm is ``L^2(dx)`` in both, and both bases are orthonormal in it, so the
 Euclidean norm of a coefficient vector is the ``L^2`` norm of the function. At the end, the
-``L^2`` resolvent norm of the two matrices on the complex plane, from the verified block
-diagonalisation of CertifiedPseudospectra.
+``L^2`` resolvent norm of the two matrices on a grid of the complex plane, by the verified
+SVD of BallArithmetic.
 
     julia --project=examples -t 16 examples/resolvent_lift.jl
 
@@ -35,19 +35,16 @@ diagonalisation of CertifiedPseudospectra.
 > The lift inequality in the form used here (Proposition prop:bridge), the Lasota-Yorke
 > inequalities with the ``L^1`` norm in the second term (Corollaries cor:strip-LY-L1 and
 > cor:legendre-LY-L1) and the bounds on ``δ_N`` are from [LirioEtAl2026](@cite), in
-> preparation and not refereed. The resolvent bound of the last section is from I.
-> Nisoli, *A certified resolvent bound via verified block diagonalization*, an
-> unpublished draft. [Nisoli2026; Proposition A.7](@cite), of which prop:bridge is the
-> case ``z = 1``, is published.
+> preparation and not refereed. [Nisoli2026; Proposition A.7](@cite), of which
+> prop:bridge is the case ``z = 1``, is published.
 
 ````julia
 using RigorousInvariantMeasures
 using IntervalArithmetic
-using BallArithmetic: BallMatrix, miyajima2014a_schurnewton
-using CertifiedPseudospectra: block_resolvent_floor, resolvent_bound
+using BallArithmetic: BallMatrix, svd_bound_L2_opnorm_inverse
 import ArbNumerics          # loads doubling_bessel_matrix (the ArbNumerics extension of RIM)
 using FFTW                  # loads the Chebyshev assembly behind galerkin_matrix_from_chebyshev
-using LinearAlgebra: BLAS, eigvals
+using LinearAlgebra: BLAS, I, eigvals
 using Plots
 
 println("host ", gethostname(), ", Julia threads ", Threads.nthreads(), ", BLAS threads ",
@@ -156,7 +153,7 @@ println("geometry (r, η, R) = ", (C_F.G.r, C_F.G.ρ, C_F.G.R), ", W <= ", C_F.W
 ````
 
 ````
-geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.31 s)
+geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.24 s)
 
 ````
 
@@ -204,7 +201,7 @@ Fourier, perturbed doubling map, N = 64
   R_N <= 4.448211405940573,  Rbar = 4.448211405940573,  delta_N <= 9.290526626650741e-38
   M = 10:  A <= 0.8040284910260669,  B <= 1.4671361322660816e6
   D_N >= 0.19597150897393306,  R_s <= 3.330144051809311e7
-  matrix 0.27 s, SVD 10.34 s
+  matrix 0.26 s, SVD 9.15 s
 
 ````
 
@@ -261,12 +258,12 @@ println("  matrix ", round(t_mat_L; digits = 2), " s, SVD ", round(t_res_L; digi
 ````
 
 ````
-geometry (r, ρ, R) = (3.5, 3.75, 4.0), W <= 1.8983050847457636  (0.37 s)
+geometry (r, ρ, R) = (3.5, 3.75, 4.0), W <= 1.8983050847457636  (0.35 s)
 Legendre, Lanford's map, N = 128
   R_N <= 5.588347318960622,  Rbar = 5.588347318960622,  delta_N <= 1.276352700826554e-74
   M = 62:  A <= 0.9339793325665278,  B <= 6.591936306731743e37
   D_N >= 0.06602066743347221,  R_s <= 5.789413878080421e39
-  matrix 3.72 s, SVD 0.03 s
+  matrix 3.71 s, SVD 0.13 s
 
 ````
 
@@ -285,32 +282,30 @@ so its ``δ`` and ``E_{s\to w}`` have to be passed explicitly.
 
 ## The resolvent of the matrix on the complex plane
 
-`miyajima2014a_schurnewton` (BallArithmetic) computes a verified block diagonalisation
-``W^{-1}A_0W`` of the mean-zero block ``A_0``, valid for every matrix of the ball, and
-`block_resolvent_floor` (CertifiedPseudospectra) prepares from it a lower bound of
-``σ_{\min}(A_0 - zI)``; `resolvent_bound(f, z)` is its reciprocal, an upper bound on
-``\|(zI - A_0)^{-1}\|_2``. With `near = false` each ``z`` costs a number of operations
-proportional to the number of blocks; with `near = true` a verified smallest singular value
-of each block of size larger than one is computed as well. The number of blocks is printed;
-with one block, `near = false` returns `Inf` and `near = true` is one verified SVD of
-``A_0 - zI`` per point.
+At each point ``z`` of the grid, `svd_bound_L2_opnorm_inverse` (BallArithmetic) bounds
+``\|(zI - A_0)^{-1}\|_2`` for every matrix of the ball ``A_0``, the mean-zero block, from a
+verified smallest singular value of ``zI - A_0``; it is the computation that
+`l2_resolvent_bound_average_zero` does at ``z = 1``, and it returns `Inf` where the smallest
+singular value is not certified positive. One verified SVD per point.
 
 ````julia
 mean_zero(A) = BallMatrix(A.c[2:end, 2:end], A.r[2:end, 2:end])
 
+function resolvent_at(A0, z)
+    n = size(A0, 1)
+    return svd_bound_L2_opnorm_inverse(BallMatrix(Matrix{ComplexF64}(z * I, n, n)) - A0)
+end
+
 function resolvent_map(A0, xs, ys)
-    t_vbd = @elapsed f = block_resolvent_floor(miyajima2014a_schurnewton(A0))
-    println("  ", length(f.centres), " block(s), κ₂(W) <= ", f.kappa, "  (VBD ", round(t_vbd; digits = 2), " s)")
     R = fill(NaN, length(ys), length(xs))
     t = @elapsed Threads.@threads for i in eachindex(xs)
         for (j, y) in enumerate(ys)
-            b = resolvent_bound(f, complex(xs[i], y); near = true)
+            b = resolvent_at(A0, complex(xs[i], y))
             R[j, i] = isfinite(b) ? log10(b) : NaN
         end
     end
-    println("  ", length(xs) * length(ys), " points in ", round(t; digits = 1), " s")
-    println("  at z = 1: ", resolvent_bound(f, 1.0; near = false), " (near = false), ",
-            resolvent_bound(f, 1.0; near = true), " (near = true)")
+    println("  ", length(xs) * length(ys), " points in ", round(t; digits = 1), " s; at z = 1: ",
+            resolvent_at(A0, 1.0 + 0im))
     return R
 end
 
@@ -324,13 +319,9 @@ R_L = resolvent_map(mean_zero(Q_L), xs, ys)
 
 ````
 Fourier, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005487  (VBD 2.11 s)
-  9409 points in 59.9 s
-  at z = 1: Inf (near = false), 4.448211405958324 (near = true)
+  9409 points in 61.1 s; at z = 1: 4.448211405940573
 Legendre, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005567  (VBD 0.51 s)
-  9409 points in 58.8 s
-  at z = 1: Inf (near = false), 5.58835720836231 (near = true)
+  9409 points in 60.0 s; at z = 1: 5.588347318960797
 
 ````
 
