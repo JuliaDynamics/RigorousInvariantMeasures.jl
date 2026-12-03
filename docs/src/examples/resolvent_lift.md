@@ -1,6 +1,8 @@
 # The resolvent at 1: Galerkin matrix in L², lifted to the transfer operator
 
+```@raw html
 <!-- source: examples/resolvent_lift.jl sha256: dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680 -->
+```
 !!! info "Rendered output"
     Run on nighthawk on 2026-12-03 03:51 UTC, in 151.3 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit b05db3f of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680`.
 

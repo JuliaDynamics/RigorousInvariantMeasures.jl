@@ -74,8 +74,12 @@ function render(name)
     end
     dirty = isempty(git("status", "--porcelain", "--", "examples", "src", "ext", "Project.toml")) ? "" :
             " (with uncommitted changes in examples/, src/, ext/ or Project.toml)"
+    # the source line is for docs/check_examples.jl; Documenter prints a bare HTML comment as
+    # text, so it goes in a raw HTML block, which reaches the page as a comment
     header = """
+    ```@raw html
     <!-- source: examples/$name.jl sha256: $(sha256hex(src)) -->
+    ```
     !!! info "Rendered output"
         Run on $(gethostname()) on $(Dates.format(t0, "yyyy-mm-dd HH:MM")) UTC, in $(round(t; digits = 1)) s, with Julia $VERSION, $(Threads.nthreads()) Julia threads and $(BLAS.get_num_threads()) BLAS threads, at commit $(git("rev-parse", "--short", "HEAD"))$dirty of the repository. Source: [`examples/$name.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/$name.jl), SHA-256 `$(sha256hex(src))`.
 

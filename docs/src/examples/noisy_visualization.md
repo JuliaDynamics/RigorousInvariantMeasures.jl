@@ -1,6 +1,8 @@
 # Three maps with uniform noise
 
+```@raw html
 <!-- source: examples/noisy_visualization.jl sha256: bf172e931ec5c0449d4d01b925423141fdb9ebd4b0fe4b72e2e4d20d90f30600 -->
+```
 !!! info "Rendered output"
     Run on nighthawk on 2026-12-01 10:13 UTC, in 1.4 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/noisy_visualization.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/noisy_visualization.jl), SHA-256 `bf172e931ec5c0449d4d01b925423141fdb9ebd4b0fe4b72e2e4d20d90f30600`.
 

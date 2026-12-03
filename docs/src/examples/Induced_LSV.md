@@ -1,6 +1,8 @@
 # The induced Liverani-Saussol-Vaienti map
 
+```@raw html
 <!-- source: examples/Induced_LSV.jl sha256: 467fb3c9da7e92a9f84b08aaf4b85b0513878593c0812b2fb35650a877475759 -->
+```
 !!! info "Rendered output"
     Run on nighthawk on 2026-12-01 10:13 UTC, in 8.1 s, with Julia 1.13.3, 1 Julia threads and 64 BLAS threads, at commit 7fde82b of the repository. Source: [`examples/Induced_LSV.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/Induced_LSV.jl), SHA-256 `467fb3c9da7e92a9f84b08aaf4b85b0513878593c0812b2fb35650a877475759`.
 
