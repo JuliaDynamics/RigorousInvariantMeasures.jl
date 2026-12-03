@@ -50,6 +50,8 @@ const EXAMPLES = [
                               "nothing: the map is not expanding"),
     "4x_perturbed_Fourier_coarse_fine_resolvent" => ("Coarse-fine certification on the circle: power norms and resolvents",
                                                       "bounds on the fine weak resolvent and on the distance between Riesz projectors"),
+    "resolvent_lift" => ("The resolvent at 1, Fourier and Legendre: the L² Galerkin matrix lifted to the transfer operator",
+                         "the L² resolvent of the Galerkin matrix at 1 on mean zero, the strong resolvent of the transfer operator at 1 on mean zero, and the L² resolvent of the matrix on a grid of the plane"),
 ]
 
 sha256hex(path) = bytes2hex(open(sha256, path))
