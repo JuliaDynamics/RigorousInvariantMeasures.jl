@@ -1,7 +1,7 @@
 # The Fourier scheme with strong W^{k,1} and weak W^{k-1,2}, the weighted norm
 # ||f||_w^2 = sum_{r<k} w_r ||f^(r)||_2^2: the Galerkin matrix in the w-orthonormal basis, the
 # projection bound, the resolvent of the Galerkin matrix on the mean-zero modes, and R_s by
-# two_norm_resolvent_lift (prop:bridge of the Diffusion paper). Moved from DiffusionExperiments,
+# two_norm_resolvent_lift (Proposition B.1 of the Diffusion paper, arXiv:2612.09220). Moved from DiffusionExperiments,
 # branch wk1-hk-trial, 29d6b1a (src/SobolevHk.jl, src/FourierTheorem.jl), to the signature of
 # wk1_hk_constants in DFLY/Sobolev.jl.
 
@@ -81,7 +81,7 @@ end
     wk1_hk_resolvent(Q, p, k, w; periodic = true, onestep = true, λ = p[2, 2]) -> NamedTuple
 
 ``R_s \ge \|(I - L)^{-1}\|`` on the mean-zero functions of ``W^{k,1}``, ``\|f\|_s = \|f\|_w + V(f)``,
-from [`two_norm_resolvent_lift`](@ref) (prop:bridge of the Diffusion paper) with ``E_{s\to w} = 1``,
+from [`two_norm_resolvent_lift`](@ref) (Proposition B.1 of the Diffusion paper, arXiv:2612.09220) with ``E_{s\to w} = 1``,
 the constants of [`wk1_hk_constants`](@ref), ``\bar R = \max\{1, R_N\}``, ``R_N`` the resolvent at 1 of
 [`hk_conjugate`](@ref) on ``j \ne 0``, and
 ``δ_N = K_N(\|L\|_{s\to s} + M_w) \ge \|L - Π_NLΠ_N\|_{s\to w}``: ``\|(I - Π_N)Lf\|_w \le K_NV(Lf)``,

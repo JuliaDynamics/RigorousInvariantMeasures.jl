@@ -744,9 +744,9 @@ end
 
 ###############################################################################
 # The resolvent at 1 on the mean-zero subspace, two-norm case with the L¹ norm in the
-# second term: Proposition prop:bridge of the Diffusion paper (Appendix B), in interval
-# arithmetic, and the bound on a fixed point of lem:h-bound.  The weak resolvent enters
-# only through R̄, the bound of lem:resolvent-V0 on (I - Q_N)^{-1} on mean-zero functions
+# second term: Proposition B.1 of the Diffusion paper, arXiv:2612.09220 (Appendix B), in interval
+# arithmetic, and the bound on a fixed point of Lemma 2.8.  The weak resolvent enters
+# only through R̄, the bound of Lemma 4.2 on (I - Q_N)^{-1} on mean-zero functions
 # (for an orthogonal projection, max{1, R_N}, R_N the resolvent of the Galerkin matrix on
 # U_N^0, e.g. l2_resolvent_bound_average_zero).
 ###############################################################################
@@ -756,7 +756,7 @@ export two_norm_resolvent_lift, two_norm_fixed_point_bound
 @doc raw"""
     two_norm_resolvent_lift(A, B, Rbar, δ; E_sw, T = Float64) -> (D = D_N, R = R_s or nothing)
 
-Proposition prop:bridge of the Diffusion paper, with its last step written for a strong norm
+Proposition B.1 of the Diffusion paper, arXiv:2612.09220, with its last step written for a strong norm
 that need not dominate the weak one.  Assume ``\|f\|_s \le \|f\| + V(f)`` for ``f`` of mean
 zero, ``V(f) \le \|f\|_s``, ``\|f\| \le E_{s\to w}\|f\|_s`` and ``\|f\|_{L^1} \le \|f\|``; the
 Lasota–Yorke inequality ``V(Lf) \le AV(f) + B\|f\|_{L^1}`` with ``0 \le A < 1``;
@@ -779,7 +779,7 @@ used, none for ``Q_N``.
 
 For ``\|f\|_s = \|f\|_{L^1} + V(f)`` in the two-norm case of the paper,
 ``E_{s\to w} = \max\{S_1, S_2\}``: 1 on the Fourier strip, ``(1 - ρ^{-2})^{-1/2}`` for the
-Legendre seminorm of lem:legendre-two-norms.  The form ``\max\{1 - A, δ\}`` that the paper's
+Legendre seminorm of Lemma A.13.  The form ``\max\{1 - A, δ\}`` that the paper's
 statement has in place of ``(1 - A)E_{s\to w} + δ`` holds when ``\|f\| + V(f) \le \|f\|_s``,
 i.e. for ``\|f\|_s = \|f\| + V(f)``, and not for the ``L^1`` norm.
 
@@ -799,7 +799,7 @@ end
 @doc raw"""
     two_norm_fixed_point_bound(A, B; T = Float64) -> Interval
 
-lem:h-bound of the Diffusion paper: in the setting of [`two_norm_resolvent_lift`](@ref), a
+Lemma 2.8 of the Diffusion paper, arXiv:2612.09220: in the setting of [`two_norm_resolvent_lift`](@ref), a
 fixed point ``u = Lu`` has ``V(u) \le AV(u) + B\|u\|_{L^1}``, so
 ``\|u\|_s \le (1 + B/(1 - A))\|u\|_{L^1}``; for the invariant density, ``\|h\|_{L^1} = 1``.
 """
