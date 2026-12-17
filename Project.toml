@@ -1,6 +1,6 @@
 name = "RigorousInvariantMeasures"
 uuid = "6103b61f-200f-420b-b397-2cbeef157920"
-version = "0.4.0"
+version = "0.4.1"
 authors = ["Isaia Nisoli <nisoli@im.ufrj.br>, Federico Poloni <federico.poloni@unipi.it> and contributors"]
 
 [deps]
@@ -48,7 +48,7 @@ Makie = "0.24"
 Plots = "1"
 ProgressMeter = "1"
 RecipesBase = "1"
-CertifiedPseudospectra = "0.1"
+CertifiedPseudospectra = "0.1, 0.2"
 StaticArrays = "1"
 SymbolicUtils = "3"
 Symbolics = "6"
