@@ -69,7 +69,7 @@ Dynamic  ──►  Basis  ──►  DiscretizedOperator (Q)  ──►  powern
 ### Weak-dependency extensions (`ext/`)
 
 Five extensions loaded via `Project.toml` `[weakdeps]` + `[extensions]`:
-- `ArbNumericsExt` — `doubling_bessel_matrix` (documented in `src/FourierGalerkin.jl`) in Arb.
+- `ArbNumericsExt` — `doubling_bessel_matrix` and `assemble_bernoulli` (documented in `src/FourierGalerkin.jl`), in Arb; `assemble_bernoulli` also needs `using FFTW`.
 - `FFTWExt` (triggered by `using FFTW`) — FFT-based assembly for `Fourier`, `FourierAdjoint`, `FourierAnalytic`, and `Chebyshev` bases. Without it the basis types still construct and most introspection methods (`length`, `getindex`, `weak_norm`, …) work, but `assemble(B, D)` raises a `MethodError`. Split into one file per topic: `Fourier.jl`, `FourierObservables.jl`, `Chebyshev.jl`; the enclosing transform `interval_fft` is in `src/IntervalFFTCommon.jl`. No code in it calls FFTW.
 - `PlotsExt` — plot recipes for bases, dynamics, noisy systems (`plot_noisy_system` stub declared in main module).
 - `SymbolicsExt` — higher-order DFLY via `Symbolics`/`SymbolicUtils` (`dfly(W{k,1}, L1, D)` for `k ≥ 2`).

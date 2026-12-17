@@ -4,8 +4,10 @@ module ArbNumericsExt
 # (7383d6d: src/Systems.jl doubling_bessel_matrix, src/FourierNoise.jl _arb_to_interval).
 
 import RigorousInvariantMeasures: doubling_bessel_matrix
-using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision
-using IntervalArithmetic: Interval, interval, sup
+using RigorousInvariantMeasures: RigorousInvariantMeasures
+using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision, workingprecision
+using IntervalArithmetic: Interval, interval, sup, mag, hull, isbounded
+using TaylorSeries: Taylor1, get_order
 
 # The ball of `x` as an interval of `T`. The midpoint and the radius are converted to
 # BigFloat by rounding to nearest, which moves each by at most half an ulp of the result;
@@ -36,5 +38,7 @@ function doubling_bessel_matrix(K::Integer; T = BigFloat)
     end
     return Q
 end
+
+include("FourierBernoulli.jl")
 
 end
