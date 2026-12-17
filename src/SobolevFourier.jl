@@ -54,8 +54,9 @@ end
 ``R_N \ge \|(I - Q)^{-1}\|_2`` on ``U_N^0 = \operatorname{span}\{e_j : j \ne 0\}`` for the
 enclosure `Q` indexed by ``j = -N:N``: the verified SVD bound `minv` on the inverse of the
 Float64 midpoint of ``I - Q`` (BallArithmetic), lifted to the enclosure by the Banach lemma with
-``Δ`` the Frobenius norm of the distance of the enclosure from that midpoint; and
-``\bar R = \max\{1, R_N\}``.
+``Δ \ge \|E\|_2`` for every ``E`` with ``|E_{jk}| \le D_{jk}``, ``D_{jk}`` the modulus of the distance
+of the entry of the enclosure from that midpoint, rounded up: [`_l2_opnorm_ball`](@ref) of the ball
+of centre zero and radius ``D``; and ``\bar R = \max\{1, R_N\}``.
 """
 function _fourier_resolvent(Q::AbstractMatrix{Complex{Interval{T}}}) where {T}
     n = size(Q, 1)
@@ -66,11 +67,8 @@ function _fourier_resolvent(Q::AbstractMatrix{Complex{Interval{T}}}) where {T}
     M = LinearAlgebra.I - Q[keep, keep]
     Mf = ComplexF64.(map(x -> complex(mid(real(x)), mid(imag(x))), M))
     minv = BallArithmetic.svd_bound_L2_opnorm_inverse(BallArithmetic.BallMatrix(Mf))
-    Δ2 = interval(T, 0)
-    for x in (M .- pt(Mf))
-        Δ2 += interval(T, mag(real(x)))^2 + interval(T, mag(imag(x)))^2
-    end
-    Δ = sqrt(Δ2)
+    D = [sup(sqrt(interval(T, mag(real(x)))^2 + interval(T, mag(imag(x)))^2)) for x in (M .- pt(Mf))]
+    Δ = interval(T, _l2_opnorm_ball(BallArithmetic.BallMatrix(zeros(Complex{T}, size(D)), D)))
     mi = interval(T, minv)
     sup(mi * Δ) < 1 || error("R_N not certified at N = $N")
     RN = mi / (1 - mi * Δ)

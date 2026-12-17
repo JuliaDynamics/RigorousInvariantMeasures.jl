@@ -34,6 +34,14 @@ end
         # ||(I - Q)^{-1}||_2 = 2 on the modes j != 0; RN is an upper bound on it
         @test sup(RN) >= 2 && sup(RN) < 2.000001
         @test isequal_interval(Rbar, max(interval(BigFloat, 1), RN))
+        # radius 1e-3 on the diagonal: ||E||_2 <= 1e-3 for every E in the ball, while the
+        # Frobenius norm of the radii is 1e-3 * sqrt(2N); Δ is the former
+        r = 1e-3
+        Qr = [complex(a == b ? interval(0.5 - r, 0.5 + r) : interval(0.0), interval(0.0))
+              for a = 1:(2N+1), b = 1:(2N+1)]
+        RN, Rbar, minv, Δ = RigorousInvariantMeasures._fourier_resolvent(Qr)
+        @test r <= sup(Δ) < r * (1 + 1e-12)
+        @test sup(RN) >= 1 / (0.5 - r)
     end
     @testset "wk1_hk_resolvent on the linear doubling map" begin
         D = mod1_dynamic(x -> 2x)
