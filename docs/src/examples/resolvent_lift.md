@@ -2,7 +2,7 @@
 
 <!-- source: examples/resolvent_lift.jl sha256: b3db54cf0125c11446af10cb4fdf0707f40015063df3add184887de8e0a74680 -->
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-08 12:48 UTC, in 151.3 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit 04bc0df (with uncommitted changes in examples/, src/, ext/ or Project.toml) of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `b3db54cf0125c11446af10cb4fdf0707f40015063df3add184887de8e0a74680`.
+    Run on nighthawk on 2026-12-08 12:54 UTC, in 166.1 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit 94336d5 of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `b3db54cf0125c11446af10cb4fdf0707f40015063df3add184887de8e0a74680`.
 
 
 For a transfer operator ``L`` we bound ``R_s \ge \|(I - L)^{-1}\|_{\mathcal B_s}`` on the
@@ -57,6 +57,71 @@ println("host ", gethostname(), ", Julia threads ", Threads.nthreads(), ", BLAS 
 └         correct floating point rounding mode over all threads.
 [ Info: OpenBLAS is giving correct rounding on a (1024,1024) test matrix on 64 threads
 [ Info: Julia's matrix sums under a rounding mode agree with the directed operations on the test matrices
+WARNING: Imported binding IntervalArithmetic.@biginterval was undeclared at import time during import to RigorousInvariantMeasures.
+Generating forwards to /home/isaia/.julia/artifacts/497c61a1c5c3d838edfd8d4b4cf847a31dabf1d0/lib/libopenblas64_.so (clear: 0, verbose: 1, suffix_hint: '(null)')
+ -> Autodetected symbol suffix "64_"
+ -> Autodetected interface ILP64 (64-bit)
+ -> Autodetected normal complex return style
+ -> Autodetected gfortran calling convention
+ -> CBLAS detected
+Processed 5146 symbols; forwarded 5067 symbols with 64-bit interface and mangling to a suffix of "64_"
+
+  1 dependency had output during precompilation:
+┌ RigorousInvariantMeasures
+│  [Output was shown above]
+└  
+┌ Info: Switching to OpenBLAS with ConsistentFPCSR = 1 flag enabled, guarantees
+└         correct floating point rounding mode over all threads.
+[ Info: OpenBLAS is giving correct rounding on a (1024,1024) test matrix on 64 threads
+[ Info: Julia's matrix sums under a rounding mode agree with the directed operations on the test matrices
+┌ Info: Switching to OpenBLAS with ConsistentFPCSR = 1 flag enabled, guarantees
+└         correct floating point rounding mode over all threads.
+[ Info: OpenBLAS is giving correct rounding on a (1024,1024) test matrix on 64 threads
+[ Info: Julia's matrix sums under a rounding mode agree with the directed operations on the test matrices
+Generating forwards to /home/isaia/.julia/artifacts/497c61a1c5c3d838edfd8d4b4cf847a31dabf1d0/lib/libopenblas64_.so (clear: 0, verbose: 1, suffix_hint: '(null)')
+ -> Autodetected symbol suffix "64_"
+ -> Autodetected interface ILP64 (64-bit)
+ -> Autodetected normal complex return style
+ -> Autodetected gfortran calling convention
+ -> CBLAS detected
+Processed 5146 symbols; forwarded 5067 symbols with 64-bit interface and mangling to a suffix of "64_"
+
+  1 dependency had output during precompilation:
+┌ RigorousInvariantMeasures → PlotsExt
+│  [Output was shown above]
+└  
+┌ Info: Switching to OpenBLAS with ConsistentFPCSR = 1 flag enabled, guarantees
+└         correct floating point rounding mode over all threads.
+[ Info: OpenBLAS is giving correct rounding on a (1024,1024) test matrix on 64 threads
+[ Info: Julia's matrix sums under a rounding mode agree with the directed operations on the test matrices
+Generating forwards to /home/isaia/.julia/artifacts/497c61a1c5c3d838edfd8d4b4cf847a31dabf1d0/lib/libopenblas64_.so (clear: 0, verbose: 1, suffix_hint: '(null)')
+ -> Autodetected symbol suffix "64_"
+ -> Autodetected interface ILP64 (64-bit)
+ -> Autodetected normal complex return style
+ -> Autodetected gfortran calling convention
+ -> CBLAS detected
+Processed 5146 symbols; forwarded 5067 symbols with 64-bit interface and mangling to a suffix of "64_"
+
+  1 dependency had output during precompilation:
+┌ RigorousInvariantMeasures → ArbNumericsExt
+│  [Output was shown above]
+└  
+┌ Info: Switching to OpenBLAS with ConsistentFPCSR = 1 flag enabled, guarantees
+└         correct floating point rounding mode over all threads.
+[ Info: OpenBLAS is giving correct rounding on a (1024,1024) test matrix on 64 threads
+[ Info: Julia's matrix sums under a rounding mode agree with the directed operations on the test matrices
+Generating forwards to /home/isaia/.julia/artifacts/497c61a1c5c3d838edfd8d4b4cf847a31dabf1d0/lib/libopenblas64_.so (clear: 0, verbose: 1, suffix_hint: '(null)')
+ -> Autodetected symbol suffix "64_"
+ -> Autodetected interface ILP64 (64-bit)
+ -> Autodetected normal complex return style
+ -> Autodetected gfortran calling convention
+ -> CBLAS detected
+Processed 5146 symbols; forwarded 5067 symbols with 64-bit interface and mangling to a suffix of "64_"
+
+  1 dependency had output during precompilation:
+┌ RigorousInvariantMeasures → FFTWExt
+│  [Output was shown above]
+└  
 host nighthawk, Julia threads 16, BLAS threads 64
 
 ````
@@ -154,7 +219,7 @@ println("geometry (r, η, R) = ", (C_F.G.r, C_F.G.ρ, C_F.G.R), ", W <= ", C_F.W
 ````
 
 ````
-geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.46 s)
+geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.14 s)
 
 ````
 
@@ -202,7 +267,7 @@ Fourier, perturbed doubling map, N = 64
   R_N <= 4.448211405940573,  Rbar = 4.448211405940573,  delta_N <= 9.290526626650741e-38
   M = 10:  A <= 0.8040284910260669,  B <= 1.4671361322660816e6
   D_N >= 0.19597150897393306,  R_s <= 3.330144051809311e7
-  matrix 0.24 s, SVD 9.04 s
+  matrix 0.23 s, SVD 9.01 s
 
 ````
 
@@ -264,7 +329,7 @@ Legendre, Lanford's map, N = 128
   R_N <= 5.588347318960622,  Rbar = 5.588347318960622,  delta_N <= 1.276352700826554e-74
   M = 62:  A <= 0.9339793325665278,  B <= 6.591936306731743e37
   D_N >= 0.06602066743347221,  R_s <= 5.789413878080421e39
-  matrix 3.89 s, SVD 0.03 s
+  matrix 3.7 s, SVD 0.14 s
 
 ````
 
@@ -322,12 +387,12 @@ R_L = resolvent_map(mean_zero(Q_L), xs, ys)
 
 ````
 Fourier, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005487  (VBD 2.27 s)
-  9409 points in 59.9 s
+  1 block(s), κ₂(W) <= 1.0000000000005487  (VBD 2.21 s)
+  9409 points in 60.7 s
   at z = 1: Inf (near = false), 4.448211405958324 (near = true)
 Legendre, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005567  (VBD 0.5 s)
-  9409 points in 59.7 s
+  1 block(s), κ₂(W) <= 1.0000000000005567  (VBD 0.52 s)
+  9409 points in 61.0 s
   at z = 1: Inf (near = false), 5.58835720836231 (near = true)
 
 ````
