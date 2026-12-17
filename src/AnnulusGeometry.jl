@@ -182,8 +182,8 @@ end
 ###############################################################################
 # The Lasota–Yorke inequality with the L¹ norm in the second term, and the direct
 # Galerkin defect, for the weighted ℓ¹ norm of the strip S_ρ of a certified geometry.
-# Statements: cor:strip-LY-L1 of the Diffusion paper (app:schemes, the Fourier case of its
-# prop:analytic), which carries both bounds; the coefficient bound is the one in the proof
+# Statements: Corollary A.6 of the Diffusion paper, arXiv:2612.09220 (Appendix A.1, the Fourier case of its
+# Proposition A.1), which carries both bounds; the coefficient bound is the one in the proof
 # of Blumenthal–Nisoli–Taylor-Crush 2025, Lemma 3.7.
 ###############################################################################
 
@@ -216,7 +216,7 @@ annulus_coefficient_decay(C::AnnulusCompatibility; T = Float64) =
 @doc raw"""
     annulus_dfly_l1(C::AnnulusCompatibility, M; T = Float64) -> NamedTuple
 
-Constants of the Lasota–Yorke inequality of cor:strip-LY-L1 for the seminorm
+Constants of the Lasota–Yorke inequality of Corollary A.6 for the seminorm
 ``V(f) = \sum_{j\ne0}e^{2πρ|j|}|\hat f_j|`` of the strip ``S_ρ`` of `C.G`, with the ``L^1``
 norm in the second term,
 ```math
@@ -256,7 +256,7 @@ end
 @doc raw"""
     annulus_galerkin_defect(C::AnnulusCompatibility, N; M_w = sqrt(C.W), T = Float64) -> Interval
 
-The bound of lem:strip-deltaN on ``δ_N = \|L - Π_NLΠ_N\|_{\mathcal B_s\to L^2}``, ``Π_N`` the
+The bound of Corollary A.6 on ``δ_N = \|L - Π_NLΠ_N\|_{\mathcal B_s\to L^2}``, ``Π_N`` the
 Fourier truncation at ``|j| \le N``, ``\|f\|_s = \|f\|_{L^1} + V(f)`` with ``V`` the seminorm of
 [`annulus_dfly_l1`](@ref):
 ```math

@@ -2,8 +2,8 @@
 # Legendre basis on [0,1]
 #
 # Weak space L²([0,1], dx).  The map x ↦ t = 2x - 1 is a unitary equivalence with
-# L²([-1,1], dx/2), the space of the Diffusion paper's Legendre appendix
-# (app:legendre), so every matrix and constant below is the same in either
+# L²([-1,1], dx/2), the space of Appendix A.2 (the Legendre scheme) of the
+# Diffusion paper, arXiv:2612.09220, so every matrix and constant below is the same in either
 # convention: the basis element e_k(x) = (2k+1)^{1/2} P_k(2x-1) on [0,1] is the paper's
 # P̃_k(t) = (2k+1)^{1/2} P_k(t) on [-1,1], and ℓ(f) = ½∫_{-1}^1 f dt = ∫_0^1 f dx.
 ###############################################################################
@@ -292,7 +292,7 @@ grows fastest off the real line.  On a subinterval with centre ``c`` and half-le
    ([`bernstein_parameter`](@ref)), evaluated on a box containing the disc and on the
    image of that box under ``2T_b - 1``.  The bound ``|P_n| \le ρ^n`` on ``E_ρ``: the
    Chebyshev coefficients of ``P_n`` are nonnegative and sum to ``P_n(1) = 1``
-   (lem:legendre-cheb of the Diffusion paper), and
+   (Lemma A.11 of the Diffusion paper, arXiv:2612.09220), and
    ``|T_m| \le (ρ^m + ρ^{-m})/2 \le ρ^m`` on ``E_ρ``;
 3. ``|\int(PQ - pq)| \le |I|\,(R_k\sup|Q_j| + \sup|p_k|\,S_j)``, with ``R_k``, ``S_j``
    the two remainder bounds and ``|I|`` the length of the subinterval.
@@ -561,14 +561,14 @@ function l2_transfer_norm_bound(D::PwMap; tol = 1e-3)
 end
 
 ###############################################################################
-# Constants of the Legendre appendix of the Diffusion paper (app:legendre), certified
+# Constants of Appendix A.2 (the Legendre scheme) of the Diffusion paper, arXiv:2612.09220, certified
 ###############################################################################
 
 
 @doc raw"""
     legendre_C_M(ρ, M; T = Float64) -> Interval
 
-``C_M = (\sum_{j=0}^M(2j+1)ρ^{2j})^{1/2}``, the constant of Lemma lem:legendre-cheb:
+``C_M = (\sum_{j=0}^M(2j+1)ρ^{2j})^{1/2}``, the constant of Lemma A.11:
 ``\|p\|_ρ \le C_M\|p\|`` for polynomials of degree ``\le M``.  A real argument is taken as
 the exact value of the number passed.
 """
@@ -580,7 +580,7 @@ end
 @doc raw"""
     legendre_tau_M(ρ, R, M; T = Float64) -> Interval
 
-``τ_M`` of Lemma lem:legendre-tail, ``\|(I - \Pi_M)g\|_ρ \le τ_M\|g\|_R`` for
+``τ_M`` of Lemma A.12, ``\|(I - \Pi_M)g\|_ρ \le τ_M\|g\|_R`` for
 ``1 < ρ < R``, in the closed form
 ``τ_M^2 = \frac{q^{2(M+1)}}{1-q^2} + 2C_M\frac{(ρ/R^2)^{M+1}}{1-ρ/R^2}
 + C_M^2\frac{R^{-2(M+1)}}{1-R^{-2}}``, ``q = ρ/R``.
@@ -599,7 +599,7 @@ end
 @doc raw"""
     legendre_l2_tail(ρ, N; T = Float64) -> Interval
 
-``ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}``: by Lemma lem:legendre-tail,
+``ρ^{-(N+1)}(1 - ρ^{-2})^{-1/2}``: by Lemma A.12,
 ``\|(I - \Pi_N)g\|_{L^2} \le`` this times ``\|g\|_ρ`` for ``ρ > 1``.
 """
 function legendre_l2_tail(ρ, N::Integer; T = Float64)
@@ -621,7 +621,7 @@ function legendre_l2_tail_geometric(K, θ, N::Integer; T = Float64)
     return as_interval(T, K) * θi^(N + 1) / sqrt(1 - θi^2)
 end
 
-# The formulas of cor:legendre-LY on numbers taken as given; the exported methods below
+# The formulas of Corollary A.14 of the Diffusion paper, arXiv:2612.09220, on numbers taken as given; the exported methods below
 # take them from a basis and a certificate.
 function _legendre_dfly(ρ, R, r, W, M::Integer; T = Float64)
     ρi, Ri, ri, Wi = as_interval(T, ρ), as_interval(T, R), as_interval(T, r), as_interval(T, W)
@@ -642,7 +642,7 @@ end
 @doc raw"""
     legendre_dfly(B::Legendre, C::EllipseCompatibility, M; T = Float64) -> NamedTuple
 
-The constants of Corollary cor:legendre-LY, ``\|Lf\|_ρ \le A_M\|f\|_ρ + B_M\|f\|``, as
+The constants of Corollary A.14 of [LirioEtAl2026](@cite), ``\|Lf\|_ρ \le A_M\|f\|_ρ + B_M\|f\|``, as
 intervals, for the geometry ``(r, ρ, R)`` of `B` and the `W` of `C`, which must be the
 certificate for that geometry (checked, by identity): `C_M` ([`legendre_C_M`](@ref)),
 `τ_M` ([`legendre_tau_M`](@ref)), ``C_2 = 2W/(1 - (r/ρ)^2)^{1/2}``, ``A_M = τ_MC_2``,
@@ -678,13 +678,13 @@ V(Lf) \le A_MV(f) + (A_M + B'_M)\|f\|_{L^1},\qquad A_M = τ_MC_2,\quad B'_M = \s
 ```
 as intervals, for the geometry of `B` and the `W` of `C` (checked as in [`legendre_dfly`](@ref)).
 
-This is cor:legendre-LY-L1 of [LirioEtAl2026](@cite), the Legendre case of its
-prop:analytic.  Write ``Lf - \ell(f)\one = (I - \Pi^{\mathrm L}_M)Lf + \sum_{1\le j\le M}b_j\tilde P_j``, with
+This is Corollary A.14 of [LirioEtAl2026](@cite), the Legendre case of its
+Proposition A.1.  Write ``Lf - \ell(f)\one = (I - \Pi^{\mathrm L}_M)Lf + \sum_{1\le j\le M}b_j\tilde P_j``, with
 ``b_j = \langle Lf, \tilde P_j\rangle = \ell(f\cdot\tilde P_j\circ T)``; the ``j = 0`` coefficient is
 ``\ell(Lf) = \ell(f)`` and cancels.  The first term is at most ``τ_M\|Lf\|_R \le τ_MC_2\|f\|_ρ`` by
-lem:legendre-tail and lem:domain-gain; in the second, ``|b_j| \le (2j+1)^{1/2}\|f\|_{L^1}`` since
-``|P_j| \le 1`` on ``[-1,1]``, and ``\|\tilde P_j\|_ρ \le (2j+1)^{1/2}ρ^j`` by lem:legendre-cheb.  Finally
-``\|f\|_ρ \le V(f) + \|f\|_{L^1}`` (lem:legendre-two-norms).
+Lemma A.12 and Lemma A.10; in the second, ``|b_j| \le (2j+1)^{1/2}\|f\|_{L^1}`` since
+``|P_j| \le 1`` on ``[-1,1]``, and ``\|\tilde P_j\|_ρ \le (2j+1)^{1/2}ρ^j`` by Lemma A.11.  Finally
+``\|f\|_ρ \le V(f) + \|f\|_{L^1}`` (Lemma A.13).
 
 Until 2026-11-30 this returned ``\sum_{j=0}^M(2j+1)ρ^j``, the constant of
 ``\|Lf\|_ρ \le A_M\|f\|_ρ + B'_M\|f\|_{L^1}``, for which the seminorm inequality has
@@ -715,9 +715,9 @@ end
 @doc raw"""
     legendre_galerkin_defect(B::Legendre, C::EllipseCompatibility, N; T = Float64) -> Interval
 
-The bound of lem:legendre-deltaN on ``δ_N = \|L - Π^{\mathrm L}_NLΠ^{\mathrm L}_N\|_{\mathcal B_s\to L^2}``,
+The bound of Corollary A.14 on ``δ_N = \|L - Π^{\mathrm L}_NLΠ^{\mathrm L}_N\|_{\mathcal B_s\to L^2}``,
 ``Π^{\mathrm L}_N`` the Legendre projection of degree ``N``, for the norm
-``\|f\|_s = \|f\|_{L^1} + \|f - \ell(f)\|_ρ`` of lem:legendre-two-norms (which dominates
+``\|f\|_s = \|f\|_{L^1} + \|f - \ell(f)\|_ρ`` of Lemma A.13 (which dominates
 ``\|f\|_ρ``):
 ```math
 δ_N \le C_2\frac{R^{-(N+1)}}{(1 - R^{-2})^{1/2}} + W^{1/2}\frac{ρ^{-(N+1)}}{(1 - ρ^{-2})^{1/2}},
@@ -727,7 +727,7 @@ and the `W` of `C` (checked as there).  The first term is ``(I - Π^{\mathrm L}_
 ``\|Lf\|_R \le C_2\|f\|_ρ`` and [`legendre_l2_tail`](@ref) at ``R``; the second is
 ``Π^{\mathrm L}_NL(I - Π^{\mathrm L}_N)``, bounded by ``\|L\|_{L^2} \le W^{1/2}`` and
 [`legendre_l2_tail`](@ref) at ``ρ``.  It replaces the bound
-``K_N(\|L\|_{s\to s} + M_w)`` of lem:deltaN, in which the constant ``B`` of the
+``K_N(\|L\|_{s\to s} + M_w)`` of Lemma 2.11, in which the constant ``B`` of the
 Lasota–Yorke inequality enters through ``\|L\|_{s\to s}``.
 """
 function legendre_galerkin_defect(B::Legendre, C::EllipseCompatibility, N::Integer; T = Float64)

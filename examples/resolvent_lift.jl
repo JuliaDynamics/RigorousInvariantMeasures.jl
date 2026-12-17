@@ -4,7 +4,7 @@
 # functions of mean zero, where ``\mathcal B_s`` is a space of analytic functions, from two
 # computations: the ``L^2`` resolvent of a Galerkin matrix ``Q_N``, by a verified singular
 # value bound, and a Lasota-Yorke inequality of ``L`` from ``\mathcal B_s`` to ``L^1``. The
-# step from the first to the second is the lift inequality, Proposition prop:bridge of
+# step from the first to the second is the lift inequality, Proposition B.1 of
 # [LirioEtAl2026](@cite), which is the proof of [Nisoli2026; Proposition A.7](@cite) at
 # ``z = 1`` on the functions of mean zero.
 #
@@ -24,12 +24,12 @@
 #     julia --project=examples -t 16 examples/resolvent_lift.jl
 #
 # !!! warning "Experimental"
-#     The lift inequality in the form used here (Proposition prop:bridge), the Lasota-Yorke
-#     inequalities with the ``L^1`` norm in the second term (Corollaries cor:strip-LY-L1 and
-#     cor:legendre-LY-L1) and the bounds on ``δ_N`` are from [LirioEtAl2026](@cite), in
-#     preparation and not refereed. The resolvent bound of the last section is from I.
+#     The lift inequality in the form used here (Proposition B.1), the Lasota-Yorke
+#     inequalities with the ``L^1`` norm in the second term (Corollaries A.6 and
+#     A.14) and the bounds on ``δ_N`` are from [LirioEtAl2026](@cite), on arXiv
+#     and not refereed. The resolvent bound of the last section is from I.
 #     Nisoli, *A certified resolvent bound via verified block diagonalization*, an
-#     unpublished draft. [Nisoli2026; Proposition A.7](@cite), of which prop:bridge is the
+#     unpublished draft. [Nisoli2026; Proposition A.7](@cite), of which Proposition B.1 is the
 #     case ``z = 1``, is published.
 
 using RigorousInvariantMeasures
@@ -99,7 +99,7 @@ end
 # ## 1. Fourier, ``\mathcal A_η``
 #
 # On the circle, ``e_j(y) = e^{2πijy}``, ``|j| \le N``, and
-# ``V(f) = \sum_{j \ne 0}e^{2πη|j|}|\hat f_j|`` [LirioEtAl2026; Definition def:A-eta](@cite).
+# ``V(f) = \sum_{j \ne 0}e^{2πη|j|}|\hat f_j|`` [LirioEtAl2026; Definition A.2](@cite).
 # Then ``\|f\|_{L^2} \le \sum_j|\hat f_j| \le \|f\|_s``, so ``E_{s\to w} = 1``.
 # In the code the strip half-width ``η`` is the field `ρ` of `AnnulusGeometry(r, ρ, R)`.
 #
@@ -122,7 +122,7 @@ end
 println("geometry (r, η, R) = ", (C_F.G.r, C_F.G.ρ, C_F.G.R), ", W <= ", C_F.W,
         "  (", round(t_geom_F; digits = 2), " s)")
 
-# **Lasota-Yorke inequality** [LirioEtAl2026; Corollary cor:strip-LY-L1](@cite),
+# **Lasota-Yorke inequality** [LirioEtAl2026; Corollary A.6](@cite),
 # `annulus_dfly_l1(C_F, M)`: with ``q = e^{-2π(R - η)}``,
 #
 # ```math
@@ -140,7 +140,7 @@ println("geometry (r, η, R) = ", (C_F.G.r, C_F.G.ρ, C_F.G.R), ", W <= ", C_F.W
 # **Galerkin matrix.** For this map the entries are Bessel functions,
 # ``(Q_N)_{jk} = J_{k-2j}(πj/5)``, enclosed by Arb: `doubling_bessel_matrix(N)`, indexed
 # ``j + N + 1``. There is no sampling, so there is no aliasing to bound. For another map
-# the matrix has to be enclosed together with its aliasing error, as in Lemma lem:alias-kink
+# the matrix has to be enclosed together with its aliasing error, as in Lemma A.7
 # of [LirioEtAl2026](@cite); the FFT assembly of `assemble(::Fourier, D)` encloses the
 # discrete Fourier coefficients of the samples, not the integrals.
 #
@@ -164,7 +164,7 @@ println("  matrix ", round(t_mat_F; digits = 2), " s, SVD ", round(t_res_F; digi
 # On ``[0,1]``, ``e_k(x) = (2k+1)^{1/2}P_k(2x - 1)``, orthonormal in ``L^2(dx)``. With
 # ``f = \sum_kc_kT_k(2x - 1)`` in Chebyshev polynomials,
 # ``\|f\|_ρ = (\sum_k|c_k|^2ρ^{2k})^{1/2}`` and ``V(f) = \|f - \ell(f)\|_ρ``, ``\ell(f) = \int f``,
-# for which ``E_{s\to w} = (1 - ρ^{-2})^{-1/2}`` [LirioEtAl2026; Lemma lem:legendre-two-norms](@cite).
+# for which ``E_{s\to w} = (1 - ρ^{-2})^{-1/2}`` [LirioEtAl2026; Lemma A.13](@cite).
 # The Chebyshev basis is orthonormal for the arcsine measure, not for ``dx``; the matrix is
 # therefore taken in the Legendre basis.
 #
@@ -173,9 +173,9 @@ println("  matrix ", round(t_mat_F; digits = 2), " s, SVD ", round(t_res_F; digi
 # returns ``W \ge \sup_{E_R}\sum_j|τ_j'|``. ``(r, ρ, R) = (3.5, 3.75, 4)`` are the values of
 # the paper's runs.
 #
-# **Lasota-Yorke inequality** [LirioEtAl2026; Corollary cor:legendre-LY-L1](@cite),
+# **Lasota-Yorke inequality** [LirioEtAl2026; Corollary A.14](@cite),
 # `legendre_dfly_l1(B, C, M)`: ``A_M = τ_MC_2``, ``B'_M = \sum_{j=1}^M(2j+1)ρ^j``, with
-# ``C_2 = 2W(1 - (r/ρ)^2)^{-1/2}`` and ``τ_M`` of Lemma lem:legendre-tail.
+# ``C_2 = 2W(1 - (r/ρ)^2)^{-1/2}`` and ``τ_M`` of Lemma A.12.
 #
 # **Discretisation error**, the same corollary, `legendre_galerkin_defect(B, C, N)`:
 #
@@ -185,7 +185,7 @@ println("  matrix ", round(t_mat_F; digits = 2), " s, SVD ", round(t_res_F; digi
 #
 # **Galerkin matrix.** `galerkin_matrix_from_chebyshev(B, D, C; Nprime)` interpolates each
 # ``Le_k`` at ``N' + 1`` Chebyshev points, encloses the aliasing and the tail of the
-# interpolant through the geometry (Lemma lem:legendre-galerkin), and changes basis to
+# interpolant through the geometry (Lemma A.17), and changes basis to
 # Legendre in exact rational arithmetic. Here ``\ell(e_0) = 1`` and ``\ell(e_k) = 0`` for
 # ``k \ge 1``, so the functions of mean zero are the span of ``e_k``, ``k \ge 1``, and no
 # permutation is needed.

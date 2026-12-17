@@ -1,15 +1,15 @@
 # The resolvent at 1: Galerkin matrix in L², lifted to the transfer operator
 
-<!-- source: examples/resolvent_lift.jl sha256: dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680 -->
+<!-- source: examples/resolvent_lift.jl sha256: b3db54cf0125c11446af10cb4fdf0707f40015063df3add184887de8e0a74680 -->
 !!! info "Rendered output"
-    Run on nighthawk on 2026-12-03 03:51 UTC, in 151.3 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit b05db3f of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `dc15e64900737ae8f867f78d6a801d38a785dbe2aea89900499ae0f141c85680`.
+    Run on nighthawk on 2026-12-08 12:48 UTC, in 151.3 s, with Julia 1.13.3, 16 Julia threads and 64 BLAS threads, at commit 04bc0df (with uncommitted changes in examples/, src/, ext/ or Project.toml) of the repository. Source: [`examples/resolvent_lift.jl`](https://github.com/JuliaDynamics/RigorousInvariantMeasures.jl/blob/main/examples/resolvent_lift.jl), SHA-256 `b3db54cf0125c11446af10cb4fdf0707f40015063df3add184887de8e0a74680`.
 
 
 For a transfer operator ``L`` we bound ``R_s \ge \|(I - L)^{-1}\|_{\mathcal B_s}`` on the
 functions of mean zero, where ``\mathcal B_s`` is a space of analytic functions, from two
 computations: the ``L^2`` resolvent of a Galerkin matrix ``Q_N``, by a verified singular
 value bound, and a Lasota-Yorke inequality of ``L`` from ``\mathcal B_s`` to ``L^1``. The
-step from the first to the second is the lift inequality, Proposition prop:bridge of
+step from the first to the second is the lift inequality, Proposition B.1 of
 [LirioEtAl2026](@cite), which is the proof of [Nisoli2026; Proposition A.7](@cite) at
 ``z = 1`` on the functions of mean zero.
 
@@ -30,12 +30,12 @@ diagonalisation of CertifiedPseudospectra.
 
 > **Experimental**
 >
-> The lift inequality in the form used here (Proposition prop:bridge), the Lasota-Yorke
-> inequalities with the ``L^1`` norm in the second term (Corollaries cor:strip-LY-L1 and
-> cor:legendre-LY-L1) and the bounds on ``δ_N`` are from [LirioEtAl2026](@cite), in
-> preparation and not refereed. The resolvent bound of the last section is from I.
+> The lift inequality in the form used here (Proposition B.1), the Lasota-Yorke
+> inequalities with the ``L^1`` norm in the second term (Corollaries A.6 and
+> A.14) and the bounds on ``δ_N`` are from [LirioEtAl2026](@cite), on arXiv
+> and not refereed. The resolvent bound of the last section is from I.
 > Nisoli, *A certified resolvent bound via verified block diagonalization*, an
-> unpublished draft. [Nisoli2026; Proposition A.7](@cite), of which prop:bridge is the
+> unpublished draft. [Nisoli2026; Proposition A.7](@cite), of which Proposition B.1 is the
 > case ``z = 1``, is published.
 
 ````julia
@@ -128,7 +128,7 @@ show_lift (generic function with 1 method)
 ## 1. Fourier, ``\mathcal A_η``
 
 On the circle, ``e_j(y) = e^{2πijy}``, ``|j| \le N``, and
-``V(f) = \sum_{j \ne 0}e^{2πη|j|}|\hat f_j|`` [LirioEtAl2026; Definition def:A-eta](@cite).
+``V(f) = \sum_{j \ne 0}e^{2πη|j|}|\hat f_j|`` [LirioEtAl2026; Definition A.2](@cite).
 Then ``\|f\|_{L^2} \le \sum_j|\hat f_j| \le \|f\|_s``, so ``E_{s\to w} = 1``.
 In the code the strip half-width ``η`` is the field `ρ` of `AnnulusGeometry(r, ρ, R)`.
 
@@ -154,11 +154,11 @@ println("geometry (r, η, R) = ", (C_F.G.r, C_F.G.ρ, C_F.G.R), ", W <= ", C_F.W
 ````
 
 ````
-geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.31 s)
+geometry (r, η, R) = (0.2099, 0.21, 0.24621807124261144), W <= 2.697920066126185  (1.46 s)
 
 ````
 
-**Lasota-Yorke inequality** [LirioEtAl2026; Corollary cor:strip-LY-L1](@cite),
+**Lasota-Yorke inequality** [LirioEtAl2026; Corollary A.6](@cite),
 `annulus_dfly_l1(C_F, M)`: with ``q = e^{-2π(R - η)}``,
 
 ```math
@@ -176,7 +176,7 @@ A_M = \frac{2q^{M+1}}{1 - q},\quad B'_M = 2\sum_{j=1}^Me^{2πηj}.
 **Galerkin matrix.** For this map the entries are Bessel functions,
 ``(Q_N)_{jk} = J_{k-2j}(πj/5)``, enclosed by Arb: `doubling_bessel_matrix(N)`, indexed
 ``j + N + 1``. There is no sampling, so there is no aliasing to bound. For another map
-the matrix has to be enclosed together with its aliasing error, as in Lemma lem:alias-kink
+the matrix has to be enclosed together with its aliasing error, as in Lemma A.7
 of [LirioEtAl2026](@cite); the FFT assembly of `assemble(::Fourier, D)` encloses the
 discrete Fourier coefficients of the samples, not the integrals.
 
@@ -202,7 +202,7 @@ Fourier, perturbed doubling map, N = 64
   R_N <= 4.448211405940573,  Rbar = 4.448211405940573,  delta_N <= 9.290526626650741e-38
   M = 10:  A <= 0.8040284910260669,  B <= 1.4671361322660816e6
   D_N >= 0.19597150897393306,  R_s <= 3.330144051809311e7
-  matrix 0.27 s, SVD 10.34 s
+  matrix 0.24 s, SVD 9.04 s
 
 ````
 
@@ -211,7 +211,7 @@ Fourier, perturbed doubling map, N = 64
 On ``[0,1]``, ``e_k(x) = (2k+1)^{1/2}P_k(2x - 1)``, orthonormal in ``L^2(dx)``. With
 ``f = \sum_kc_kT_k(2x - 1)`` in Chebyshev polynomials,
 ``\|f\|_ρ = (\sum_k|c_k|^2ρ^{2k})^{1/2}`` and ``V(f) = \|f - \ell(f)\|_ρ``, ``\ell(f) = \int f``,
-for which ``E_{s\to w} = (1 - ρ^{-2})^{-1/2}`` [LirioEtAl2026; Lemma lem:legendre-two-norms](@cite).
+for which ``E_{s\to w} = (1 - ρ^{-2})^{-1/2}`` [LirioEtAl2026; Lemma A.13](@cite).
 The Chebyshev basis is orthonormal for the arcsine measure, not for ``dx``; the matrix is
 therefore taken in the Legendre basis.
 
@@ -220,9 +220,9 @@ proves that each inverse branch maps the Bernstein ellipse ``E_R`` into ``E_r``,
 returns ``W \ge \sup_{E_R}\sum_j|τ_j'|``. ``(r, ρ, R) = (3.5, 3.75, 4)`` are the values of
 the paper's runs.
 
-**Lasota-Yorke inequality** [LirioEtAl2026; Corollary cor:legendre-LY-L1](@cite),
+**Lasota-Yorke inequality** [LirioEtAl2026; Corollary A.14](@cite),
 `legendre_dfly_l1(B, C, M)`: ``A_M = τ_MC_2``, ``B'_M = \sum_{j=1}^M(2j+1)ρ^j``, with
-``C_2 = 2W(1 - (r/ρ)^2)^{-1/2}`` and ``τ_M`` of Lemma lem:legendre-tail.
+``C_2 = 2W(1 - (r/ρ)^2)^{-1/2}`` and ``τ_M`` of Lemma A.12.
 
 **Discretisation error**, the same corollary, `legendre_galerkin_defect(B, C, N)`:
 
@@ -232,7 +232,7 @@ the paper's runs.
 
 **Galerkin matrix.** `galerkin_matrix_from_chebyshev(B, D, C; Nprime)` interpolates each
 ``Le_k`` at ``N' + 1`` Chebyshev points, encloses the aliasing and the tail of the
-interpolant through the geometry (Lemma lem:legendre-galerkin), and changes basis to
+interpolant through the geometry (Lemma A.17), and changes basis to
 Legendre in exact rational arithmetic. Here ``\ell(e_0) = 1`` and ``\ell(e_k) = 0`` for
 ``k \ge 1``, so the functions of mean zero are the span of ``e_k``, ``k \ge 1``, and no
 permutation is needed.
@@ -259,12 +259,12 @@ println("  matrix ", round(t_mat_L; digits = 2), " s, SVD ", round(t_res_L; digi
 ````
 
 ````
-geometry (r, ρ, R) = (3.5, 3.75, 4.0), W <= 1.8983050847457636  (0.37 s)
+geometry (r, ρ, R) = (3.5, 3.75, 4.0), W <= 1.8983050847457636  (0.34 s)
 Legendre, Lanford's map, N = 128
   R_N <= 5.588347318960622,  Rbar = 5.588347318960622,  delta_N <= 1.276352700826554e-74
   M = 62:  A <= 0.9339793325665278,  B <= 6.591936306731743e37
   D_N >= 0.06602066743347221,  R_s <= 5.789413878080421e39
-  matrix 3.72 s, SVD 0.03 s
+  matrix 3.89 s, SVD 0.03 s
 
 ````
 
@@ -322,12 +322,12 @@ R_L = resolvent_map(mean_zero(Q_L), xs, ys)
 
 ````
 Fourier, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005487  (VBD 2.11 s)
+  1 block(s), κ₂(W) <= 1.0000000000005487  (VBD 2.27 s)
   9409 points in 59.9 s
   at z = 1: Inf (near = false), 4.448211405958324 (near = true)
 Legendre, mean-zero block of size 128
-  1 block(s), κ₂(W) <= 1.0000000000005567  (VBD 0.51 s)
-  9409 points in 58.8 s
+  1 block(s), κ₂(W) <= 1.0000000000005567  (VBD 0.5 s)
+  9409 points in 59.7 s
   at z = 1: Inf (near = false), 5.58835720836231 (near = true)
 
 ````
