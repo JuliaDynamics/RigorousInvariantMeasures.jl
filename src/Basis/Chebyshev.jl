@@ -583,9 +583,13 @@ constant covers the radius of `Q` and of the Gram factor:
 3. `certify_gap(sc, r)` (cor:gap): exactly one eigenvalue of modulus ``> r`` and the hypothesis
    of prop:count on the whole circle ``|z| = r``, so every other eigenvalue has ``|λ| < r``;
    an error is thrown unless `certified`.
-4. `certify_projector(sc, 0, r; region = :exterior)` (prop:projector): `M_inf` ``\ge
-   \sup_{|z| = r}\|(Â - zI)^{-1}\|_2`` and `projector_error` ``\ge \|P - P_0\|``; an error is
-   thrown unless `ok`.
+4. `M_inf` ``\ge \sup_{|z| = r}\|(Â - zI)^{-1}\|_2``, the reciprocal of the floor of the arc
+   cover of ``|z| = r`` that `certify_gap` certified.
+5. `certify_projector(sc, c, r_1)` (prop:projector) on the isolation disc
+   ``\{|z - c| < r_1\} \subset \{|z| > r\}`` of the eigenvalue outside ``|z| = r`` that
+   `certify_gap` returns (cor:agree): `projector_error` ``\ge \|Π_A - Π_G\|``, ``Π_A`` the Riesz
+   projector of ``Â`` for that eigenvalue. An error is thrown unless the disc is found and the
+   certificate is `ok`.
 Here ``ρ = r``: the contour is the circle itself.
 
 Returns a named tuple with `spectral_gap` (``1 - ρ`` rounded down, a bound for the discretized
