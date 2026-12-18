@@ -144,6 +144,12 @@ function _bernoulli_bigfloat(B, T, R, bits, sample_bits, ε, freq, n, N)
         all(isbounded, τ) || throw(DomainError(T, "unbounded enclosure of T at a sample"))
         τ0 = T(Taylor1([interval(BigFloat, 0), interval(BigFloat, 1)], R))
         τ1 = T(Taylor1([interval(BigFloat, 1), interval(BigFloat, 1)], R))
+        # At K = 4096, N = 2^18 the threads deadlocked: one in mpfr_cos waiting for the write
+        # lock of MPFR's π cache (mpfr_cache), shared by the threads, which MPFR takes to refill
+        # the cache when a call needs more bits; the others waiting for a garbage collection.
+        # Filling the cache here, at many more bits than sin and cos of the phases ask for,
+        # leaves the threads only the read lock.
+        setprecision(() -> BigFloat(π), BigFloat, 8 * sample_bits + 1024)
         Threads.@threads for row = 1:n
             precision(BigFloat) == sample_bits ||
                 error("BigFloat precision $(precision(BigFloat)) in a thread, expected $sample_bits")
