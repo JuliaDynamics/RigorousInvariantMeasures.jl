@@ -80,6 +80,47 @@ using IntervalArithmetic: issubset_interval, radius
     )
     @test maximum(radius(real(z)) for z in r1.P) < 1e-12
 
+    # sample_bits: every step in BigFloat, rounded outward to Float64 at the end. With β a
+    # Float64 point the samples are exact up to the BigFloat precision, and the radii fall to
+    # the Float64 rounding of the entries, far below the ~1e-12 of the Float64 samples.
+    Tf(y) = 2 * (1 + 0.915) * y * (1 - y)
+    rf = assemble_bernoulli(FourierAdjoint(K, 64K), Tf; R = 12)
+    rb = assemble_bernoulli(FourierAdjoint(K, 64K), Tf; R = 12, sample_bits = 128)
+    @test rb.ε == rf.ε
+    @test all(
+        !isdisjoint_interval(real(a), real(b)) && !isdisjoint_interval(imag(a), imag(b)) for
+        (a, b) in zip(rf.P, rb.P)
+    )
+    @test maximum(radius(real(z)) for z in rb.P) < 1e-15
+    @test maximum(radius(real(z)) for z in rb.P) < maximum(radius(real(z)) for z in rf.P) / 100
+
+    # ... and still contains the exact matrices of the two maps above.
+    K, N = 8, 64
+    r = assemble_bernoulli(FourierAdjoint(K, N), y -> c * y; R = 6, cells = 64, sample_bits = 128)
+    for j = (-K):K, k = (-K):K
+        z, q = r.P[idx(j, K), idx(k, K)], exact(j, k)
+        @test in_interval(real(q), real(z) + pad) && in_interval(imag(q), imag(z) + pad)
+    end
+    K, N = 16, 256
+    r = assemble_bernoulli(
+        FourierAdjoint(K, N),
+        y -> 2y + sin(2 * interval(π) * y) / 10;
+        R = 8,
+        cells = 256,
+        sample_bits = 128,
+    )
+    Q = setprecision(BigFloat, 256) do
+        doubling_bessel_matrix(K)
+    end
+    for j = (-K):K, k = (-K):K
+        z, q = r.P[idx(j, K), idx(k, K)], Q[j+K+1, k+K+1]
+        @test issubset_interval(interval(Float64, real(q)), real(z))
+        @test issubset_interval(interval(Float64, imag(q)), imag(z))
+    end
+    K = 32
+
+    @test_throws ArgumentError assemble_bernoulli(FourierAdjoint(K, 64K), Tp; R = 4, sample_bits = 53)
+    @test_throws ArgumentError assemble_bernoulli(FourierAdjoint(K, 96K), Tp; R = 4, sample_bits = 128)
     @test_throws ArgumentError assemble_bernoulli(FourierAdjoint(K, 64K), Tp; R = 0)
     @test_throws ArgumentError assemble_bernoulli(FourierAdjoint(K, 32), Tp; R = 4)
 end

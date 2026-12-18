@@ -22,7 +22,8 @@ function doubling_bessel_matrix end
 export assemble_bernoulli
 
 @doc raw"""
-    assemble_bernoulli(B::FourierAdjoint, T; R, cells = 1024, bits = 256) -> (P = P, ε = ε)
+    assemble_bernoulli(B::FourierAdjoint, T; R, cells = 1024, bits = 256, sample_bits = nothing)
+        -> (P = P, ε = ε)
 
 An enclosure of the Galerkin matrix ``P_{jk} = \int_0^1 e^{2πiky}e^{-2πijT(y)}\,dy``,
 ``|j|, |k| \le K = `` `B.k`, in the layout ``[0:K; -K:-1]`` of `assemble(B, T)`, for a function
@@ -74,7 +75,18 @@ coefficients, ``|f_j^{(n)}(y)| \le n![t^n]\exp(2π|j|\sum_k\sup_C|τ_k|\,t^k)``,
 formed once. The bound ``ε_j`` of the lemma is added to each entry of row ``j`` as the square
 ``[-ε_j, ε_j] + i[-ε_j, ε_j]``.
 
+**Precision of the samples.** With `sample_bits = nothing` the trapezoidal sums are those of
+`assemble(B, T)` in `Float64`, where the phase ``2πjT(m/N)`` of each sample carries a rounding
+error of order ``|j|`` ulps, and the correction is formed in `Float64` intervals. With
+`sample_bits = p` (``p \ge 64``) every step is in `BigFloat` interval arithmetic at ``p`` bits: the
+samples ``e^{-2πijτ_m}`` with ``τ_m \ni T(m/N)``, their transform by [`interval_fft`](@ref) (so
+``N`` must be a power of two), the jets, ``E_k`` and the correction; each entry is then rounded
+outward to an `Interval{Float64}`. `T` must then also accept `Interval{BigFloat}` and
+`Taylor1{Interval{BigFloat}}` arguments, and its constants enter with the enclosures they have
+there (a `Float64` constant is a point, an `Interval{Float64}` keeps its radius).
+
 Defined in the ArbNumerics extension: load it with `using ArbNumerics`, and `using FFTW` for
-`assemble`. Throws if ``R < 1``, if ``N < 2K + 1``, or if a cell jet is unbounded.
+`assemble`. Throws if ``R < 1``, if ``N < 2K + 1``, if a cell jet is unbounded, and with
+`sample_bits` if ``p < 64`` or ``N`` is not a power of two.
 """
 function assemble_bernoulli end

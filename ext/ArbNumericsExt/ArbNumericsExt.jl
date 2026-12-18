@@ -6,7 +6,7 @@ module ArbNumericsExt
 import RigorousInvariantMeasures: doubling_bessel_matrix
 using RigorousInvariantMeasures: RigorousInvariantMeasures
 using ArbNumerics: ArbNumerics, ArbReal, ArbComplex, setworkingprecision, workingprecision
-using IntervalArithmetic: Interval, interval, sup, mag, hull, isbounded
+using IntervalArithmetic: Interval, interval, inf, sup, mag, hull, isbounded
 using TaylorSeries: Taylor1, get_order
 
 # The ball of `x` as an interval of `T`. The midpoint and the radius are converted to
