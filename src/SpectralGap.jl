@@ -556,10 +556,18 @@ function _spectral_gap_krylov(B, Q; radius, ks, Leig, order, a = nothing)
     g.certified || error("certify_gap did not certify one eigenvalue outside |z| = $r " *
                          "(count = $(g.count), circle ok = $(g.exterior.ok), " *
                          "‖G22‖ < $(sc.gbar))")
-    p = certify_projector(sc, 0.0, r; region = :exterior, check = g.exterior)
-    p.ok || error("certify_projector failed on |z| = $r")
+    # M_inf ≥ sup_{|z| = r} ‖(Â - zI)^{-1}‖₂: the reciprocal of the floor of the arc cover of the circle
+    g.exterior.floor > 0 || error("the floor of the arc cover of |z| = $r is not positive")
+    M_inf = 1.0 ⊘₊ g.exterior.floor
+    # prop:projector on the isolation disc of the eigenvalue outside |z| = r (cor:agree), which
+    # lies in {|z| > r}: its Riesz projector is that of the spectrum outside the circle
+    (g.isolated && length(g.discs) == 1) ||
+        error("certify_gap found no isolation disc for the eigenvalue outside |z| = $r")
+    d = only(g.discs)
+    p = certify_projector(sc, d.center, d.radius; check = d.check)
+    p.ok || error("certify_projector failed on |z - $(d.center)| = $(d.radius)")
 
-    return (spectral_gap = 1.0 ⊖₋ r, ρ = r, min_abs_z = r, M_inf = p.M, projector_error = p.bound,
+    return (spectral_gap = 1.0 ⊖₋ r, ρ = r, min_abs_z = r, M_inf = M_inf, projector_error = p.bound,
             second_largest_estimate = λ̃₂, route = :krylov, gram = info.gram,
             split = sc, gap = g, projector = p, linop = info)
 end
