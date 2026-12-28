@@ -70,7 +70,6 @@ function preimage(y, br::MonotonicBranch, search_interval = hull(br.X...); ϵ, m
     return hull(xlo, xhi) ∩ search_interval
 end
 
-
 @doc raw"""
     preimages(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_iter)
 
@@ -122,7 +121,7 @@ function preimages(y, br::MonotonicBranch, ylabel = 1:length(y); ϵ, max_iter)
 
     if is_increasing(br)
         i = first_overlapping(y, br.Y[1])  # smallest possible i such that a = br.Y[1] is in the semi-open interval [y[i], y[i+1]).
-        j = last_overlapping(y, br.Y[2]) # largest possible j such that b-ε, where b = br.Y[2] is in the semi-open interval [y[j], y[j+1]).
+        j = last_overlapping(y, br.Y[2]) # largest possible j such that b-ε is in the semi-open interval [y[j], y[j+1]), where b = br.Y[2]
         n = j - i + 1
         x = fill((-∞ .. ∞)::typeof(br.X[1]), n)
         xlabel = collect(ylabel[i:j]) # we collect to avoid potential type instability, since this may be an UnitRange while in the other branch we could have a StepRange
@@ -227,6 +226,7 @@ function preimages_and_derivatives(
     end
     return x, xlabel, x′
 end
+
 function preimages_and_derivatives(
     y,
     D::Dynamic,
